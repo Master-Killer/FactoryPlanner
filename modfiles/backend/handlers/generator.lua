@@ -195,6 +195,8 @@ function generator.recipes.generate(context)
                 barreling = compacting_recipes[proto.name],
                 enabling_technologies = researchable_recipes[recipe_name],  -- can be nil
                 custom = false,
+                can_set_quality = proto.can_set_quality,
+                has_quality_rules = false,
                 enabled_from_the_start = proto.enabled,
                 hidden = proto.hidden,
                 order = proto.order,
@@ -203,6 +205,13 @@ function generator.recipes.generate(context)
             }  ---@type FPRecipePrototype
 
             generator.util.format_recipe(recipe, proto.products, proto.main_product, proto.ingredients)
+            for _, items in ipairs{proto.products, proto.ingredients} do
+                for _, item in pairs(items) do
+                    if item.quality_min or item.quality_max or item.quality_change then
+                        recipe.has_quality_rules = true
+                    end
+                end
+            end
             insert_prototype(recipes, recipe, nil)
         end
     end

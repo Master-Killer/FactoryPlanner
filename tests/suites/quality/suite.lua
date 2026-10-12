@@ -2,5 +2,7 @@
 
 return {{name="normal", ticks=600, cases={
     testQualityOracle=require("suite.oracle"),
-    testQualityModels=require("suite.models")
+    testQualityModels=require("suite.models"),
+    testQualityCoefficients=require("suite.coefficients"),
+    testQualityChains=require("suite.chains")
 }}}

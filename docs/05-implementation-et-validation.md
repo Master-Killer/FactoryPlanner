@@ -35,3 +35,15 @@ Les effets négatifs, chaines disjointes, productivité et recettes synthétique
 Les objectifs, références de recettes, résultats simples et objets de district portent maintenant une référence de qualité. Les clés ordinaires restent inchangées ; les clés qualifiées distinguent les flux et préservent les noms contenant des séparateurs. Les bilans de district ne compensent plus deux qualités différentes du même objet.
 
 La suite qualité vérifie l’aller-retour des clés, leur réduction séparée, la sérialisation d’objectifs/recettes, l’import ancien interprété comme normal et l’invalidation d’une qualité explicite disparue. Les suites de bibliothèque et de solveur ordinaires sont utilisées pour la non-régression. Le calcul et les actions d’interface nécessitent encore leurs adaptations.
+
+## Coefficients et Simplex
+
+Les recettes réelles utilisent les méthodes natives pour les quantités moyennes, qualités d’ingrédients, qualités de base des produits et distributions. Les résultats ne sont fusionnés et réduits qu’après leur résolution par qualité. Les produits non affectés, fluides, portions exclues de productivité et produits dupliqués sont couverts par les assertions de coefficients.
+
+Un scénario complet exécuté dans Factorio vérifie une demande d’une unité par seconde d’engrenage peu commun, consommant deux plaques peu communes. Avec un effet qualité de 10 % sans sauts supplémentaires, le Simplex calcule **20 producteurs et un consommateur**, avec **18 plaques normales par seconde de surplus**. Il conserve ce résultat après réordonnancement des lignes.
+
+L’ajout d’un recyclage à rendement moyen de 25 %, avec effet qualité de 25 %, produit les coefficients nets `−0,8125` en normal et `+0,0625` en peu commun. La solution est comparée au calcul algébrique `producteurs = 2 / (0,1 + 0,9 × 0,0625 / 0,8125)` et `recycleurs = producteurs × 0,9 / 0,8125`.
+
+Ces paramètres sont des fixtures de test explicites, pas des réglages optimaux recommandés pour une usine. La suite vérifie aussi l’absence d’importation des intermédiaires, le diagnostic d’une cible impossible, et l’effacement des résultats lors du passage à Gaussien. Les plans de qualité bloquent leur calcul si un étage utilise un autre moteur que Simplex. Les bases en cache sont reconstruites pour éviter une solution obsolète après changement de coefficients ou de recherches.
+
+Les étapes synthétiques, choix de recettes/actions et rendu de l’interface restent à compléter et vérifier.

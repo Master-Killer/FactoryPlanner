@@ -92,7 +92,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     end
 
     -- Add import slack variables for cycled intermediates
-    for item_key, _ in pairs(cycled_intermediates) do
+    for item_key, _ in pairs(floor_data.quality_enabled and {} or cycled_intermediates) do
         local objective = item_cost(item_key) * objective_vector.intermediate_in
         tableau:add_item_variable(item_key, "import", objective)
     end

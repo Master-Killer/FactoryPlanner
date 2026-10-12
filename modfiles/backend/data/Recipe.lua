@@ -1,5 +1,6 @@
 local Object = require("backend.data.Object")
 local SimpleItem = require("backend.data.SimpleItem")
+local structures = require("backend.calculation.structures")
 
 ---@alias RecipeProductionType "produce" | "consume"
 ---@alias RecipeCatalysts { products: SimpleItem[], ingredients: SimpleItem[] }
@@ -132,24 +133,27 @@ end
 
 --- Determine net products and ingredients, while breaking out resulting catalysts. This needs
 --- to be done dynamically based on user-picked fluid ingredient temperatures.
-function Recipe:build_items()
+function Recipe:build_items(products, ingredients)
     ---@cast self.proto FPRecipePrototype
-    local products = self.proto.products
+    products = products or self.proto.products
+    ingredients = ingredients or self.proto.ingredients
 
     ---@type table<ItemType, table<ItemName, number>>
-    local indexed_products = {item={}, fluid={}, entity={}}
+    local indexed_products = {}
     local product_amounts = {}  ---@type table<number, number?>
 
     for index, product in pairs(products) do
-        indexed_products[product.type][product.name] = index
+        indexed_products[structures.pack_item(product)] = index
         product_amounts[index] = product.amount
     end
 
     self.ingredients, self.products = {}, {}
     self.catalysts = {products={}, ingredients={}}
 
-    for _, ingredient in pairs(self.proto.ingredients) do
-        local peer_index = indexed_products[ingredient.type][self:get_name_with_temperature(ingredient)]
+    for _, ingredient in pairs(ingredients) do
+        local peer_key = structures.pack_item{type=ingredient.type,
+            name=self:get_name_with_temperature(ingredient), quality=ingredient.quality}
+        local peer_index = indexed_products[peer_key]
         local peer_product = (peer_index) and products[peer_index] or nil
 
         if peer_product == nil then
@@ -158,7 +162,8 @@ function Recipe:build_items()
         elseif ingredient.amount > peer_product.amount then
             -- The product cancels out entirely, leaving the ingredient with the difference
             local proto = prototyper.util.find("items", peer_product.name, peer_product.type)
-            local item = SimpleItem.init(self.parent, proto--[[@as FPItemPrototype]], peer_product.amount)
+            local quality = ingredient.quality and prototyper.util.find("qualities", ingredient.quality)
+            local item = SimpleItem.init(self.parent, proto--[[@as FPItemPrototype]], peer_product.amount, quality)
             table.insert(self.catalysts.products, item)
 
             local remainder = lib.flib.shallow_copy(ingredient)
@@ -170,7 +175,8 @@ function Recipe:build_items()
         else
             -- The ingredient cancels out entirely, leaving the product with the difference, if any
             local proto = prototyper.util.find("items", ingredient.name, ingredient.type)
-            local item = SimpleItem.init(self.parent, proto--[[@as FPItemPrototype]], ingredient.amount)
+            local quality = ingredient.quality and prototyper.util.find("qualities", ingredient.quality)
+            local item = SimpleItem.init(self.parent, proto--[[@as FPItemPrototype]], ingredient.amount, quality)
             table.insert(self.catalysts.ingredients, item)
 
             local difference = peer_product.amount - ingredient.amount

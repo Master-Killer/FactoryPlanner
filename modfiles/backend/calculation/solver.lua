@@ -3,6 +3,7 @@ local gaussian_engine = require("backend.calculation.gaussian_engine")
 local simplex_engine = require("backend.calculation.simplex_engine")
 local structures = require("backend.calculation.structures")
 local SimpleItem = require("backend.data.SimpleItem")
+local quality = require("backend.calculation.quality")
 
 ---@alias SolverName "sequential" | "simplex" | "gaussian"
 
@@ -24,6 +25,7 @@ local function factory_products(factory)
             local item = {
                 name = product.proto.name,
                 type = product.proto.type,
+                quality = product.quality_proto and product.quality_proto.name,
                 amount = amount
             }  ---@type SolverItem
             table.insert(products, item)
@@ -43,6 +45,7 @@ local function line_ingredients(recipe)
             amount = ingredient.amount,
             temperature = recipe:get_temperature(ingredient)  -- don't need min/max temperatures here
         }  ---@as SolverItem
+        item.quality = ingredient.quality
         table.insert(ingredients, item)
     end
     return ingredients
@@ -101,7 +104,7 @@ end
 ---@param line Line
 ---@param requirement MachineRequirement
 ---@return LineData
-local function generate_line_data(player, factory, line, requirement)
+local function generate_line_data(player, factory, line, requirement, quality_enabled)
     local products = {}  ---@type SolverMap
     local ingredients = {}  ---@type SolverMap
     local machine_amount = 1
@@ -116,6 +119,12 @@ local function generate_line_data(player, factory, line, requirement)
     local mod_changed = line.machine:update_mod_effects(force)
     local recipe_changed = line.recipe:update_effects(force, factory)
     if mod_changed or recipe_changed then line.machine:summarize_effects() end
+    if quality_enabled then
+        local resolved_products, resolved_ingredients = quality.build(line.recipe, force, line.total_effects)
+        line.recipe:build_items(resolved_products, resolved_ingredients)
+    else
+        line.recipe:build_items()
+    end
 
     -- Lab speed bonus is multiplicative, not additive to effects
     if machine_proto.prototype_category == "lab" then
@@ -368,7 +377,7 @@ end
 ---@param machine_requirements table<ObjectID, MachineRequirement>
 ---@return FloorDataMap
 ---@return LineDataMap
-local function generate_floor_data(player, factory, floor, machine_requirements)
+local function generate_floor_data(player, factory, floor, machine_requirements, quality_enabled)
     local free_items = floor.gaussian_free_items  ---@as FPItemPrototype[]
     local floor_data = {
         id = floor.id,
@@ -379,6 +388,7 @@ local function generate_floor_data(player, factory, floor, machine_requirements)
         gaussian_free_items = free_items,
         simplex_basis = floor.simplex_basis_cache
     }  ---@type FloorData
+    floor_data.quality_enabled = quality_enabled
 
     local floor_data_map = {}  ---@type FloorDataMap
     local line_data_map = {}  ---@type LineDataMap
@@ -386,7 +396,7 @@ local function generate_floor_data(player, factory, floor, machine_requirements)
     for line in floor:iterator() do
         if line.class == "Floor" then  ---@cast line Floor
             local subfloor_floor_map, subfloor_line_map
-            subfloor_floor_map, subfloor_line_map = generate_floor_data(player, factory, line, machine_requirements)
+            subfloor_floor_map, subfloor_line_map = generate_floor_data(player, factory, line, machine_requirements, quality_enabled)
             if subfloor_floor_map[line.id] then table.insert(floor_data.line_ids, line.id) end
             for k, v in pairs (subfloor_floor_map) do floor_data_map[k] = v end
             for k, v in pairs (subfloor_line_map) do line_data_map[k] = v end
@@ -397,7 +407,7 @@ local function generate_floor_data(player, factory, floor, machine_requirements)
                 if line == floor.first and floor.level > 1 then break end
             else
                 table.insert(floor_data.line_ids, line.id)
-                line_data_map[line.id] = generate_line_data(player, factory, line, requirement)
+                line_data_map[line.id] = generate_line_data(player, factory, line, requirement, quality_enabled)
             end
         end
     end
@@ -417,9 +427,23 @@ end
 ---@param factory Factory
 ---@return FactoryData
 local function generate_factory_data(player, factory)
-    local machine_requirements = resolve_machine_requirements(factory)
+    local function refresh_effects(floor)
+        for line in floor:iterator() do
+            if line.class == "Floor" then refresh_effects(line)
+            else
+                local machine_changed = line.machine:update_mod_effects(player.force)
+                local recipe_changed = line.recipe:update_effects(player.force, factory)
+                if machine_changed or recipe_changed then line.machine:summarize_effects() end
+            end
+        end
+    end
+    refresh_effects(factory.top_floor)
+    local quality_enabled = solver.uses_quality(factory)
     local floor_data_map, line_data_map =
-        generate_floor_data(player, factory, factory.top_floor, machine_requirements)
+        generate_floor_data(player, factory, factory.top_floor, {}, quality_enabled)
+    for id, requirement in pairs(resolve_machine_requirements(factory)) do
+        if line_data_map[id] then line_data_map[id].machine_requirement = requirement end
+    end
 
     local factory_data = {
         player_index = player.index,
@@ -462,7 +486,8 @@ local function update_object_items(object, item_category, item_results)
         end
 
         if object.class ~= "Floor" or item_proto.type ~= "entity" or item_proto.special then
-            table.insert(item_list, SimpleItem.init(object, item_proto, item_result.amount))
+            local quality_proto = item_result.quality and prototyper.util.find("qualities", item_result.quality)
+            table.insert(item_list, SimpleItem.init(object, item_proto, item_result.amount, quality_proto))
         end
     end
 
@@ -478,7 +503,8 @@ local function set_zeroed_items(line, item_category, items)
 
     for _, item in pairs(items) do
         local item_proto = prototyper.util.find("items", item.name, item.type)  ---@as FPItemPrototype
-        table.insert(item_list, SimpleItem.init(line, item_proto))
+        local quality_proto = item.quality and prototyper.util.find("qualities", item.quality)
+        table.insert(item_list, SimpleItem.init(line, item_proto, 0, quality_proto))
     end
 
     line[item_category] = item_list
@@ -748,6 +774,23 @@ end
 
 
 -- ** TOP LEVEL **
+function solver.uses_quality(factory)
+    for product in factory:iterator() do
+        if product.quality_proto and product.quality_proto.name ~= "normal" then return true end
+    end
+    local function floor_uses_quality(floor)
+        for line in floor:iterator() do
+            if line.class == "Floor" then
+                if floor_uses_quality(line) then return true end
+            elseif (line.recipe.quality_proto and line.recipe.quality_proto.name ~= "normal")
+                or line.recipe.proto.has_quality_rules
+                or (line.total_effects and line.total_effects.quality ~= 0) then return true end
+        end
+        return false
+    end
+    return floor_uses_quality(factory.top_floor)
+end
+
 --- Updates the whole factory calculations from top to bottom
 ---@param player LuaPlayer
 ---@param factory Factory?
@@ -769,6 +812,22 @@ function solver.update(player, factory)
 
         local factory_data = generate_factory_data(player, factory)
         local result_map = {}  ---@type FloorResultMap
+        local quality_problem = nil
+        if solver.uses_quality(factory) then
+            local function inspect(floor)
+                if floor.solver ~= "simplex" then quality_problem = "quality_requires_simplex" end
+                for line in floor:iterator() do
+                    if line.class == "Floor" then inspect(line)
+                    elseif not line.recipe.proto.custom and not line.recipe.proto.can_set_quality
+                        and line.recipe.quality_proto.name ~= "normal" then
+                        quality_problem = "quality_recipe_unsupported"
+                    end
+                end
+            end
+            inspect(factory.top_floor)
+            -- A quality plan's coefficients change with research and force state as well as keys.
+            for _, data in pairs(factory_data.floor_data_map) do data.simplex_basis = nil end
+        end
 
         ---@param floor_id ObjectID
         ---@return boolean? cache_invalid
@@ -776,6 +835,14 @@ function solver.update(player, factory)
             -- Recurse the floor tree from the leaves to the top floor (root)
             local floor_data = factory_data.floor_data_map[floor_id]
             if not floor_data then return end
+            if quality_problem then
+                result_map[floor_id] = {id=floor_id, status=quality_problem,
+                    products={}, ingredients={}, line_result_map={}}
+                for _, line_id in pairs(floor_data.line_ids) do
+                    if factory_data.floor_data_map[line_id] then solve_floor(line_id) end
+                end
+                return
+            end
             for _, line_object_id in pairs(floor_data.line_ids) do
                 if factory_data.floor_data_map[line_object_id] then
                     local cache_invalid = solve_floor(line_object_id)
@@ -803,6 +870,15 @@ function solver.update(player, factory)
 
         solve_floor(factory.top_floor.id)
         update_factory(factory_data, result_map)
+        if solver.uses_quality(factory) and not factory.top_floor.solver_error then
+            for product in factory:iterator() do
+                local target = product:get_defined_amount()
+                if target and product.amount < target - math.abs(target) * MAGIC_NUMBERS.margin_of_error then
+                    factory.top_floor.solver_error = "quality_target_unsatisfied"
+                    break
+                end
+            end
+        end
     end
 end
 
