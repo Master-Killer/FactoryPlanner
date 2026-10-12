@@ -207,8 +207,9 @@ end
 
 ---@param floor_id ObjectID
 ---@param basis_cache SimplexBasisCache?
+---@param preserve_small_values boolean?
 ---@return FloorResult result
-function SimplexTableau:solve(floor_id, basis_cache)
+function SimplexTableau:solve(floor_id, basis_cache, preserve_small_values)
     local result = {
         status = "in_progress",
         id = floor_id,
@@ -461,7 +462,7 @@ function SimplexTableau:solve(floor_id, basis_cache)
     -- Interpret the result
     for row, key in pairs(basic) do
         local amount = x_vector[row] or 0
-        if amount > MAGIC_NUMBERS.margin_of_error then
+        if amount > (preserve_small_values and 0 or MAGIC_NUMBERS.margin_of_error) then
             local var_unpacked = unpack_key(key)
             if var_unpacked[1] == "line" then
                 local id = tonumber(var_unpacked[2])  ---@as ObjectID

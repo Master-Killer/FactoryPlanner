@@ -1,5 +1,6 @@
 ---@diagnostic disable
 
+local numerical=require("suite.numerical")
 return {{name="normal", ticks=600, cases={
     testQualityOracle=require("suite.oracle"),
     testQualityModels=require("suite.models"),
@@ -13,4 +14,8 @@ return {{name="normal", ticks=600, cases={
     testQualitySatisfaction=require("suite.satisfaction"),
     testQualityFuels=require("suite.fuels"),
     testQualitySynthetic=require("suite.synthetic")
+}}, {name="numerical",cases={
+    testSmallQualityFlow=numerical.small,
+    testRareLargeDemand=numerical.large,
+    testNearlyLosslessRecycle=numerical.recycle
 }}}

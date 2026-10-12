@@ -24,9 +24,18 @@ python3 tests/validation/persistence.py
 
 L’installation exécutée est Factorio **2.1.21 mac-arm64**. Les journaux et un rapport Markdown sont conservés dans `.git/quality-validation/` ; les sauvegardes sont dans l’instance dédiée sous `.git/factorio-instances/`. Le mode benchmark n’a pas produit l’autosauvegarde demandée lors d’une sonde ; il ne sert donc pas de preuve de persistance. La sonde `--until-tick` a réécrit son fichier d’entrée : le fichier de test du dépôt a été restauré et son hash vérifié. Le lanceur définitif utilise exclusivement une copie temporaire de ce fichier d’entrée.
 
+## Cas numériques
+
+Une configuration distincte conserve les probabilités natives, contrairement au corpus déterministe des premiers oracles. Trois scénarios sont comparés à des bilans algébriques avec une tolérance relative de `1e-6` :
+
+- objectif peu commun à `1e-10` unité/s, en dessous de la précision d’affichage ;
+- demande de 10 000 produits légendaires avec effet qualité de `0,0001`, dont la probabilité native est inférieure au seuil général de `1e-6` ;
+- recyclage avec rendement déclaré de `0,9999`, pertes et sorties de qualité calculées à partir des méthodes natives.
+
+Le premier cas échouait : le tableau résolvait le problème mais éliminait les quantités positives inférieures au seuil lors de la lecture du résultat. L’interprétation conserve maintenant les valeurs positives des plans qualité. Le seuil des plans ordinaires et les tolérances des pivots restent inchangés. Les trois scénarios passent, ainsi que toutes les suites ordinaires ; la suite qualité compte désormais quinze scénarios dans deux configurations.
+
 ## Contrôles restant à consigner
 
-- Cas numériques : faible probabilité, petit débit, grande demande et recyclage presque sans pertes.
 - Mesures prises dans Factorio, sur plusieurs tailles de plans et comparées à la référence officielle.
 - Non-régression finale et archive d’essai identifiée, avec ses limites.
 - Note de contribution à discuter avec le mainteneur ; aucun message ni publication automatique.

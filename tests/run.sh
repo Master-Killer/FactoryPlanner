@@ -182,7 +182,7 @@ EOF
     reason="no test cases selected"
   fi
 
-  if [ -z "$reason" ] && [ "$suite" = "quality" ] && [ "$screenshots" = "true" ] && [ -z "$cases" ]; then
+  if [ -z "$reason" ] && [ "$suite" = "quality" ] && [ "$selected" = "normal" ] && [ "$screenshots" = "true" ] && [ -z "$cases" ]; then
     local image_name instance
     instance=$("$RUN" --instance)
     for image_name in main picker compact native export fuel mining; do
