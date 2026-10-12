@@ -79,6 +79,25 @@ return {
         assert(amount(factory.top_floor.ingredients,"iron-plate","uncommon")==0
             and amount(factory.top_floor.ingredients,"iron-plate","normal")==0)
 
+        local subfloor=classes.Floor.init(2,"simplex")
+        factory.top_floor:replace(producer,subfloor)
+        subfloor:insert(producer)
+        solver.update(player,factory)
+        assert(not factory.top_floor.solver_error and not subfloor.solver_error)
+        assert(helpers.approx(producer.machine.amount,expected_producers)
+            and helpers.approx(recycler.machine.amount,expected_producers*0.9/0.8125)
+            and helpers.approx(target.amount,1),
+            "A proportional producer subfloor must preserve qualified coefficients")
+
+        factory.top_floor:remove(recycler)
+        subfloor:insert(recycler)
+        solver.update(player,factory)
+        assert(not factory.top_floor.solver_error and not subfloor.solver_error)
+        assert(helpers.approx(producer.machine.amount,expected_producers)
+            and helpers.approx(recycler.machine.amount,expected_producers*0.9/0.8125)
+            and helpers.approx(target.amount,1),
+            "Recycling inside a proportional subfloor must preserve its exact quality balance")
+
         factory.top_floor:set_solver("gaussian",true)
         solver.update(player,factory)
         assert(factory.top_floor.solver_error=="quality_requires_simplex" and target.amount==0

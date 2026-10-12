@@ -101,3 +101,7 @@ L’interface d’export avertit lorsqu’un plan utilise la qualité ou le mode
 En vue compacte, le survol groupe désormais les boutons par objet **et qualité**. Le test de survol peu commun échouait avec le regroupement précédent ; il vérifie maintenant que les boutons normaux conservent leur style. Le calcul des quantités d’ingrédients satisfaites utilise également l’identité qualifiée. Un scénario supplémentaire, avec deux besoins externes du même minerai en normal et peu commun, vérifie que leurs déficits restent séparés lorsque cette indication est activée.
 
 La suite qualité couvre ainsi dix cas ciblés dans une configuration. Les captures ne couvrent pas les flux de carburants qualifiés ni toutes les interactions avec les mods.
+
+## Sous-étages proportionnels
+
+Le scénario de chaine avec recyclage est exécuté dans deux configurations supplémentaires : producteur seul dans un sous-étage, puis producteur et recycleur ensemble dans ce sous-étage. Les quantités de machines et la satisfaction de l’objectif concordent avec le calcul algébrique déjà utilisé sur un seul étage. Cette vérification conserve le contrat proportionnel actuel ; elle n’établit pas une optimisation globale de boucles arbitraires réparties entre sous-étages.
