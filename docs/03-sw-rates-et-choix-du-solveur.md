@@ -2,6 +2,8 @@
 
 **Recommandation : prendre les principes de calcul de sw-rates, puis implémenter d’abord la qualité dans le Simplex existant de Factory Planner.** Ne pas remplacer son moteur numérique ni ajouter une dépendance obligatoire à sw-rates. Les modèles, coefficients et résultats qualifiés seront communs ; Gaussien puis séquentiel pourront être adaptés ensuite.
 
+La [comparaison complémentaire de Helmod, YAFC CE, Foreman2, FactorioLab et Upcycle](04-autres-solveurs-qualite.md) conforte ce choix. Helmod montre aussi un support dans un moteur algébrique : le Simplex est recommandé pour le périmètre de FP, sans affirmer que les autres algorithmes seraient incompatibles avec la qualité.
+
 ## Méthode et versions examinées
 
 Lecture de la copie locale `/Users/francoisdevemy/PycharmProjects/py/sw-rates`, de la source publique complète et des publications du Mod Portal. GitHub confirme que `SWeini/sw-rates` est le dépôt original, pas un fork. Le dossier local est resté inchangé, avec ses fichiers non suivis préexistants.

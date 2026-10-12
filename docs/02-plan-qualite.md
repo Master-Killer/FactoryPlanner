@@ -6,6 +6,8 @@ Ce plan couvre les chaines où l’utilisateur place des modules de qualité sur
 
 Base : **Factory Planner 2.1.18**, branche **`feature/quality`**, copie dédiée **`/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality`**. Les anciennes copies sont conservées. Le travail public de `vapopescu` est consulté comme référence, sans fusion automatique. Voir [l’analyse et les preuves](01-analyse-qualite.md).
 
+La [comparaison avec Helmod, YAFC CE, Foreman2, FactorioLab et Upcycle](04-autres-solveurs-qualite.md) confirme des flux qualifiés dans leurs problèmes matriciels ou linéaires. Elle renforce le choix de références d’objets qualifiées, de coefficients communs et de contraintes explicites. Leurs probabilités ne sont pas reprises comme oracle de Factorio 2.1.
+
 ## 1. Décisions proposées et limites assumées
 
 | Sujet | Choix proposé | Motif |
@@ -102,6 +104,8 @@ Les vérifications de règles déterministes doivent utiliser l’API et des ass
 7. Vider et reconstruire les bases en cache lorsque changent recette, qualité, modules, recherches, contraintes ou prototypes. Un même ensemble de clés avec des coefficients différents peut aussi invalider une solution.
 8. Vérifier Simplex contre des solutions calculées à la main et l’oracle de coefficients. La comparaison qualité avec Gaussien est différée au lot I. Les trois moteurs gardent des tests de non-régression sur les plans ordinaires.
 
+Pour les bilans fermés, vérifier qu’aucune variable d’apport externe ne peut satisfaire l’intermédiaire concerné, ou que sa borne impose zéro. L’autorisation d’exporter un surplus se règle séparément. Les liens de YAFC et les entrées explicites d’Upcycle fournissent deux références de cette distinction. Si une variable de déficit sert au diagnostic, son résultat doit rester un objectif insatisfait, même lorsque le solveur trouve une solution numérique optimale.
+
 **Sortie attendue :** production normale et rare simultanée, réemploi de coproduits dans une autre ligne, boucle de recyclage dissipative sur un étage, besoin externe visible et interdiction d’importation réellement respectée. Aucun nombre négatif de machines ni flux non fini accepté silencieusement.
 
 ### E — Étages et étapes particulières
@@ -137,6 +141,8 @@ Puis :
 4. Cohérence des vues principale, compacte, étages dépliés et archivage.
 5. Affichage clair du mode qualités débloquées / hypothèse future et de son effet sur les probabilités.
 6. Réutilisation des styles et couleurs du projet, textes anglais dans la locale du code, traductions nouvelles séparées dans le sous-module approprié. Ne pas modifier les anciennes traductions sans nécessité.
+
+Le ticket YAFC #472 précise un cas à montrer dans la maquette : demander une sortie légendaire ne signifie pas choisir une recette légendaire ni remplir automatiquement tous les emplacements de modules qualité. L’action doit préserver l’objectif et présenter la qualité d’entrée/configuration proposée avec les sorties calculées ; l’optimisation automatique des modules demeure hors périmètre.
 
 **Sortie attendue :** captures de Factorio vérifiées sur les cas calculés, actions sur les bonnes qualités et aucun regroupement qui fait croire qu’un flux normal satisfait un besoin rare. Un contrôle de syntaxe ne remplace pas cette vérification du rendu.
 
