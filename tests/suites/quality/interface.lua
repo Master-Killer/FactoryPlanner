@@ -120,5 +120,24 @@ return {check=function(context)
             game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
                 path="quality-ui/compact.png"}
         end)
+        script.on_nth_tick(630,function()
+            script.on_nth_tick(630,nil)
+            compact_dialog.toggle(player)
+            local entity=player.surface.create_entity{name="assembling-machine-2",
+                position={player.position.x+5,player.position.y+5},force=player.force}
+            entity.set_recipe("iron-gear-wheel","uncommon")
+            player.opened=entity
+            script.on_nth_tick(632,function()
+                script.on_nth_tick(632,nil)
+                assert(player.opened==entity, "Native reference must show the opened machine")
+                game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
+                    path="quality-ui/native.png"}
+            end)
+            script.on_nth_tick(640,function()
+                script.on_nth_tick(640,nil)
+                player.opened=nil
+                entity.destroy()
+            end)
+        end)
     end
 end}

@@ -136,6 +136,7 @@ local prototypes_with_quality = {machines=true, beacons=true, modules=true, pump
 ---@param data_type DataType
 ---@return AnyPrototypeDefault
 function defaults.get_fallback(data_type)
+    if data_type == "qualities" then return {proto=PROTOTYPE_MAPS.qualities["normal"]} end
     local prototypes = storage.prototypes[data_type]  ---@type AnyIndexedPrototypes
     -- Normal quality will always exist, the game engine enforces it
     local default_quality = prototypes_with_quality[data_type] and PROTOTYPE_MAPS.qualities["normal"] or nil

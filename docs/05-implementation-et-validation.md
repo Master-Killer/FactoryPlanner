@@ -83,3 +83,11 @@ La décomposition est vérifiée sur des objets réels placés dans un coffre : 
 La recherche utilise la capacité native des packs à leur qualité, au lieu de conserver la consommation d’un pack normal. Son résultat reste un pseudo-flux sans qualité. Les coefficients de l’extraction ordinaire sont répartis avec l’effet de qualité, et la ressource abstraite reste sans qualité ; la mine ne possède pas de qualité de recette configurable.
 
 La qualité configurable n’est proposée que sur les recettes natives compatibles et les étapes synthétiques prises en charge. L’amélioration par modules d’une autre étape synthétique est explicitement bloquée, avec résultats effacés. Les cultures, lancements et règles particulières de mods demandent encore leurs références moteur ; elles ne sont pas annoncées comme validées par ces essais.
+
+## Recherches et qualité par défaut
+
+Le déblocage d’une qualité et l’annulation d’une recherche déclenchent désormais la programmation des recalculs, comme les changements de productivité. Un test appelle les deux gestionnaires enregistrés avec une technologie réelle qui possède l’effet `unlock-quality`, puis vérifie les demandes de recalcul. Il ne prétend pas simuler l’interface de recherche.
+
+Le défaut utilisé lors de la lecture d’un ancien plan désigne explicitement `normal`. Une assertion modifie temporairement le premier élément de la liste des qualités et vérifie que cet ordre n’influence plus le défaut.
+
+La suite qualité comporte maintenant huit cas ciblés dans une configuration. La vérification graphique ouvre aussi une machine vanilla avec une recette peu commune, attend son affichage et contrôle qu’elle reste ouverte avant la capture. Les badges observés concordent avec ceux des boutons du mod. Le sélecteur du mod utilise le composant natif `choose-elem-button` de type `quality` ; la capture de la machine ne constitue toutefois pas une vérification du panneau de choix ouvert après clic.

@@ -9,6 +9,12 @@ return {check=function(context)
     local player=game.players[1]
     local proto=prototyper.util.find("items","iron-plate","item")
     local rare=prototyper.util.find("qualities","rare")
+    local qualities=storage.prototypes.qualities
+    local first=qualities[1]
+    qualities[1]=rare
+    assert(defaults.get_fallback("qualities").proto.name=="normal",
+        "An old plan must default to normal independently of prototype ordering")
+    qualities[1]=first
     local normal=context.classes.FactoryItem.init(proto)
     local target=context.classes.FactoryItem.init(proto,rare)
     assert(structures.pack_item(normal)=="item/iron-plate")

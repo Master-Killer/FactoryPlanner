@@ -82,23 +82,26 @@ listeners.player = {
     end
 }
 
-listeners.game = {
-    on_research_finished = function(event)
-        ---@cast event EventData.on_research_finished
-        if game.tick == 0 then return end  -- no shenanigans during setup
-        for _, effect in pairs(event.research.prototype.effects) do
-            if effect.type == "mining-drill-productivity-bonus"
-                    or effect.type == "change-recipe-productivity" then
-                local offset = 1
-                for _, player in pairs(game.players) do
-                    local realm = lib.globals.player_table(player).realm
-                    realm:schedule_solver_updates(game.tick + offset, player)
-                    offset = offset + 2
-                end
-                break
+local function refresh_research(event)
+    if game.tick == 0 then return end  -- no shenanigans during setup
+    for _, effect in pairs(event.research.prototype.effects) do
+        if effect.type == "mining-drill-productivity-bonus"
+                or effect.type == "change-recipe-productivity"
+                or effect.type == "unlock-quality" then
+            local offset = 1
+            for _, player in pairs(game.players) do
+                local realm = lib.globals.player_table(player).realm
+                realm:schedule_solver_updates(game.tick + offset, player)
+                offset = offset + 2
             end
+            break
         end
     end
+end
+
+listeners.game = {
+    on_research_finished = refresh_research,
+    on_research_reversed = refresh_research
 }
 
 return { listeners }
