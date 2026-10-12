@@ -17,7 +17,7 @@ local context = {
 }
 
 -- Called by backend/init.lua at the end of on_init
-return function()
+local function run_checks()
     local names = configuration.names
 
     local lines, error_count = {}, 0
@@ -39,4 +39,16 @@ return function()
     -- run.sh lifts everything between these markers out of the game log for display
     log("FPTEST_REPORT\n" .. table.concat(lines, "\n") .. "\nFPTEST_REPORT_END")
     log(string.format("FPTEST_RESULT %d %d", #names - error_count, error_count))
+end
+
+return function()
+    if not configuration.ticks then run_checks(); return end
+    for _, name in ipairs(configuration.names) do
+        local prepare = configuration.cases[name].prepare
+        if prepare then prepare(context) end
+    end
+    script.on_nth_tick(configuration.ticks, function()
+        script.on_nth_tick(configuration.ticks, nil)
+        run_checks()
+    end)
 end

@@ -6,6 +6,7 @@ Documents de travail établis le **12 octobre 2026**, à partir de Factory Plann
 - [Plan d’implémentation et critères de validation](02-plan-qualite.md)
 - [Apports de sw-rates et choix du premier solveur](03-sw-rates-et-choix-du-solveur.md)
 - [Qualité dans Helmod, YAFC CE, Foreman2, FactorioLab et Upcycle](04-autres-solveurs-qualite.md)
+- [Implémentation et résultats de validation](05-implementation-et-validation.md)
 
 Le besoin couvert est le calcul de chaines où des modules de qualité peuvent produire des sorties de plusieurs qualités à chaque étape compatible, et où ces sorties peuvent être réutilisées pour équilibrer la production. Un affichage informatif seul ne suffit pas.
 

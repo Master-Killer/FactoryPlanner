@@ -13,6 +13,7 @@ bash tests/run.sh suites                        # All suites and configurations
 bash tests/run.sh suite views                   # One suite
 bash tests/run.sh suite views no-wagons          # One configuration
 bash tests/run.sh suite lib normal Clipboard    # Filter case names with a Lua pattern
+bash tests/run.sh suite quality                 # Native quality rules with actual crafters
 ```
 
 Each directory in `tests/suites/` contains a `suite.lua` manifest and its test
@@ -32,6 +33,12 @@ Cases within it share the game's prototypes and runtime state. A case can supply
 `setup()` for data-stage prototype changes and must supply `check(context)` for
 runtime assertions. Cases run in name order; runtime checks should restore state
 they modify. A setup failure stops that configuration before its runtime checks.
+
+The quality suite enables the quality mod and runs 650 benchmark ticks. Its
+configuration checks at tick 600; optional `prepare(context)` methods create the
+entities needed for these checks. Other suites retain their one-tick launches.
+The native oracle uses a guaranteed single upgrade, so its assertions are
+deterministic rather than estimates of rare random outputs.
 
 Keep compatible cases in one configuration. Add configurations when tests need
 different prototypes, such as missing wagons. Single-configuration suites use the

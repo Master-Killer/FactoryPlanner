@@ -103,6 +103,8 @@ run_configuration() {
   local suite_dir=$1 configuration=$2 cases=$3
   local suite=$(basename "$suite_dir")
   local mods=$TEST_TMP/mods logfile=$TEST_TMP/run.log report=$TEST_TMP/report
+  local quality_enabled=false benchmark_ticks=1
+  if [ "$suite" = "quality" ]; then quality_enabled=true; benchmark_ticks=650; fi
   RUN_PASSED=0
   RUN_CONFIGURATIONS=""
 
@@ -126,7 +128,7 @@ run_configuration() {
         { "name": "base", "enabled": true },
         { "name": "recycler", "enabled": true },
         { "name": "space-age", "enabled": false },
-        { "name": "quality", "enabled": false },
+        { "name": "quality", "enabled": $quality_enabled },
         { "name": "elevated-rails", "enabled": false },
         { "name": "factoryplanner", "enabled": true },
         { "name": "factoryplanner-test", "enabled": true }
@@ -135,7 +137,7 @@ run_configuration() {
 EOF
 
   local exit_code=0
-  "$RUN" --mod-directory "$mods" --benchmark "$SAVE" --benchmark-ticks 1 > "$logfile" 2>&1 || exit_code=$?
+  "$RUN" --mod-directory "$mods" --benchmark "$SAVE" --benchmark-ticks "$benchmark_ticks" > "$logfile" 2>&1 || exit_code=$?
 
   RUN_CONFIGURATIONS=$(sed -n 's/^.*FPTEST_CONFIGURATION \([a-zA-Z0-9_-]*\)$/\1/p' "$logfile")
   local selected=$(sed -n 's/^.*FPTEST_SELECTED \([a-zA-Z0-9_-]*\)$/\1/p' "$logfile")

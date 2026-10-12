@@ -28,7 +28,11 @@ if [ -f "$USERDATA/config/config.ini" ]; then
 else
   # Passing -c makes the game default read-data to the distro path (/usr/share),
   # so spell out the executable-relative path it would deduce without a config
-  printf '[path]\nread-data=__PATH__executable__/../../data\nwrite-data=%s\n' $INSTANCE > $CONFIG
+  READ_DATA=__PATH__executable__/../../data
+  if [ -d "$(dirname "$FACTORIO")/../data/core" ]; then
+    READ_DATA=__PATH__executable__/../data
+  fi
+  printf '[path]\nread-data=%s\nwrite-data=%s\n' "$READ_DATA" "$INSTANCE" > "$CONFIG"
 fi
 
-exec $FACTORIO -c $CONFIG "$@"
+exec "$FACTORIO" -c "$CONFIG" "$@"
