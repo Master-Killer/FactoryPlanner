@@ -1,8 +1,9 @@
 {
     "name": "factoryplanner",
-    "version": "2.1.18",
+    "version": "2.2.0",
     "title": "Factory Planner",
     "author": "Therenas",
+    "description": "Development build with quality flows for the Simplex solver, based on Factory Planner 2.1.18.",
     "factorio_version": "2.1",
     "dependencies": [
         "base >= 2.1.20",

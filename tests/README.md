@@ -74,3 +74,8 @@ The shared `tests/factorio.sh` wrapper also maintains one game instance per work
 
 CI runs each suite as a job. When adding a suite, add its name to the matrix in
 `.github/workflows/ci.yml`; additional configurations need no CI changes.
+
+For real persistence checks, run `python3 tests/validation/persistence.py` with
+`FACTORIO` pointing to the existing executable. This creates isolated local servers,
+migrates actual saves from the official 2.1.18 sources, reloads quality plans, then
+removes a test quality. It never downloads the game or loads personal saves.

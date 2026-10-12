@@ -1,0 +1,147 @@
+---@diagnostic disable
+
+local options=require("__factoryplanner-test__.options")
+local Factory=require("__factoryplanner__.backend.data.Factory")
+local FactoryItem=require("__factoryplanner__.backend.data.FactoryItem")
+local District=require("__factoryplanner__.backend.data.District")
+local Line=require("__factoryplanner__.backend.data.Line")
+local Module=require("__factoryplanner__.backend.data.Module")
+
+local function approximately(a,b)
+    return math.abs(a-b)<=1e-8*math.max(1,math.abs(a),math.abs(b))
+end
+
+local function find_factory(player,name)
+    for district in lib.globals.player_table(player).realm:iterator() do
+        for factory in district:iterator() do if factory.name==name then return factory end end
+    end
+end
+
+local function snapshot(factory)
+    local result={amount=factory.first.amount,machines=factory.top_floor.first.machine.amount,ingredients={}}
+    for _,item in pairs(factory.top_floor.ingredients) do
+        local key=item.proto.type.."/"..item.proto.name
+        result.ingredients[key]=item.amount
+    end
+    return result
+end
+
+local function add_factory(player,district,name,engine,item_quality,recipe_quality)
+    local factory=Factory.init(name,engine)
+    district:insert(factory); lib.context.set(player,factory)
+    local target=FactoryItem.init(prototyper.util.find("items","iron-plate","item"),item_quality)
+    target.definition.amount=5; factory:insert(target)
+    local line=Line.init(prototyper.util.find("recipes","iron-plate"))
+    if recipe_quality then line.recipe.quality_proto=recipe_quality end
+    factory.top_floor:insert(line)
+    line:change_machine_to_proto(player,prototyper.util.find("machines","electric-furnace","smelting"))
+    return factory
+end
+
+local function verify_ordinary(player,state)
+    for name,baseline in pairs(state.ordinary) do
+        local factory=find_factory(player,name)
+        assert(factory and factory.valid, "The old factory must survive migration")
+        assert(factory.first.quality_proto.name=="normal" and factory.top_floor.first.recipe.quality_proto.name=="normal")
+        solver.update(player,factory)
+        local actual=snapshot(factory)
+        assert(approximately(actual.amount,baseline.amount) and approximately(actual.machines,baseline.machines))
+        for key,value in pairs(baseline.ingredients) do assert(actual.ingredients[key] and approximately(actual.ingredients[key],value)) end
+        for key in pairs(actual.ingredients) do assert(baseline.ingredients[key]) end
+    end
+end
+
+local function verify_quality(player)
+    local factory=find_factory(player,"persistent-quality")
+    assert(factory and factory.valid and factory.quality_future_mode)
+    assert(factory.first.quality_proto.name=="uncommon")
+    assert(factory.top_floor.first.recipe.quality_proto.name=="uncommon")
+    assert(approximately(factory.first.amount,5), "The saved computed output must survive a fresh process")
+    solver.update(player,factory)
+    assert(not factory.top_floor.solver_error and approximately(factory.first.amount,5))
+    local imported,error=lib.porter.process_export_string(player,lib.porter.generate_export_string({factory}))
+    assert(imported and not error and imported.factories[1].first.quality_proto.name=="uncommon")
+    local mining=find_factory(player,"persistent-mining")
+    if mining then
+        assert(mining.valid and mining.first.quality_proto.name=="uncommon")
+        assert(mining.top_floor.first.recipe.quality_proto.name=="normal")
+        local module=mining.top_floor.first.machine.module_set.first
+        assert(module.proto.name=="quality-module" and module.quality_proto.name=="normal")
+        local baseline=storage.fp_quality_validation.mining
+        assert(approximately(mining.first.amount,baseline.amount)
+            and approximately(mining.top_floor.first.machine.amount,baseline.machines))
+        solver.update(player,mining)
+        assert(not mining.top_floor.solver_error and approximately(mining.first.amount,5)
+            and approximately(mining.top_floor.first.machine.amount,baseline.machines))
+    end
+end
+
+local function check()
+    local player=game.players[1]
+    local state=storage.fp_quality_validation
+    local phase
+    if options.legacy then
+        assert(script.active_mods.factoryplanner=="2.1.18" and not state)
+        state={ordinary={}}; storage.fp_quality_validation=state
+        local district=District.init(); lib.globals.player_table(player).realm:insert(district)
+        for _,engine in ipairs{"sequential","gaussian","simplex"} do
+            local name="persistent-"..engine
+            local factory=add_factory(player,district,name,engine)
+            solver.update(player,factory)
+            assert(approximately(factory.first.amount,5))
+            assert(factory.first.quality_proto==nil and factory.top_floor.first.recipe.quality_proto==nil)
+            state.ordinary[name]=snapshot(factory)
+        end
+        phase="legacy"
+    else
+        assert(state, "Migration must preserve the validation state")
+        verify_ordinary(player,state)
+        if state.phase=="legacy" then
+            assert(storage.installed_mods.factoryplanner=="2.2.0")
+            local district=District.init(); lib.globals.player_table(player).realm:insert(district)
+            local uncommon=prototyper.util.find("qualities","uncommon")
+            local factory=add_factory(player,district,"persistent-quality","simplex",uncommon,uncommon)
+            factory.quality_future_mode=true; solver.update(player,factory)
+            local mining=Factory.init("persistent-mining","simplex")
+            district:insert(mining); mining.quality_future_mode=true
+            local ore=FactoryItem.init(prototyper.util.find("items","iron-ore","item"),uncommon)
+            ore.definition.amount=5; mining:insert(ore)
+            local drill=Line.init(prototyper.util.find("recipes","impostor-iron-ore"))
+            mining.top_floor:insert(drill)
+            drill:change_machine_to_proto(player,prototyper.util.find("machines","electric-mining-drill","basic-solid"))
+            drill.machine.module_set:insert(Module.init(prototyper.util.find("modules","quality-module","quality"),1,
+                prototyper.util.find("qualities","normal")))
+            drill.machine:summarize_effects(); solver.update(player,mining)
+            assert(not mining.top_floor.solver_error and approximately(mining.first.amount,5))
+            state.mining=snapshot(mining)
+            verify_quality(player)
+            local removed=prototyper.util.find("qualities","test-quality-removable")
+            local other=add_factory(player,district,"persistent-removed","simplex",removed,removed)
+            other.quality_future_mode=true; solver.update(player,other)
+            assert(other.valid and approximately(other.first.amount,5))
+            phase="quality"
+        elseif state.phase=="quality" then
+            verify_quality(player)
+            local other=find_factory(player,"persistent-removed")
+            assert(other.valid and other.first.quality_proto.name=="test-quality-removable")
+            phase="reloaded"
+        elseif state.phase=="reloaded" and not prototypes.quality["test-quality-removable"] then
+            verify_quality(player)
+            local other=find_factory(player,"persistent-removed")
+            assert(other and not other.valid)
+            assert(other.first.quality_proto.name=="test-quality-removable" and other.first.quality_proto.simplified)
+            phase="removed"
+        else error("Unexpected persistence phase: "..tostring(state.phase)) end
+    end
+    state.phase=phase
+    game.server_save(options.run_id.."-"..phase)
+    log("FP_H_PERSISTENCE_PASS "..phase)
+end
+
+script.on_nth_tick(20,function()
+    script.on_nth_tick(20,nil)
+    local ok,message=xpcall(check,debug.traceback)
+    if not ok then log("FP_H_PERSISTENCE_FAILED "..message); error(message) end
+end)
+
+return function() end
