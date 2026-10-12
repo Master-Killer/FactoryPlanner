@@ -69,3 +69,9 @@ L’inspection a conduit à séparer, dans un plan qualité, la quantité qui sa
 - [Vue compacte avec les mêmes flux qualifiés](images/quality/compact.png).
 
 Cette vérification porte sur le scénario de test décrit, pas sur tous les formats d’écran ni sur un grand plan utilisateur.
+
+### Modules des fixtures
+
+Les modules synthétiques de test sont nommés explicitement `Test quality module (+10%)`, `(+25%)` ou `(+100%)`. Ils utilisent l’icône officielle d’un module de qualité. Les premières captures utilisaient à tort une icône de module de vitesse ; elles ont été remplacées pour éviter cette confusion. Les effets numériques de ces fixtures restent distincts des valeurs vanilla.
+
+Une assertion retire réellement le module du producteur : la recette normale ne produit alors plus de plaques peu communes, et l’objectif correspondant devient insatisfait. La réinsertion du module rétablit cette production. Une qualité de recette supérieure conserve en revanche celle des ingrédients ; elle n’implique pas un tirage d’amélioration sans effet qualité.
