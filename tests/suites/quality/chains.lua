@@ -14,9 +14,11 @@ end
 return {
     setup=function()
         data:extend{
-            {type="module",name="test-quality-ten-module",icon="__base__/graphics/icons/speed-module.png",
+            {type="module",name="test-quality-ten-module",icon="__quality__/graphics/icons/quality-module.png",
+                localised_name="Test quality module (+10%)",
                 category="quality",tier=1,stack_size=50,effect={quality=0.1}},
-            {type="module",name="test-quality-quarter-module",icon="__base__/graphics/icons/speed-module.png",
+            {type="module",name="test-quality-quarter-module",icon="__quality__/graphics/icons/quality-module.png",
+                localised_name="Test quality module (+25%)",
                 category="quality",tier=1,stack_size=50,effect={quality=0.25}},
             {type="recipe",name="test-quality-plate",enabled=true,energy_required=1,
                 ingredients={{type="item",name="iron-ore",amount=1}},

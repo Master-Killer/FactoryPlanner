@@ -25,7 +25,8 @@ return {
         machine.next_upgrade=nil
         machine.fast_replaceable_group=nil
         data:extend{machine, {
-            type="module", name="test-quality-guaranteed-module", icon="__base__/graphics/icons/speed-module.png",
+            type="module", name="test-quality-guaranteed-module", icon="__quality__/graphics/icons/quality-module.png",
+            localised_name="Test quality module (+100%)",
             category="quality", tier=1, stack_size=50, effect={quality=1}
         }}
         for _, case in ipairs(cases) do

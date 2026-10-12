@@ -85,6 +85,21 @@ return {check=function(context)
         if item.proto.name=="iron-plate" and item.quality_proto.name=="normal" then surplus=item.amount end
     end
     assert(helpers.approx(surplus,8), "Excess requested items must remain visible as surplus")
+    local module=line.machine.module_set.first
+    line.machine.module_set:remove(module)
+    line.machine:summarize_effects()
+    solver.update(player,factory)
+    assert(target.amount==0 and helpers.approx(ordinary.amount,1),
+        "A normal recipe without a quality effect must not generate uncommon plates")
+    assert(factory.top_floor.solver_error=="quality_target_unsatisfied")
+    for _,item in pairs(line.products) do
+        assert(item.quality_proto.name=="normal" or item.amount==0,
+            "No higher quality output may survive removing the quality module")
+    end
+    line.machine.module_set:insert(module)
+    line.machine:summarize_effects()
+    solver.update(player,factory)
+    assert(helpers.approx(target.amount,1), "Restoring the module must restore quality production")
     if options.screenshots then
         root.visible=true
         root.location={24,24}
