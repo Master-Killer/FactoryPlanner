@@ -4,7 +4,12 @@ Proposition de conception, sans modification du moteur ni de l'interface. L'obje
 
 ## Référence locale vérifiée
 
-Dans `../FactoryPlanner/modfiles/ui/main/production_box.lua`, `refresh_solver_frame` sépare les objets de la dernière recette des autres candidats, à partir de `factory.last_recipe_items`. Le commit `79118308` ajoute cette priorité. Les commits suivants `86415a68` et `31abc170` concernent la conservation des choix lors d'une dépendance linéaire et leur présentation. Ces principes doivent être conservés : contexte récent, accès aux autres objets, maintien des sélections lorsque le calcul ne peut plus aboutir.
+Deux contributions complémentaires sont vérifiées dans le fork local :
+
+- **François, `79118308`** : `refresh_solver_frame`, dans `../FactoryPlanner/modfiles/ui/main/production_box.lua`, présente en priorité les objets de la dernière recette, à partir de `factory.last_recipe_items`, puis les autres candidats.
+- **Scott Sullivan, `86415a68` et `31abc170`** : le moteur conserve les objets libres sélectionnés lorsque le plan devient linéairement dépendant ; l’interface distingue les objets libres impliqués et permet de les recontraindre, avant le diagnostic des recettes dépendantes. Les auteurs des deux commits sont Scott Sullivan ; François est le committer de la modification d’interface `31abc170`.
+
+Ces principes doivent être conservés : contexte récent, accès aux autres objets, maintien des sélections lorsque le calcul ne peut plus aboutir et correction des choix depuis cet état. Simplex ne reprend pas nécessairement le même diagnostic de dépendance linéaire ; l’exigence commune est de ne jamais effacer les réglages pour masquer un problème.
 
 La branche qualité actuelle utilise une interface différente, `modfiles/ui/main/solver_bar.lua`. Ses choix gaussiens ne conservent que le type et le nom d'objet. Simplex ferme les apports extérieurs des intermédiaires des plans qualité dans `modfiles/backend/calculation/simplex_engine.lua`. Aucune de ces interfaces ne permet aujourd'hui de sélectionner une politique par qualité.
 
