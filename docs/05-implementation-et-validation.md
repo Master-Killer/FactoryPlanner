@@ -105,3 +105,19 @@ La suite qualité couvre ainsi dix cas ciblés dans une configuration. Les captu
 ## Sous-étages proportionnels
 
 Le scénario de chaine avec recyclage est exécuté dans deux configurations supplémentaires : producteur seul dans un sous-étage, puis producteur et recycleur ensemble dans ce sous-étage. Les quantités de machines et la satisfaction de l’objectif concordent avec le calcul algébrique déjà utilisé sur un seul étage. Cette vérification conserve le contrat proportionnel actuel ; elle n’établit pas une optimisation globale de boucles arbitraires réparties entre sous-étages.
+
+## Carburants qualifiés
+
+Un four réel consomme un carburant rare avec résidu défini. Son inventaire de résidus contient des plaques rares, sans plaques normales. Le planificateur conserve désormais cette identité dans la consommation et le résidu, avec des quantités égales. La valeur énergétique utilise le champ natif du carburant ; ce cas ne nécessite pas de multiplicateur de qualité.
+
+Les carburants solides possèdent une référence de qualité, conservée en sérialisation et au collage. Un champ ancien absent signifie normal, une qualité explicite disparue invalide la référence. Le choix utilise le composant natif `item-with-quality` dans le dialogue de machine ; les fluides gardent leur traitement de température sans qualité. Les valeurs par défaut, badges, pipette et actions de création de recette conservent la qualité du carburant.
+
+Le scénario exécute les gestionnaires GUI pour changer la qualité du carburant, enregistrer son défaut, puis ajouter sa production depuis le bouton du carburant. Le Simplex satisfait ensuite entièrement le besoin du bruleur à partir de cette production interne. Une capture du dialogue, avec carburant épique et machine normale, a été inspectée. Ces fixtures ne représentent pas les propriétés énergétiques du charbon vanilla.
+
+La suite qualité comporte onze cas ciblés dans une configuration ; les cas de carburant comprennent les vérifications moteur, modèle, calcul et GUI décrites ci-dessus.
+
+## Détection des exceptions pendant les captures
+
+Une capture différée au tick 642 utilisait le contexte laissé par un autre scénario : la case d’export du plan attendu était absente, provoquant une exception. Le contexte est maintenant rétabli explicitement avant les captures concernées.
+
+Le rapport des assertions était déjà écrit au tick 600, et le lancement macOS retournait un code de succès malgré cette exception ultérieure. Le lanceur inspecte maintenant aussi les erreurs runtime du journal. Pour une exécution graphique complète de la suite qualité, il exige six captures plus récentes que le début de l’exécution : principale, objectif, compacte, machine native, export et carburant. La relance a produit les six nouvelles images et son journal ne contient aucune exception. Un ancien fichier ne suffit donc plus à annoncer une vérification graphique réussie.

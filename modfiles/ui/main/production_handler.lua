@@ -304,7 +304,7 @@ local function handle_fuel_click(player, tags, action)
         lib.gui.open_dialog(player, {dialog="recipe", modal_data={fuel_id=fuel.id,
             add_after_line_id=add_after_line_id, production_type="produce",
             category_id=proto.category_id, product_id=proto.id,
-            quality_name=item.quality_proto and item.quality_proto.name}})
+            quality_name=fuel.quality_proto and fuel.quality_proto.name}})
 
     elseif action == "edit_temperature" then
         lib.gui.open_dialog(player, {dialog="item", modal_data={fuel_id=fuel.id,
@@ -320,7 +320,7 @@ local function handle_fuel_click(player, tags, action)
         lib.clipboard.paste(player, fuel)
 
     elseif action == "pipette" then
-        lib.cursor.pipette_item(player, fuel.proto--[[@as FPFuelPrototype]])
+        lib.cursor.pipette_item(player, fuel.proto--[[@as FPFuelPrototype]], fuel.quality_proto)
 
     elseif action == "put_into_combinator" then
         lib.cursor.put_into_combinator(player, fuel.proto--[[@as FPFuelPrototype]], fuel.amount)

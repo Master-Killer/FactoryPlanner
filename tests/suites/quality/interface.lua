@@ -134,6 +134,7 @@ return {check=function(context)
             path="quality-ui/main.png"}
         script.on_nth_tick(610,function()
             script.on_nth_tick(610,nil)
+            lib.context.set(player,factory)
             lib.gui.open_dialog(player,{dialog="picker",modal_data={item_id=target.id,item_category="product"}})
             game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
                 path="quality-ui/picker.png"}
@@ -166,14 +167,31 @@ return {check=function(context)
             end)
             script.on_nth_tick(642,function()
                 script.on_nth_tick(642,nil)
+                lib.context.set(player,factory)
                 root.visible=true
                 lib.gui.open_dialog(player,{dialog="export"})
                 local export=lib.globals.modal_elements(player)
+                assert(export.factory_checkboxes[factory.id], "The capture must export the interface fixture")
                 export.factory_checkboxes[factory.id].state=true
                 dispatch(player,export.factory_checkboxes[factory.id],defines.events.on_gui_checked_state_changed)
                 dispatch(player,export.export_button,defines.events.on_gui_click)
                 game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
                     path="quality-ui/export.png"}
+            end)
+            script.on_nth_tick(644,function()
+                script.on_nth_tick(644,nil)
+                if not context.quality_fuel then return end
+                lib.gui.close_dialog(player,"cancel")
+                lib.context.set(player,context.quality_fuel.factory)
+                main_dialog.rebuild(player,false)
+                lib.gui.open_dialog(player,{dialog="machine",
+                    modal_data={machine_id=context.quality_fuel.line.machine.id}})
+            end)
+            script.on_nth_tick(646,function()
+                script.on_nth_tick(646,nil)
+                if not context.quality_fuel then return end
+                game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
+                    path="quality-ui/fuel.png"}
             end)
         end)
     end

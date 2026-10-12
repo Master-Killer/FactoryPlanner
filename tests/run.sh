@@ -147,6 +147,8 @@ run_configuration() {
 EOF
 
   local exit_code=0
+  local graphics_start="$TEST_TMP/graphics-start"
+  touch "$graphics_start"
   "$RUN" --mod-directory "$mods" "$benchmark_option" "$SAVE" --benchmark-ticks "$benchmark_ticks" \
     "${graphics_options[@]}" > "$logfile" 2>&1 || exit_code=$?
   if [ "${FACTORIO_GUI_LAUNCH:-0}" = "1" ]; then
@@ -168,6 +170,8 @@ EOF
 
   if grep -q "FPTEST_SETUP_FAILED" "$logfile"; then
     reason="test setup failed"
+  elif grep -q 'Error while running event\|non-recoverable error\|Exception at tick' "$logfile"; then
+    reason="runtime error after test setup"
   elif [ "$exit_code" -ne 0 ]; then
     reason="game failed"
   elif [ -z "$result" ]; then
@@ -176,6 +180,17 @@ EOF
     reason="$failed failed, $RUN_PASSED passed"
   elif [ "$RUN_PASSED" -eq 0 ]; then
     reason="no test cases selected"
+  fi
+
+  if [ -z "$reason" ] && [ "$suite" = "quality" ] && [ "$screenshots" = "true" ] && [ -z "$cases" ]; then
+    local image_name instance
+    instance=$("$RUN" --instance)
+    for image_name in main picker compact native export fuel; do
+      if [ ! "$instance/script-output/quality-ui/$image_name.png" -nt "$graphics_start" ]; then
+        reason="missing or stale screenshot: $image_name"
+        break
+      fi
+    done
   fi
 
   sed "s/✓/${GREEN}✓${RESET}/; s/✗/${RED}✗${RESET}/" "$report"

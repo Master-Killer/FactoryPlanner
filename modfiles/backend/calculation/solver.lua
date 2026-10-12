@@ -251,6 +251,7 @@ local function generate_line_data(player, factory, line, requirement, quality_en
         fuel_item = {
             name = fuel_name,
             type = fuel_proto.type,
+            quality_proto = line.machine.fuel.quality_proto,
             amount = fuel_amount
         }  ---@type SolverItem
         structures.map.add(ingredients, fuel_item)
@@ -260,6 +261,7 @@ local function generate_line_data(player, factory, line, requirement, quality_en
             local burnt_item = {
                 name = fuel_proto.burnt_result,
                 type = "item",
+                quality_proto = line.machine.fuel.quality_proto,
                 amount = fuel_amount
             }  ---@type SolverItem
             structures.map.add(products, burnt_item)
@@ -797,6 +799,7 @@ function solver.uses_quality(factory)
             if line.class == "Floor" then
                 if floor_uses_quality(line) then return true end
             elseif (line.recipe.quality_proto and line.recipe.quality_proto.name ~= "normal")
+                or (line.machine.fuel and line.machine.fuel.quality_proto and line.machine.fuel.quality_proto.name ~= "normal")
                 or (line.total_effects and line.total_effects.quality ~= 0) then return true end
             if line.class == "Line" and line.recipe.proto.has_quality_rules then
                 local native = not line.recipe.proto.custom and prototypes.recipe[line.recipe.proto.name]
@@ -852,8 +855,9 @@ function solver.update(player, factory)
                     elseif line.recipe.proto.custom and line.total_effects.quality ~= 0
                         and line.recipe.proto.quality_kind ~= "mining" then
                         quality_problem = "quality_synthetic_unsupported"
-                    elseif not factory.quality_future_mode and not player.force.is_quality_unlocked(
-                        line.recipe.quality_proto.name) then
+                    elseif not factory.quality_future_mode and (not player.force.is_quality_unlocked(
+                        line.recipe.quality_proto.name) or (line.machine.fuel and line.machine.fuel.quality_proto
+                        and not player.force.is_quality_unlocked(line.machine.fuel.quality_proto.name))) then
                         quality_problem = "quality_locked"
                     end
                 end

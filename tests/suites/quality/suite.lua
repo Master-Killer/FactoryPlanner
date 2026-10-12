@@ -10,5 +10,6 @@ return {{name="normal", ticks=600, cases={
     testQualityResearch=require("suite.research"),
     testQualityExchanges=require("suite.exchanges"),
     testQualitySatisfaction=require("suite.satisfaction"),
+    testQualityFuels=require("suite.fuels"),
     testQualitySynthetic=require("suite.synthetic")
 }}}

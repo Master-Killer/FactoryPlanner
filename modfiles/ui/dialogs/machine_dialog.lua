@@ -80,10 +80,12 @@ local function set_defaults(player, tags, _)
         defaults.set(player, "machines", machine_data, machine.proto.combined_category)
 
     elseif tags.action == "fuel_all" then
-        defaults.set_all(player, "fuels", {prototype=machine.fuel--[[@cast -nil]].proto.name})
+        defaults.set_all(player, "fuels", {prototype=machine.fuel.proto.name,
+            quality=machine.fuel.quality_proto and machine.fuel.quality_proto.name})
     elseif tags.action == "fuel" then
         local category = machine.proto.burner--[[@cast -nil]].combined_category
-        defaults.set(player, "fuels", {prototype=machine.fuel--[[@cast -nil]].proto.name}, category)
+        defaults.set(player, "fuels", {prototype=machine.fuel.proto.name,
+            quality=machine.fuel.quality_proto and machine.fuel.quality_proto.name}, category)
     end
 
     refresh_defaults_buttons(player)
@@ -103,11 +105,14 @@ local function refresh_fuel_frame(player)
     if not burns_fuel then return end  ---@cast machine.fuel -nil
 
     local elem_type = machine.fuel.proto.elem_type
+    if elem_type == "item" then elem_type = "item-with-quality" end
 
     local button_fuel = modal_elements.fuel_button_flow.add{type="choose-elem-button", elem_type=elem_type,
-        [elem_type]=machine.fuel.proto.name, elem_filters=machine:compile_fuel_filter(),
+        elem_filters=machine:compile_fuel_filter(),
         tags={mod="fp", on_gui_elem_changed="choose_fuel"}, style="fp_sprite-button_inset"}
     button_fuel.style.size = 40
+    button_fuel.elem_value = elem_type == "item-with-quality" and
+        {name=machine.fuel.proto.name, quality=machine.fuel.quality_proto.name} or machine.fuel.proto.name
 end
 
 
@@ -212,17 +217,21 @@ end
 local function handle_fuel_choice(player, _, event)
     local modal_data = lib.globals.modal_data(player)  ---@as MachineDialogModalData
     local machine = modal_data.object  ---@cast machine.fuel -nil
-    local elem_value = event.element.elem_value  ---@as string
+    local elem_value = event.element.elem_value
 
     if not elem_value then
-        event.element.elem_value = machine.fuel.proto.name  -- reset the fuel so it can't be nil
+        event.element.elem_value = machine.fuel.quality_proto and
+            {name=machine.fuel.proto.name, quality=machine.fuel.quality_proto.name} or machine.fuel.proto.name
         lib.cursor.create_flying_text(player, {"fp.no_removal", {"fp.pu_fuel", 1}})
         return  -- nothing changed
     end
 
     local combined_category = machine.proto.burner--[[@cast -nil]].combined_category
-    local proto = prototyper.util.find("fuels", elem_value, combined_category)  ---@as FPFuelPrototype
+    local fuel_name = type(elem_value) == "table" and elem_value.name or elem_value
+    local proto = prototyper.util.find("fuels", fuel_name, combined_category)  ---@as FPFuelPrototype
     machine.fuel:set_proto(proto, player)
+    machine.fuel.quality_proto = type(elem_value) == "table" and
+        prototyper.util.find("qualities", elem_value.quality or "normal") or nil
 
     refresh_defaults_buttons(player)
 end

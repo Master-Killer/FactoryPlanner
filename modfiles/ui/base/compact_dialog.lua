@@ -396,7 +396,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
         if amount == -1 then goto skip_fuel end  -- an amount of -1 means it was below the margin of error
 
         local style = "fflib_slot_button_cyan"
-        local name_line = {"fp.tt_title_with_note", fuel.proto.localised_name, {"fp.pu_fuel", 1}}
+        local name_line = {"fp.tt_title_with_note", lib.format.quality_title(fuel.proto, fuel.quality_proto), {"fp.pu_fuel", 1}}
         local temperature_line = ""  ---@type LocalisedString
 
         if fuel.proto.type == "fluid" then
@@ -424,6 +424,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
             on_gui_leave="leave_compact_item", context="compact_dialog", flags=flags}
 
         local button = item_table.add{type="sprite-button", tags=tags, sprite=fuel.proto.sprite, style=style,
+            quality=fuel.quality_proto and fuel.quality_proto.name,
             number=amount, secondary_number=secondary_amount, mouse_button_filter={"left-and-right"},
             raise_hover_events=true, index=first_special_index}
         metadata.tooltips[button.index] = tooltip

@@ -4,6 +4,7 @@ local Object = require("backend.data.Object")
 ---@field class "Fuel"
 ---@field parent Machine
 ---@field proto FPFuelPrototype | FPPackedPrototype
+---@field quality_proto FPQualityPrototype? | FPPackedPrototype
 ---@field temperature float?
 ---@field temperature_data TemperatureData
 ---@field amount number
@@ -14,8 +15,9 @@ script.register_metatable("Fuel", Fuel)
 
 ---@param parent Machine?
 ---@param proto (FPFuelPrototype | FPPackedPrototype)?
+---@param quality_proto (FPQualityPrototype | FPPackedPrototype)?
 ---@return Fuel
-local function init(parent, proto)
+local function init(parent, proto, quality_proto)
     local this_proto = proto or {
         name = "",
         category = "",
@@ -24,6 +26,7 @@ local function init(parent, proto)
     }
     local object = Object.init({
         proto = this_proto,
+        quality_proto = quality_proto or (this_proto.type == "item" and defaults.get_fallback("qualities").proto or nil),
         temperature = nil,
 
         temperature_data = nil,
@@ -49,6 +52,7 @@ end
 ---@param player LuaPlayer
 function Fuel:set_proto(proto, player)
     self.proto = proto
+    self.quality_proto = proto.type == "item" and (self.quality_proto or defaults.get_fallback("qualities").proto) or nil
     self:build_temperature_data()
     self:apply_temperature_default(player)
 end
@@ -155,6 +159,7 @@ function Fuel:paste(object, player)
     if proto == nil then return false, "incompatible" end
 
     self.proto = proto
+    self.quality_proto = proto.type == "item" and (object.quality_proto or defaults.get_fallback("qualities").proto) or nil
     self.temperature = temperature
     -- The pasted temperature might not be applicable to this machine, which unsets it
     self:rebuild_temperature_data()
@@ -166,6 +171,7 @@ end
 ---@class PackedFuel: PackedObject
 ---@field class "Fuel"
 ---@field proto FPPackedPrototype
+---@field quality_proto FPPackedPrototype?
 ---@field temperature float?
 ---@field amount float?
 
@@ -175,6 +181,7 @@ function Fuel:pack(full)
     return {
         class = self.class,
         proto = prototyper.util.simplify_prototype(self.proto, "combined_category"),
+        quality_proto = self.quality_proto and prototyper.util.simplify_prototype(self.quality_proto, nil),
         temperature = self.temperature,
 
         amount = (full) and self.amount or nil
@@ -186,7 +193,7 @@ end
 ---@return Fuel machine
 local function unpack(packed_self, parent)
     -- Prototypes are unpacked at validate
-    local unpacked_self = init(parent, packed_self.proto)
+    local unpacked_self = init(parent, packed_self.proto, packed_self.quality_proto)
 
     unpacked_self.temperature = packed_self.temperature  -- will be migrated through validation
     unpacked_self.amount = packed_self.amount or 0  -- only used for paste
@@ -200,6 +207,11 @@ end
 function Fuel:validate(player)
     self.proto = prototyper.util.validate_prototype_object(self.proto, "combined_category")
     self.valid = (not self.proto.simplified)
+    if self.proto.type == "item" then
+        self.quality_proto = prototyper.util.validate_prototype_object(
+            self.quality_proto or defaults.get_fallback("qualities").proto, nil)
+        self.valid = self.valid and not self.quality_proto.simplified
+    else self.quality_proto = nil end
 
     if self.valid then  ---@cast self.proto FPFuelPrototype
         local burner = self.parent.proto.burner

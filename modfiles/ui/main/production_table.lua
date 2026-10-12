@@ -520,7 +520,7 @@ local function add_fuel(line, parent_flow, metadata)
         satisfaction_line, _ = lib.gui.calculate_satisfaction(fuel.satisfied_amount, fuel.amount)
     end
 
-    local name_line = {"fp.tt_title_with_note", fuel.proto.localised_name, {"fp.pu_fuel", 1}} ---@as LocalisedString
+    local name_line = {"fp.tt_title_with_note", lib.format.quality_title(fuel.proto, fuel.quality_proto), {"fp.pu_fuel", 1}} ---@as LocalisedString
     local temperature_line = ""  ---@type LocalisedString
     local style = "fflib_slot_button_cyan"
 
@@ -565,6 +565,7 @@ local function add_fuel(line, parent_flow, metadata)
         context="production_table", flags=flags}
     -- Insert this before special ingredients, ie. index 1
     local button = parent_flow.add{type="sprite-button", tags=tags, sprite=fuel.proto.sprite, style=style,
+        quality=fuel.quality_proto and fuel.quality_proto.name,
         number=amount, secondary_number=secondary_amount, mouse_button_filter={"left-and-right"},
         raise_hover_events=true, index=1}
     metadata.tooltips[button.index] = tooltip

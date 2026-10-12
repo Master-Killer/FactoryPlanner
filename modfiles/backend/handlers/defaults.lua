@@ -109,7 +109,9 @@ function defaults.equals_default(player, data_type, object, category)
     local default = defaults.get(player, data_type, category)
     local same_proto = (default.proto.name == object.proto.name)
     local same_quality, same_modules = true, true
-    if object.quality_proto then same_quality = (default.quality--[[@cast -nil]].id == object.quality_proto.id) end
+    if object.quality_proto then
+        same_quality = (default.quality or defaults.get_fallback("qualities").proto).id == object.quality_proto.id
+    end
     if object.module_set then same_modules = object.module_set:equals_default(default.modules--[[@cast -nil]]) end
     return same_proto and same_quality and same_modules
 end
@@ -130,7 +132,7 @@ function defaults.equals_all_defaults(player, data_type, object)
 end
 
 
-local prototypes_with_quality = {machines=true, beacons=true, modules=true, pumps=true, silos=true, wagons=true}
+local prototypes_with_quality = {machines=true, beacons=true, modules=true, pumps=true, silos=true, wagons=true, fuels=true}
 
 -- Returns the fallback default for the given type of prototype
 ---@param data_type DataType
@@ -178,7 +180,7 @@ local function migrate_prototype_default(data_type, fallback, default, category)
     }
 
     if prototypes_with_quality[data_type] then
-        local equivalent_quality = prototyper.util.find("qualities", default.quality--[[@cast -nil]].name, nil)
+        local equivalent_quality = default.quality and prototyper.util.find("qualities", default.quality.name, nil)
         migrated_default.quality = equivalent_quality or fallback.quality
     end
 
