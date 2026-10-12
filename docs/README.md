@@ -1,0 +1,15 @@
+# Planification de la qualité
+
+Documents de travail établis le **12 octobre 2026**, à partir de Factory Planner **2.1.18** et des sources publiques disponibles à cette date.
+
+- [Analyse du code, des API et des travaux existants](01-analyse-qualite.md)
+- [Plan d’implémentation et critères de validation](02-plan-qualite.md)
+- [Apports de sw-rates et choix du premier solveur](03-sw-rates-et-choix-du-solveur.md)
+
+Le besoin couvert est le calcul de chaines où des modules de qualité peuvent produire des sorties de plusieurs qualités à chaque étape compatible, et où ces sorties peuvent être réutilisées pour équilibrer la production. Un affichage informatif seul ne suffit pas.
+
+Le périmètre initial proposé est **Simplex seul pour les flux de qualité**, conformément à la possibilité acceptée par l’utilisateur. Les modèles et le calcul de coefficients restent communs ; Gaussien et séquentiel conservent leur fonctionnement existant sur les plans ordinaires et recevront la qualité dans une étape ultérieure. Un plan qualité utilisant un moteur non pris en charge doit présenter un diagnostic explicite.
+
+La copie dédiée est `/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality`, sur la branche `feature/quality`, créée depuis `v2.1.18` (`f4cc3fea9fd6badd1b073214bc7d0ba7a0723461`). `origin` reste le fork personnel `Master-Killer/FactoryPlanner` ; `upstream` désigne `ClaudeMetz/FactoryPlanner`. Les branches de référence `reference/implement_quality` et `reference/matrix_simple_free_items` ont été téléchargées pour examen uniquement, sans fusion.
+
+Ces documents proposent une conception et un ordre de réalisation. Le code fonctionnel du mod n’a pas été modifié ; aucune validation en jeu ni publication n’est annoncée.
