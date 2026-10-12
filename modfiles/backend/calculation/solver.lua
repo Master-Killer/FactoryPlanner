@@ -732,7 +732,7 @@ local function update_factory(factory_data, result_map)
     local ingredient_result = {}  ---@type SolverMap
 
     for product in factory:iterator() do
-        top_products[structures.pack_item(product)] = true
+        top_products[structures.pack_item(product)] = product
     end
 
     local top_floor_result = result_map[factory.top_floor.id]
@@ -741,7 +741,15 @@ local function update_factory(factory_data, result_map)
         for item_key, amount in pairs(top_floor_result.products) do
             if top_products[item_key] then
                 -- Update product amount
-                structures.map.add(product_result, structures.unpack_item(item_key, amount))
+                local target = top_products[item_key]:get_defined_amount()
+                local delivered = amount
+                if solver.uses_quality(factory) and target then delivered = math.min(amount, target) end
+                structures.map.add(product_result, structures.unpack_item(item_key, delivered))
+                local surplus = amount - delivered
+                if surplus > 0 then
+                    structures.map.add(floor_byproducts, structures.unpack_item(item_key, surplus))
+                    structures.map.add(byproduct_result, structures.unpack_item(item_key, surplus))
+                end
             else
                 -- Add to byproducts
                 structures.map.add(floor_byproducts, structures.unpack_item(item_key, amount))

@@ -40,6 +40,20 @@ entities needed for these checks. Other suites retain their one-tick launches.
 The native oracle uses a guaranteed single upgrade, so its assertions are
 deterministic rather than estimates of rare random outputs.
 
+For rendered quality screenshots, use `FP_TEST_GRAPHICS=1`. On macOS,
+`FACTORIO_GUI_LAUNCH=1` opens the application through Launch Services and collects
+its log after it exits. For example, set the existing executable path in `FACTORIO`,
+then run:
+
+```sh
+FP_TEST_GRAPHICS=1 FACTORIO_GUI_LAUNCH=1 bash tests/run.sh suite quality
+```
+
+Screenshots are written to the isolated instance's `script-output/quality-ui`
+directory. `bash tests/factorio.sh --instance` prints that instance directory.
+The application exits automatically after the graphical benchmark. No personal
+save or active mod directory is used.
+
 Keep compatible cases in one configuration. Add configurations when tests need
 different prototypes, such as missing wagons. Single-configuration suites use the
 same structure. Configuration names use letters, digits, hyphens, and underscores.

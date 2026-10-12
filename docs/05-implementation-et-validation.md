@@ -57,3 +57,15 @@ Le diagnostic de moteur propose une conversion explicite de tous les étages ver
 Les tests utilisent les vrais éléments GUI et leurs gestionnaires : badge d’objectif, modification de recette indépendante de la machine, refus d’un doublon, sélection d’une autre qualité, conversion de moteur. Les actions de curseur sont vérifiées sur de vrais plans et objets Factorio : signaux de combinateur séparés par qualité, qualité de recette et de machine indépendantes dans un plan, pipette conservant la qualité. Les suites ordinaires ont passé après ces modifications.
 
 **Ces tests vérifient les données et interactions GUI ; le rendu graphique reste à examiner séparément.**
+
+## Contrôle du rendu graphique
+
+Le contrôle graphique a ensuite été exécuté avec `--benchmark-graphics` et les six contrôles de la suite qualité ont passé. Les captures sont issues de Factorio, à la résolution effective **3840 × 2160** ; leur contenu a été inspecté après génération. Le lancement direct depuis le terminal a échoué dans AppKit avant le chargement des mods. Le lancement via macOS a permis la vérification, puis l’application s’est fermée automatiquement.
+
+L’inspection a conduit à séparer, dans un plan qualité, la quantité qui satisfait un objectif et son excédent. Pour deux objectifs de plaques à une unité par seconde chacun, en normal et peu commun, le producteur fournit neuf unités normales et une peu commune : les deux objectifs reçoivent une unité, et les huit unités normales restantes apparaissent comme surplus. Une assertion de non-régression couvre ce cas.
+
+- [Vue principale : objectifs, qualités distinctes et surplus](images/quality/main.png).
+- [Édition d’un objectif et sélecteur de qualité](images/quality/picker.png).
+- [Vue compacte avec les mêmes flux qualifiés](images/quality/compact.png).
+
+Cette vérification porte sur le scénario de test décrit, pas sur tous les formats d’écran ni sur un grand plan utilisateur.

@@ -35,4 +35,8 @@ else
   printf '[path]\nread-data=%s\nwrite-data=%s\n' "$READ_DATA" "$INSTANCE" > "$CONFIG"
 fi
 
+if [ "${FACTORIO_GUI_LAUNCH:-0}" = "1" ]; then
+  FACTORIO_APP=${FACTORIO%/Contents/MacOS/factorio}
+  exec /usr/bin/open -W -n -a "$FACTORIO_APP" --args -c "$CONFIG" "$@"
+fi
 exec "$FACTORIO" -c "$CONFIG" "$@"

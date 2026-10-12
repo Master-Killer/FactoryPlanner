@@ -1,6 +1,7 @@
 ---@diagnostic disable
 
 local helpers = require("helpers")
+local options = script and require("options") or {}
 
 local function dispatch(player, element, event_name)
     lib.globals.ui_state(player).last_action=nil
@@ -77,4 +78,32 @@ return {check=function(context)
     assert(button, "The diagnostic must offer an explicit Simplex conversion")
     dispatch(player,button,defines.events.on_gui_click)
     assert(factory.top_floor.solver=="simplex" and factory.top_floor.solver_error==nil)
+    assert(helpers.approx(target.amount,1) and helpers.approx(ordinary.amount,1),
+        "Satisfaction must exclude exported excess of a requested quality")
+    local surplus=0
+    for _,item in pairs(factory.top_floor.byproducts) do
+        if item.proto.name=="iron-plate" and item.quality_proto.name=="normal" then surplus=item.amount end
+    end
+    assert(helpers.approx(surplus,8), "Excess requested items must remain visible as surplus")
+    if options.screenshots then
+        root.visible=true
+        root.location={24,24}
+        local resolution={player.display_resolution.width,player.display_resolution.height}
+        game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
+            path="quality-ui/main.png"}
+        script.on_nth_tick(610,function()
+            script.on_nth_tick(610,nil)
+            lib.gui.open_dialog(player,{dialog="picker",modal_data={item_id=target.id,item_category="product"}})
+            game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
+                path="quality-ui/picker.png"}
+        end)
+        script.on_nth_tick(620,function()
+            script.on_nth_tick(620,nil)
+            lib.gui.close_dialog(player,"cancel")
+            root.visible=false
+            compact_dialog.toggle(player)
+            game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
+                path="quality-ui/compact.png"}
+        end)
+    end
 end}

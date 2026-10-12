@@ -104,7 +104,13 @@ run_configuration() {
   local suite=$(basename "$suite_dir")
   local mods=$TEST_TMP/mods logfile=$TEST_TMP/run.log report=$TEST_TMP/report
   local quality_enabled=false benchmark_ticks=1
+  local benchmark_option=--benchmark graphics_options=() screenshots=false
   if [ "$suite" = "quality" ]; then quality_enabled=true; benchmark_ticks=650; fi
+  if [ "${FP_TEST_GRAPHICS:-0}" = "1" ]; then
+    benchmark_option=--benchmark-graphics
+    graphics_options=(--disable-audio --window-size 1920x1080)
+    screenshots=true
+  fi
   RUN_PASSED=0
   RUN_CONFIGURATIONS=""
 
@@ -116,7 +122,7 @@ run_configuration() {
   {
     printf 'return {configuration='
     if [ -n "$configuration" ]; then lua_string "$configuration"; else printf 'nil'; fi
-    printf ', filter='
+    printf ', screenshots=%s, filter=' "$screenshots"
     lua_string "$cases"
     printf '}\n'
   } > "$mods/factoryplanner-test/options.lua"
@@ -137,7 +143,13 @@ run_configuration() {
 EOF
 
   local exit_code=0
-  "$RUN" --mod-directory "$mods" --benchmark "$SAVE" --benchmark-ticks "$benchmark_ticks" > "$logfile" 2>&1 || exit_code=$?
+  "$RUN" --mod-directory "$mods" "$benchmark_option" "$SAVE" --benchmark-ticks "$benchmark_ticks" \
+    "${graphics_options[@]}" > "$logfile" 2>&1 || exit_code=$?
+  if [ "${FACTORIO_GUI_LAUNCH:-0}" = "1" ]; then
+    local instance
+    instance=$("$RUN" --instance)
+    [ ! -f "$instance/factorio-current.log" ] || cat "$instance/factorio-current.log" >> "$logfile"
+  fi
 
   RUN_CONFIGURATIONS=$(sed -n 's/^.*FPTEST_CONFIGURATION \([a-zA-Z0-9_-]*\)$/\1/p' "$logfile")
   local selected=$(sed -n 's/^.*FPTEST_SELECTED \([a-zA-Z0-9_-]*\)$/\1/p' "$logfile")
