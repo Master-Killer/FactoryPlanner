@@ -396,6 +396,7 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
         simplex_basis = floor.simplex_basis_cache
     }  ---@type FloorData
     floor_data.quality_enabled = quality_enabled
+    floor_data.flow_constraints = floor.level == 1 and (factory.simplex_flow_constraints or {}) or {}
 
     local floor_data_map = {}  ---@type FloorDataMap
     local line_data_map = {}  ---@type LineDataMap
@@ -844,6 +845,9 @@ function solver.update(player, factory)
         local factory_data = generate_factory_data(player, factory)
         local result_map = {}  ---@type FloorResultMap
         local quality_problem = nil
+        if next(factory.simplex_flow_constraints or {}) and factory.top_floor.solver ~= "simplex" then
+            quality_problem = "flow_requires_simplex"
+        end
         if solver.uses_quality(factory) then
             local function inspect(floor)
                 if floor.solver ~= "simplex" then quality_problem = "quality_requires_simplex" end
@@ -908,11 +912,13 @@ function solver.update(player, factory)
 
         solve_floor(factory.top_floor.id)
         update_factory(factory_data, result_map)
-        if solver.uses_quality(factory) and not factory.top_floor.solver_error then
+        if (solver.uses_quality(factory) or next(factory.simplex_flow_constraints or {}))
+                and not factory.top_floor.solver_error then
             for product in factory:iterator() do
                 local target = product:get_defined_amount()
                 if target and product.amount < target - math.abs(target) * MAGIC_NUMBERS.margin_of_error then
-                    factory.top_floor.solver_error = "quality_target_unsatisfied"
+                    factory.top_floor.solver_error = next(factory.simplex_flow_constraints or {})
+                        and "flow_target_unsatisfied" or "quality_target_unsatisfied"
                     break
                 end
             end

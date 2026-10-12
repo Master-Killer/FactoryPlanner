@@ -44,6 +44,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     local ingredients = {}  ---@type SolverSet
     local cycled_intermediates = {}  ---@type SolverSet
     local floor_data = factory_data.floor_data_map[floor_id]
+    local policies = floor_data.flow_constraints or {}
 
     -- Consider only lines on this floor
     for _, line_object_id in ipairs(floor_data.line_ids) do
@@ -75,7 +76,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
         local targets = {}  ---@type SolverSet
         for _, item in pairs(floor_data.products) do targets[structures.pack_item(item)] = true end
         for item_key in pairs(products) do
-            if not ingredients[item_key] and not targets[item_key] then
+            if not ingredients[item_key] and not targets[item_key] and not policies[item_key] then
                 unconstrained_products[item_key] = true
             end
         end
@@ -96,30 +97,24 @@ function simplex_engine.solve_floor(factory_data, floor_id)
         else tableau:add_line_variable(line_data) end
     end
 
-    -- Add slack variables for products
-    for item_key, _ in pairs(products) do
-        if not intermediates[item_key] and not unconstrained_products[item_key] then
-            local objective = item_cost(item_key) * objective_vector.product
+    -- Explicit policies govern the plan's external balance, including qualified intermediates.
+    local all_items = solver.util.set.union(products, ingredients)
+    for item_key in pairs(all_items) do
+        local policy = policies[item_key]
+        local export_allowed = policy and (policy == "free" or policy == "output")
+            or not policy and products[item_key]
+        if export_allowed and not unconstrained_products[item_key] then
+            local objective = item_cost(item_key) * (intermediates[item_key]
+                and objective_vector.intermediate_out or objective_vector.product)
             tableau:add_item_variable(item_key, "export", objective)
         end
-    end
 
-    -- Add exporty slack variables for intermediates
-    for item_key, _ in pairs(intermediates) do
-        local objective = item_cost(item_key) * objective_vector.intermediate_out
-        tableau:add_item_variable(item_key, "export", objective)
-    end
-
-    -- Add import slack variables for cycled intermediates
-    for item_key, _ in pairs(floor_data.quality_enabled and {} or cycled_intermediates) do
-        local objective = item_cost(item_key) * objective_vector.intermediate_in
-        tableau:add_item_variable(item_key, "import", objective)
-    end
-
-    -- Add slack variables for ingredients
-    for item_key, _ in pairs(ingredients) do
-        if not intermediates[item_key] then
-            local objective = item_cost(item_key) * objective_vector.ingredient
+        local import_allowed = policy and (policy == "free" or policy == "input")
+            or not policy and (ingredients[item_key] and not intermediates[item_key]
+                or not floor_data.quality_enabled and cycled_intermediates[item_key])
+        if import_allowed then
+            local objective = item_cost(item_key) * (intermediates[item_key]
+                and objective_vector.intermediate_in or objective_vector.ingredient)
             tableau:add_item_variable(item_key, "import", objective)
         end
     end

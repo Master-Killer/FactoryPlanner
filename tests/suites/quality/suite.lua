@@ -7,6 +7,7 @@ return {{name="normal", ticks=600, cases={
     testQualityMining=require("suite.mining"),
     testQualityCoefficients=require("suite.coefficients"),
     testQualityChains=require("suite.chains"),
+    testQualityFlowConstraints=require("suite.flows"),
     testQualityInterface=require("suite.interface"),
     testQualityActions=require("suite.actions"),
     testQualityResearch=require("suite.research"),

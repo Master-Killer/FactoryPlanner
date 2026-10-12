@@ -2,6 +2,8 @@ local Object = require("backend.data.Object")
 local Floor = require("backend.data.Floor")
 local FactoryItem = require("backend.data.FactoryItem")
 
+---@alias FlowConstraint "balance" | "free" | "input" | "output"
+
 ---@class Factory: Object, ObjectMethods
 ---@field class "Factory"
 ---@field parent District
@@ -12,6 +14,7 @@ local FactoryItem = require("backend.data.FactoryItem")
 ---@field blueprints_inventory LuaInventory
 ---@field notes string
 ---@field productivity_boni table<string, IntegerEffectValue>
+---@field simplex_flow_constraints table<SolverItemKey, FlowConstraint>?
 ---@field first FactoryItem?
 ---@field top_floor Floor
 ---@field tick_of_deletion uint?
@@ -35,6 +38,7 @@ local function init(name, solver_name)
         notes = "",
         productivity_boni = {},
         quality_future_mode = false,
+        simplex_flow_constraints = {},
         first = nil,
         top_floor = Floor.init(1, solver_name),
 
@@ -209,6 +213,15 @@ function Factory:clear_solver_cache()
     self.top_floor:clear_solver_cache()
 end
 
+---@param item_key SolverItemKey
+---@param mode FlowConstraint?
+function Factory:set_flow_constraint(item_key, mode)
+    assert(mode == nil or mode == "balance" or mode == "free" or mode == "input" or mode == "output")
+    self.simplex_flow_constraints = self.simplex_flow_constraints or {}
+    self.simplex_flow_constraints[item_key] = mode
+    self:clear_solver_cache()
+end
+
 
 ---@class PackedFactory: PackedObject
 ---@field class "Factory"
@@ -216,6 +229,7 @@ end
 ---@field blueprint_strings table<integer, string> sparse
 ---@field notes string
 ---@field productivity_boni table<string, IntegerEffectValue>
+---@field simplex_flow_constraints table<SolverItemKey, FlowConstraint>?
 ---@field products PackedFactoryItem[]
 ---@field top_floor PackedFloor
 
@@ -237,6 +251,7 @@ function Factory:pack(full)
         notes = self.notes,
         productivity_boni = self.productivity_boni,
         quality_future_mode = self.quality_future_mode or false,
+        simplex_flow_constraints = lib.flib.shallow_copy(self.simplex_flow_constraints or {}),
         products = self:_pack(full),
         top_floor = self.top_floor:pack(full)
     }
@@ -255,6 +270,7 @@ local function unpack(packed_self)
     unpacked_self.notes = packed_self.notes
     unpacked_self.productivity_boni = packed_self.productivity_boni
     unpacked_self.quality_future_mode = packed_self.quality_future_mode or false
+    unpacked_self.simplex_flow_constraints = lib.flib.shallow_copy(packed_self.simplex_flow_constraints or {})
 
     unpacked_self.first = Object.unpack(packed_self.products, FactoryItem.unpack, unpacked_self)  ---@as FactoryItem
 
