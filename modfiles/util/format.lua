@@ -1,5 +1,12 @@
 local _format = {}
 
+function _format.quality_title(proto, quality_proto)
+    if quality_proto and quality_proto.name ~= "normal" then
+        return {"fp.tt_title_with_note", proto.localised_name, quality_proto.rich_text}
+    end
+    return {"fp.tt_title", proto.localised_name}
+end
+
 -- Formats given number to given number of significant digits
 ---@param number number Non-negative
 ---@param precision integer

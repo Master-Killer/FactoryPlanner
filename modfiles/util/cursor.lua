@@ -89,7 +89,8 @@ function _cursor.set_entity(player, line, object)
             position = {0, 0},
             quality = object.quality_proto.name,
             items = items_list,
-            recipe = (object.class == "Machine") and line.recipe.proto.name or nil
+            recipe = (object.class == "Machine") and line.recipe.proto.name or nil,
+            recipe_quality = (object.class == "Machine") and line.recipe.quality_proto.name or nil
         }
         set_cursor_blueprint(player, {blueprint_entity})
     end
@@ -133,7 +134,8 @@ end
 ---@param blueprint_entity BlueprintEntity?
 ---@param item_proto FPItemPrototype | FPFuelPrototype
 ---@param amount number
-local function add_to_item_combinator(player, blueprint_entity, item_proto, amount)
+local function add_to_item_combinator(player, blueprint_entity, item_proto, amount, quality_proto)
+    local quality_name = quality_proto and quality_proto.name or "normal"
     local timescale = lib.globals.preferences(player).timescale
     local item_signals, filter_matched = {}, false
     local item_name = item_proto.base_name or item_proto.name
@@ -152,7 +154,8 @@ local function add_to_item_combinator(player, blueprint_entity, item_proto, amou
         if section--[[@cast -nil]].group then goto skip_cursor end
 
         for _, filter in pairs(section--[[@cast -nil]].filters or {}) do
-            if item_proto.type == (filter.type or "item") and item_name == filter.name then
+            if item_proto.type == (filter.type or "item") and item_name == filter.name
+                and (filter.quality or "normal") == quality_name and (filter.comparator or "=") == "=" then
                 filter.count = filter.count + (amount * timescale)  ---@as int32
                 filter_matched = true
             end
@@ -166,7 +169,7 @@ local function add_to_item_combinator(player, blueprint_entity, item_proto, amou
         table.insert(item_signals, {
             type = item_proto.type,
             name = item_name,
-            quality = "normal",
+            quality = quality_name,
             comparator = "=",
             count = math.ceil(amount * timescale - MAGIC_NUMBERS.margin_of_error)
         })
@@ -179,7 +182,8 @@ end
 ---@param player LuaPlayer
 ---@param cursor_entity CursorEntityData
 ---@param item_proto FPItemPrototype | FPFuelPrototype
-local function filter_inserter(player, cursor_entity, item_proto)
+local function filter_inserter(player, cursor_entity, item_proto, quality_proto)
+    local quality_name = quality_proto and quality_proto.name or "normal"
     local entity_proto = (cursor_entity.type == "entity") and cursor_entity.entity
         or prototypes.entity[cursor_entity.entity--[[@cast -nil]].name]  ---@as LuaEntityPrototype
 
@@ -196,7 +200,7 @@ local function filter_inserter(player, cursor_entity, item_proto)
     local new_filter = {
         index = 1,
         name = item_proto.name,
-        quality = "normal",
+        quality = quality_name,
         comparator = "="
     }
 
@@ -212,7 +216,7 @@ local function filter_inserter(player, cursor_entity, item_proto)
         else
             -- Silently drop any duplicates
             for _, filter in pairs(blueprint_entity.filters) do
-                if filter.name == item_proto.name then return end
+                if filter.name == item_proto.name and (filter.quality or "normal") == quality_name then return end
             end
 
             new_filter.index = filter_count + 1
@@ -236,7 +240,8 @@ end
 ---@param player LuaPlayer
 ---@param cursor_entity CursorEntityData
 ---@param item_proto FPItemPrototype | FPFuelPrototype
-local function filter_splitter(player, cursor_entity, item_proto)
+local function filter_splitter(player, cursor_entity, item_proto, quality_proto)
+    local quality_name = quality_proto and quality_proto.name or "normal"
     local entity_proto = (cursor_entity.type == "entity") and cursor_entity.entity
         or prototypes.entity[cursor_entity.entity--[[@cast -nil]].name]  ---@as LuaEntityPrototype
 
@@ -249,7 +254,7 @@ local function filter_splitter(player, cursor_entity, item_proto)
     local new_filter = {
         index = 1,
         name = item_proto.name,
-        quality = "normal",
+        quality = quality_name,
         comparator = "="
     }
 
@@ -273,7 +278,8 @@ end
 ---@param player LuaPlayer
 ---@param cursor_entity CursorEntityData
 ---@param item_proto FPItemPrototype | FPFuelPrototype
-local function filter_mining_drill(player, cursor_entity, item_proto)
+local function filter_mining_drill(player, cursor_entity, item_proto, quality_proto)
+    local quality_name = quality_proto and quality_proto.name or "normal"
     local entity_proto = (cursor_entity.type == "entity") and cursor_entity.entity
         or prototypes.entity[cursor_entity.entity--[[@cast -nil]].name]  ---@as LuaEntityPrototype
 
@@ -457,7 +463,7 @@ end
 
 ---@param player LuaPlayer
 ---@param item_proto FPItemPrototype | FPFuelPrototype
-function _cursor.filter_entity(player, item_proto)
+function _cursor.filter_entity(player, item_proto, quality_proto)
     local cursor_entity = parse_cursor_entity(player)
     if cursor_entity.type == "none" then
         _cursor.create_flying_text(player, {"fp.no_filterable_cursor"})
@@ -475,11 +481,11 @@ function _cursor.filter_entity(player, item_proto)
 
     local type = entity_proto.type
     if type == "inserter" or type == "loader" or type == "loader-1x1" then
-        filter_inserter(player, cursor_entity, item_proto)
+        filter_inserter(player, cursor_entity, item_proto, quality_proto)
     elseif type == "splitter" or type == "lane-splitter" then
-        filter_splitter(player, cursor_entity, item_proto)
+        filter_splitter(player, cursor_entity, item_proto, quality_proto)
     elseif type == "mining-drill" then
-        filter_mining_drill(player, cursor_entity, item_proto)
+        filter_mining_drill(player, cursor_entity, item_proto, quality_proto)
     elseif type == "asteroid-collector" then
         filter_asteroid_collector(player, cursor_entity, item_proto)
     elseif type == "pump" then
@@ -491,23 +497,23 @@ end
 
 ---@param player LuaPlayer
 ---@param item_proto FPItemPrototype | FPFuelPrototype
-function _cursor.pipette_item(player, item_proto)
+function _cursor.pipette_item(player, item_proto, quality_proto)
     local name = item_proto.base_name or item_proto.name
     local prototype = (item_proto.type == "item") and prototypes.item[name]
         or (item_proto.type == "fluid") and prototypes.fluid[name] or nil
     if not prototype then return end
 
-    player.pipette(prototype, "normal", true)
+    player.pipette(prototype, quality_proto and quality_proto.name or "normal", true)
 end
 
 ---@param player LuaPlayer
 ---@param item_proto FPItemPrototype | FPFuelPrototype
 ---@param amount number
-function _cursor.put_into_combinator(player, item_proto, amount)
+function _cursor.put_into_combinator(player, item_proto, amount, quality_proto)
     local cursor_entity = parse_cursor_entity(player)
 
     local blueprint_entity = (cursor_entity.type == "blueprint") and cursor_entity.entity or nil
-    add_to_item_combinator(player, blueprint_entity--[[@as BlueprintEntity?]], item_proto, amount)
+    add_to_item_combinator(player, blueprint_entity--[[@as BlueprintEntity?]], item_proto, amount, quality_proto)
 end
 
 return _cursor

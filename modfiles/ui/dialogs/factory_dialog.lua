@@ -21,6 +21,13 @@ local function open_factory_dialog(player, modal_data)
         tags={mod="fp", on_gui_confirmed="factory_name"}}
     textfield_name.focus()
     modal_data.modal_elements["factory_name"] = textfield_name
+    if modal_data.factory and #storage.prototypes.qualities > 1 then
+        table_content.add{type="label", caption={"fp.quality_planning"}}
+        modal_data.modal_elements.quality_future_mode = table_content.add{type="checkbox",
+            caption={"fp.quality_future_mode"}, tooltip={"fp.quality_future_mode_tt"},
+            state=modal_data.factory.quality_future_mode or false,
+            enabled=not modal_data.factory.archived}
+    end
 
     if modal_data.factory then
         table_content.add{type="label", caption={"fp.info_label", {"fp.pu_district", 1}},
@@ -55,6 +62,11 @@ local function close_factory_dialog(player, action)
         else
             local factory = modal_data.factory
             factory.name = factory_name
+            if modal_data.modal_elements.quality_future_mode then
+                factory.quality_future_mode = modal_data.modal_elements.quality_future_mode.state
+                factory:clear_solver_cache()
+                solver.update(player, factory)
+            end
 
             local current_district = factory.parent
             local selected_index = modal_data.modal_elements.district_dropdown.selected_index

@@ -39,6 +39,10 @@ local function refresh_solver_bar(player)
         label_error.caption = {"fp.error_message", {"fp.info_label", {"fp.solver_error_" .. floor.solver_error}}}
         label_error.tooltip = {"fp.solver_error_" .. floor.solver_error .. "_tt"}
         solver_frame.visible = true
+        if floor.solver_error == "quality_requires_simplex" and not factory.archived then
+            solver_flow.add{type="button", caption={"fp.quality_use_simplex"}, style="fp_button_green",
+                tags={mod="fp", on_gui_click="quality_use_simplex"}}
+        end
     end
 
     if factory.archived or floor.solver ~= "gaussian" or floor:count() == 0 then return end
@@ -125,6 +129,17 @@ local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
     on_gui_click = {
+        {
+            name = "quality_use_simplex",
+            handler = function(player)
+                local factory = lib.context.get(player, "Factory")
+                if not factory or factory.archived then return end
+                factory.top_floor:set_solver("simplex", true)
+                factory:clear_solver_cache()
+                solver.update(player, factory)
+                lib.gui.run_refresh(player, "production")
+            end
+        },
         {
             name = "switch_matrix_item",
             handler = switch_matrix_item

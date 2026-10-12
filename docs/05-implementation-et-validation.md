@@ -47,3 +47,13 @@ L’ajout d’un recyclage à rendement moyen de 25 %, avec effet qualité de 25
 Ces paramètres sont des fixtures de test explicites, pas des réglages optimaux recommandés pour une usine. La suite vérifie aussi l’absence d’importation des intermédiaires, le diagnostic d’une cible impossible, et l’effacement des résultats lors du passage à Gaussien. Les plans de qualité bloquent leur calcul si un étage utilise un autre moteur que Simplex. Les bases en cache sont reconstruites pour éviter une solution obsolète après changement de coefficients ou de recherches.
 
 Les étapes synthétiques, choix de recettes/actions et rendu de l’interface restent à compléter et vérifier.
+
+## Interface et actions
+
+Les objectifs, produits, ingrédients, surplus, vues compactes et districts montrent les badges de qualité. Un sélecteur distinct change la qualité d’entrée d’une recette. Le sélecteur d’objectifs permet plusieurs qualités du même objet et bloque un doublon exact. Les actions de création de recette et de copie conservent la qualité ; le choix de recette tient compte des décalages natifs d’ingrédients/produits.
+
+Le diagnostic de moteur propose une conversion explicite de tous les étages vers Simplex. Les paramètres d’usine proposent l’hypothèse explicite de toutes qualités débloquées, conservée dans les échanges. Le mode ordinaire utilise les recherches de la force et bloque une qualité de recette non débloquée.
+
+Les tests utilisent les vrais éléments GUI et leurs gestionnaires : badge d’objectif, modification de recette indépendante de la machine, refus d’un doublon, sélection d’une autre qualité, conversion de moteur. Les actions de curseur sont vérifiées sur de vrais plans et objets Factorio : signaux de combinateur séparés par qualité, qualité de recette et de machine indépendantes dans un plan, pipette conservant la qualité. Les suites ordinaires ont passé après ces modifications.
+
+**Ces tests vérifient les données et interactions GUI ; le rendu graphique reste à examiner séparément.**

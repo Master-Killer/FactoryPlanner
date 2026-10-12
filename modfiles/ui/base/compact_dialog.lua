@@ -160,7 +160,7 @@ local function add_recipe_button(parent_flow, line, relevant_line, metadata)
     ---@field flags GUIActionFlags
     local tags = {mod="fp", on_gui_click="act_on_compact_recipe", line_id=line.id, on_gui_hover="set_tooltip",
         context="compact_dialog", flags=flags}
-    local button = parent_flow.add{type="sprite-button", tags=tags, sprite=recipe_proto.sprite, style=style,
+    local button = parent_flow.add{type="sprite-button", tags=tags, sprite=recipe_proto.sprite, style=style, quality=relevant_line.recipe.quality_proto.name,
         mouse_button_filter={"left-and-right"}, raise_hover_events=true}
     metadata.tooltips[button.index] = tooltip
 end
@@ -280,7 +280,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
 
         local amount, number_tooltip, secondary_amount
         button_color = (relevant_line.done) and "default_grayscale" or button_color
-        local name_line = {"", {"fp.tt_title", {"", proto.localised_name}}}
+        local name_line = {"", lib.format.quality_title(proto, item.quality_proto)}
         local temperature_line = ""  ---@type LocalisedString
 
         ---@class ActOnCompactItemTags
@@ -325,7 +325,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
         local tooltip = {"", name_line, temperature_line, number_line}
         local style = "fflib_slot_button_" .. button_color
 
-        local button = item_table.add{type="sprite-button", tags=tags, sprite=proto.sprite, number=amount,
+        local button = item_table.add{type="sprite-button", tags=tags, sprite=proto.sprite, quality=item.quality_proto and item.quality_proto.name, number=amount,
             secondary_number=secondary_amount, style=style, mouse_button_filter={"left-and-right"},
             raise_hover_events=true}
         metadata.tooltips[button.index] = tooltip
@@ -372,7 +372,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
             local style = "fflib_slot_button_blue"
 
             -- Slots in ahead of the special items, which stay at the end alongside the fuel
-            local button = item_table.add{type="sprite-button", sprite=proto.sprite, number=amount,
+            local button = item_table.add{type="sprite-button", sprite=proto.sprite, quality=item.quality_proto and item.quality_proto.name, number=amount,
                 secondary_number=secondary_amount, tags=tags, style=style, index=first_special_index,
                 mouse_button_filter={"left-and-right"}, raise_hover_events=true}
             metadata.tooltips[button.index] = {"", name_line, temperature_line, number_line}
@@ -496,9 +496,9 @@ local function refresh_compact_header(player, factory)
 
         local style = "fflib_slot_button_default"
         local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""  ---@type LocalisedString
-        local tooltip = {"", {"fp.tt_title", proto.localised_name}, number_line}
+        local tooltip = {"", lib.format.quality_title(proto, ingredient.quality_proto), number_line}
 
-        local button = table_items.add{type="sprite-button", tags=tags, sprite=proto.sprite, number=amount,
+        local button = table_items.add{type="sprite-button", tags=tags, sprite=proto.sprite, quality=ingredient.quality_proto and ingredient.quality_proto.name, number=amount,
             secondary_number=secondary_amount, style=style, mouse_button_filter={"left-and-right"},
             raise_hover_events=true}
         tooltips[button.index] = tooltip
@@ -681,13 +681,13 @@ local function handle_ingredient_click(player, tags, action)
     local item = floor.ingredients[tags.item_index]  ---@as SimpleItem
 
     if action == "pipette" then
-        lib.cursor.pipette_item(player, item.proto)
+        lib.cursor.pipette_item(player, item.proto, item.quality_proto)
 
     elseif action == "filter_entity" then
-        lib.cursor.filter_entity(player, item.proto)
+        lib.cursor.filter_entity(player, item.proto, item.quality_proto)
 
     elseif action == "put_into_combinator" then
-        lib.cursor.put_into_combinator(player, item.proto, item.amount)
+        lib.cursor.put_into_combinator(player, item.proto, item.amount, item.quality_proto)
 
     elseif action == "factoriopedia" then
         player.open_factoriopedia_gui(lib.get_factoriopedia_proto(item.proto))
@@ -774,13 +774,13 @@ local function handle_item_click(player, tags, action)
     end
 
     if action == "pipette" then
-        lib.cursor.pipette_item(player, item.proto)
+        lib.cursor.pipette_item(player, item.proto, item.quality_proto)
 
     elseif action == "filter_entity" then
-        lib.cursor.filter_entity(player, item.proto)
+        lib.cursor.filter_entity(player, item.proto, item.quality_proto)
 
     elseif action == "put_into_combinator" then
-        lib.cursor.put_into_combinator(player, item.proto, amount)
+        lib.cursor.put_into_combinator(player, item.proto, amount, item.quality_proto)
 
     elseif action == "factoriopedia" then
         player.open_factoriopedia_gui(lib.get_factoriopedia_proto(item.proto))

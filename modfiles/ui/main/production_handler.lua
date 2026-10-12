@@ -254,7 +254,8 @@ local function handle_item_click(player, tags, action)
 
         lib.gui.open_dialog(player, {dialog="recipe", modal_data={recipe_id=recipe_id,
             add_after_line_id=add_after_line_id, production_type=production_type,
-            category_id=proto.category_id, product_id=proto.id}})
+            category_id=proto.category_id, product_id=proto.id,
+            quality_name=item.quality_proto and item.quality_proto.name}})
 
     elseif action == "edit_temperature" then  ---@cast line Line
         lib.gui.open_dialog(player, {dialog="item", modal_data={recipe_id=line.recipe.id,
@@ -267,17 +268,17 @@ local function handle_item_click(player, tags, action)
             proto = prototyper.util.find("items", item_name, "fluid")
         end
 
-        local copyable_item = SimpleItem.init(nil, proto, amount)
+        local copyable_item = SimpleItem.init(nil, proto, amount, item.quality_proto)
         lib.clipboard.copy(player, copyable_item)
 
     elseif action == "paste" then
         lib.clipboard.paste(player, item)
 
     elseif action == "pipette" then
-        lib.cursor.pipette_item(player, item.proto)
+        lib.cursor.pipette_item(player, item.proto, item.quality_proto)
 
     elseif action == "put_into_combinator" then
-        lib.cursor.put_into_combinator(player, item.proto, amount)
+        lib.cursor.put_into_combinator(player, item.proto, amount, item.quality_proto)
 
     elseif action == "factoriopedia" then
         player.open_factoriopedia_gui(lib.get_factoriopedia_proto(item.proto))
@@ -302,7 +303,8 @@ local function handle_fuel_click(player, tags, action)
 
         lib.gui.open_dialog(player, {dialog="recipe", modal_data={fuel_id=fuel.id,
             add_after_line_id=add_after_line_id, production_type="produce",
-            category_id=proto.category_id, product_id=proto.id}})
+            category_id=proto.category_id, product_id=proto.id,
+            quality_name=item.quality_proto and item.quality_proto.name}})
 
     elseif action == "edit_temperature" then
         lib.gui.open_dialog(player, {dialog="item", modal_data={fuel_id=fuel.id,
@@ -408,6 +410,23 @@ local function can_prioritize(flags)
 end
 
 listeners.gui = {
+    on_gui_elem_changed = {
+        {
+            name = "choose_recipe_quality",
+            handler = function(player, tags, event)
+                local line = OBJECT_INDEX[tags.line_id]
+                local name = event.element.elem_value or "normal"
+                local proto = prototyper.util.find("qualities", name)
+                local factory = lib.context.get(player, "Factory")
+                if not proto or factory.archived then return end
+                line.recipe.quality_proto = proto
+                line.recipe:build_items()
+                factory:clear_solver_cache()
+                solver.update(player, factory)
+                lib.gui.run_refresh(player, "production")
+            end
+        }
+    },
     on_gui_click = {
         {
             name = "place_line",

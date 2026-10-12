@@ -136,13 +136,13 @@ local function build_items_flow(player, parent, district)
         local colors = color_map[item.overall]
         local style = (item.abs_diff ~= total_amount) and colors.half or colors.full
 
-        local title_line = {"fp.tt_title", item.proto.localised_name}
+        local title_line = lib.format.quality_title(item.proto, item.quality_proto)
         local diff_line = {"fp.item_amount_" .. item.overall, amount_tooltip}
         local total_line = {"fp.item_amount_total", total_tooltip}
         local tooltip = {"", title_line, diff_line, total_line}
 
         local button = relevant_table.add{type="sprite-button", number=diff_number, secondary_number=secondary_number,
-            style=style, sprite=item.proto.sprite, tags=tags, raise_hover_events=true,
+            style=style, sprite=item.proto.sprite, quality=item.quality_proto and item.quality_proto.name, tags=tags, raise_hover_events=true,
             mouse_button_filter={"left-and-right"}}
         tooltips.districts_box[button.index] = tooltip
     end

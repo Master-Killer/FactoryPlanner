@@ -92,7 +92,9 @@ local function match_recipes(player, modal_data, proto)
 
             -- Make sure the recipe actually is a net producer/consumer of the item
             -- Fluid ingredient temperature configuration influences this
-            if not recipe_nets_item(recipe, proto, modal_data.production_type) then
+            local factory = lib.context.get(player, "Factory")
+            if not (factory and solver.uses_quality(factory))
+                    and not recipe_nets_item(recipe, proto, modal_data.production_type) then
                 goto skip_recipe
             end
 
@@ -162,6 +164,33 @@ end
 local function attempt_adding_line(player, recipe_id, modal_data)
     local recipe_proto = prototyper.util.find("recipes", recipe_id, nil)  ---@as FPRecipePrototype
     local line = Line.init(recipe_proto, modal_data.production_type)
+    local requested_quality = modal_data.quality_name or "normal"
+    local selected_quality = requested_quality
+    if not recipe_proto.custom then
+        local native = prototypes.recipe[recipe_proto.name]
+        if not native.can_set_quality then selected_quality = "normal"
+        else
+            local requested = prototyper.util.find("items", modal_data.product_id, modal_data.category_id)
+            local consuming = modal_data.production_type == "consume"
+            local items = consuming and native.ingredients or native.products
+            local function matches(name)
+                for index,item in pairs(items) do
+                    if item.type == "item" and item.name == requested.name then
+                        local resolved = consuming and native.get_ingredient_quality(index,name)
+                            or native.get_product_quality(index,name)
+                        if resolved.name == requested_quality then return true end
+                    end
+                end
+                return false
+            end
+            if requested.type == "item" and not matches(selected_quality) then
+                for _,candidate in ipairs(storage.prototypes.qualities) do
+                    if matches(candidate.name) then selected_quality=candidate.name; break end
+                end
+            end
+        end
+    end
+    line.recipe.quality_proto = prototyper.util.find("qualities", selected_quality)
 
     -- If finding a machine fails, this line is invalid
     if line:change_machine_to_default(player) == false then

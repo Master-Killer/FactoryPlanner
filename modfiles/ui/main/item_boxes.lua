@@ -103,7 +103,7 @@ local function refresh_item_box(player, factory, item_category, tooltips)
                 else style = "fflib_slot_button_yellow" end
             end
 
-            local tooltip = {"", {"fp.tt_title", product.proto.localised_name}, "\n", number_tooltip,
+            local tooltip = {"", lib.format.quality_title(product.proto, product.quality_proto), "\n", number_tooltip,
                 satisfaction_line}
             if product.definition.type == "machines" then
                 local count = product.definition.machine_count
@@ -115,7 +115,7 @@ local function refresh_item_box(player, factory, item_category, tooltips)
             local tags = {mod="fp", on_gui_click="act_on_item_box", item_category=item_category, item_id=product.id,
                 on_gui_hover="set_tooltip", context="item_boxes", flags=flags}
             local button = table_items.add{type="sprite-button", tags=tags--[[@as Tags]], number=amount,
-                secondary_number=secondary_amount, style=style, sprite=product.proto.sprite,
+                secondary_number=secondary_amount, style=style, sprite=product.proto.sprite, quality=product.quality_proto and product.quality_proto.name,
                 mouse_button_filter={"left-and-right"}, raise_hover_events=true}
             tooltips.item_boxes[button.index] = tooltip
             table_item_count = table_item_count + 1
@@ -157,13 +157,13 @@ local function refresh_item_box(player, factory, item_category, tooltips)
             end
 
             local style = (item_category == "byproduct") and "fflib_slot_button_red" or "fflib_slot_button_default"
-            local tooltip = {"", {"fp.tt_title", item.proto.localised_name}, "\n", number_tooltip}
+            local tooltip = {"", lib.format.quality_title(item.proto, item.quality_proto), "\n", number_tooltip}
 
             ---@type HandleItemBoxClickTags
             local tags = {mod="fp", on_gui_click="act_on_item_box", item_category=item_category, item_id=item.id,
                 item_index=index, on_gui_hover="set_tooltip", context="item_boxes", flags=flags}
             local button = table_items.add{type="sprite-button", tags=tags--[[@as Tags]], number=amount,
-                secondary_number=secondary_amount, style=style, sprite=item.proto.sprite,
+                secondary_number=secondary_amount, style=style, sprite=item.proto.sprite, quality=item.quality_proto and item.quality_proto.name,
                 mouse_button_filter={"left-and-right"}, raise_hover_events=true}
             tooltips.item_boxes[button.index] = tooltip
             table_item_count = table_item_count + 1
@@ -191,13 +191,14 @@ local function handle_item_add(player, tags, event)
 
         for _, entity in pairs(blueprint--[[@cast -nil]].cost_to_build) do
             local proto = prototyper.util.find("items", entity.name, "item")  ---@as FPItemPrototype
-            local existing_item = factory:find({proto=proto})
+            local quality_proto = prototyper.util.find("qualities", entity.quality or "normal")
+            local existing_item = factory:find({proto=proto, quality_proto=quality_proto})
 
             local amount = entity.count / timescale
             if existing_item then
                 existing_item:add_defined_amount(amount)
             else
-                local product = FactoryItem.init(proto)  -- definition.type = "amount"
+                local product = FactoryItem.init(proto, quality_proto)  -- definition.type = "amount"
                 product.definition = {type="amount", amount=amount}
                 factory:insert(product)
             end
@@ -225,7 +226,8 @@ local function handle_item_button_click(player, tags, action)
     if action == "add_recipe" then
         local production_type = (tags.item_category == "byproduct") and "consume" or "produce"
         lib.gui.open_dialog(player, {dialog="recipe", modal_data={production_type=production_type,
-            category_id=item.proto.category_id, product_id=item.proto.id}})
+            category_id=item.proto.category_id, product_id=item.proto.id,
+            quality_name=item.quality_proto and item.quality_proto.name}})
 
     elseif action == "edit" then
         lib.gui.open_dialog(player, {dialog="picker",
@@ -240,7 +242,7 @@ local function handle_item_button_click(player, tags, action)
 
     elseif action == "copy" then
         local copyable_item = (item.class == "FactoryItem") and item
-            or SimpleItem.init(nil, item.proto--[[@as FPItemPrototype]], item.amount)
+            or SimpleItem.init(nil, item.proto--[[@as FPItemPrototype]], item.amount, item.quality_proto)
         lib.clipboard.copy(player, copyable_item)
 
     elseif action == "paste" then
@@ -256,11 +258,11 @@ local function handle_item_button_click(player, tags, action)
         lib.gui.run_refresh(player, "all")  -- make sure product icons are updated
 
     elseif action == "pipette" then
-        lib.cursor.pipette_item(player, item.proto--[[@as FPItemPrototype]])
+        lib.cursor.pipette_item(player, item.proto--[[@as FPItemPrototype]], item.quality_proto)
 
     elseif action == "put_into_combinator" then
         local amount = (item.class == "FactoryItem") and item:get_defined_amount() or item.amount
-        lib.cursor.put_into_combinator(player, item.proto--[[@as FPItemPrototype]], amount)
+        lib.cursor.put_into_combinator(player, item.proto--[[@as FPItemPrototype]], amount, item.quality_proto)
 
     elseif action == "factoriopedia" then
         local proto = item.proto  ---@as FPItemPrototype
@@ -281,7 +283,7 @@ local function put_ingredients_into_cursor(player, _, _)
             table.insert(ingredient_filters, {
                 type = ingredient.proto.type,
                 name = ingredient.proto.base_name or ingredient.proto.name,
-                quality = "normal",
+                quality = ingredient.quality_proto and ingredient.quality_proto.name or "normal",
                 comparator = "=",
                 count = math.ceil(amount - MAGIC_NUMBERS.margin_of_error)
             })

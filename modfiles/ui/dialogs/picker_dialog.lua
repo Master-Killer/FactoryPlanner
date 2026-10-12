@@ -1,4 +1,5 @@
 local FactoryItem = require("backend.data.FactoryItem")
+local structures = require("backend.calculation.structures")
 
 ---@alias ItemCategory "product" | "byproduct" | "ingredient"
 
@@ -110,7 +111,7 @@ local function add_item_picker(parent_flow, player)
     if not modal_data.create_factory then  -- check if this is for a new factory or not
         local factory = lib.context.get(player, "Factory")  ---@as Factory
         for product in factory:iterator() do
-            existing_products[product.proto.name] = true
+            existing_products[structures.pack_item(product)] = true
         end
     end
 
@@ -189,7 +190,8 @@ local function add_item_picker(parent_flow, player)
             current_items_in_table_count = current_items_in_table_count + 1
 
             local item_name = item_proto.name
-            local existing_product = existing_products[item_name]
+            local existing_product = existing_products[structures.pack_item{type=item_proto.type,
+                name=item_name, quality=modal_data.quality_name}]
             local name = (item_proto.temperature) and item_proto.base_name or item_name
             local elem_tooltip = (item_proto.type ~= "entity") and {type=item_proto.type, name=name} or nil
             local unlocked = lib.availability.is_item_unlocked(force, item_proto, unlock_cache)
@@ -333,6 +335,10 @@ local function set_item_proto(modal_data, item_proto)
 
     local item_choice_button = modal_elements.item_choice_button
     item_choice_button.sprite = (item_proto) and item_proto.sprite or nil
+    item_choice_button.quality = item_proto and item_proto.type == "item" and modal_data.quality_name or nil
+    if modal_elements.quality_selector then
+        modal_elements.quality_selector.enabled = item_proto == nil or item_proto.type == "item"
+    end
     if item_proto then
         local name = (item_proto.temperature) and item_proto.base_name or item_proto.name
         item_choice_button.elem_tooltip = (item_proto.type ~= "entity") and {type=item_proto.type, name=name} or nil
@@ -350,7 +356,9 @@ local function update_dialog_submit_button(modal_elements)
     local item_amount = lib.gui.parse_expression_field(modal_elements.item_amount_textfield, true)
 
     local message  ---@type LocalisedString
-    if item_choice_button.sprite == "" then
+    if modal_elements.quality_conflict then
+        message = {"fp.picker_already_selected", {"fp.pu_product", 1}}
+    elseif item_choice_button.sprite == "" then
         message = {"fp.picker_issue_select_item"}
     elseif modal_elements.machine_count_checkbox.state then
         local machine_count = lib.gui.parse_expression_field(modal_elements.machine_count_textfield, true)
@@ -386,6 +394,13 @@ local function add_item_pane(parent_flow, modal_data, item)
     item_choice_button.style.size = 40
     item_choice_button.style.right_margin = 12
     modal_elements["item_choice_button"] = item_choice_button
+    if #storage.prototypes.qualities > 1 then
+        modal_elements.quality_selector = flow_amount.add{type="choose-elem-button", elem_type="quality",
+            elem_value=modal_data.quality_name, style="fp_sprite-button_inset",
+            tooltip={"fp.quality_product_tt"}, tags={mod="fp", on_gui_elem_changed="picker_choose_quality"}}
+        modal_elements.quality_selector.style.size = 24
+        modal_elements.quality_selector.elem_value = modal_data.quality_name
+    end
 
     local timescale_string = {"fp." .. lib.gui.timescale_as_string(modal_data.timescale)}
     flow_amount.add{type="label", caption={"fp.amount_per", timescale_string}}
@@ -529,6 +544,8 @@ local function open_picker_dialog(player, modal_data)
         local definition = modal_data.item.definition
         if definition.type == "belts" then modal_data.belt_stack = definition.belt_stack end
     end
+    modal_data.quality_name = modal_data.item and modal_data.item.quality_proto
+        and modal_data.item.quality_proto.name or modal_data.quality_name or "normal"
 
     local content_frame = modal_data.modal_elements.content_frame
     content_frame.style.minimal_width = 325
@@ -545,6 +562,7 @@ local function open_picker_dialog(player, modal_data)
 
         local auxiliary_flow = modal_data.modal_elements.auxiliary_flow
         local picker_content_frame = auxiliary_flow.add{type="frame", direction="vertical", style="inside_deep_frame"}
+        modal_data.modal_elements.picker_content_frame = picker_content_frame
         picker_content_frame.style.top_margin = 8
         add_item_picker(picker_content_frame, player)
         apply_item_filter(player, "")
@@ -591,9 +609,12 @@ local function close_picker_dialog(player, action)
 
         if modal_data.item ~= nil then  -- ie. this is an edit
             modal_data.item.definition = definition
+            modal_data.item.quality_proto = modal_data.item.proto.type == "item"
+                and prototyper.util.find("qualities", modal_data.quality_name) or nil
         else
             local item_proto = modal_data.item_proto
-            local top_level_item = FactoryItem.init(item_proto)
+            local top_level_item = FactoryItem.init(item_proto,
+                prototyper.util.find("qualities", modal_data.quality_name))
             top_level_item.definition = definition
 
             if modal_data.create_factory then  -- if this flag is set, create a factory to put the item into
@@ -692,6 +713,29 @@ listeners.gui = {
         }
     },
     on_gui_elem_changed = {
+        {
+            name = "picker_choose_quality",
+            handler = function(player, _, event)
+                local modal_data = lib.globals.modal_data(player)
+                modal_data.quality_name = event.element.elem_value or "normal"
+                event.element.elem_value = modal_data.quality_name
+                local elements = modal_data.modal_elements
+                elements.quality_conflict = false
+                if modal_data.item_proto then
+                    local factory = lib.context.get(player, "Factory")
+                    local proto = prototyper.util.find("qualities", modal_data.quality_name)
+                    local existing = factory and factory:find{proto=modal_data.item_proto, quality_proto=proto}
+                    elements.quality_conflict = existing ~= nil and existing ~= modal_data.item
+                    set_item_proto(modal_data, modal_data.item_proto)
+                end
+                if elements.picker_content_frame then
+                    elements.picker_content_frame.clear()
+                    add_item_picker(elements.picker_content_frame, player)
+                    apply_item_filter(player, helpers.multilingual_to_lower(elements.search_textfield.text))
+                end
+                update_dialog_submit_button(elements)
+            end
+        },
         {
             name = "picker_choose_belt",
             handler = handle_belt_pick

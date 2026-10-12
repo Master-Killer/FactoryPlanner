@@ -16,11 +16,13 @@ end
 
 -- Resolve a recipe's complete coefficients before cancelling equal input/output flows.
 -- Native product rules apply to the base quality before rolling, then bound each result.
-function quality.build(recipe, force, effects)
+function quality.build(recipe, force, effects, future_mode)
     local native = not recipe.proto.custom and prototypes.recipe[recipe.proto.name] or nil
     local configured = prototypes.quality[recipe.quality_proto.name]
     local productivity = math.max(0, effects.productivity / MAGIC_NUMBERS.effect_precision)
     local effect = effects.quality / MAGIC_NUMBERS.effect_precision
+    local roll_force = force
+    if future_mode then roll_force = nil end
     local products, ingredients = {}, {}
     local product_map = {}
 
@@ -51,7 +53,7 @@ function quality.build(recipe, force, effects)
         else
             local base = native and native.get_product_quality(index, configured) or configured
             local rolls = product.affected_by_quality == false and {[base.name]=1}
-                or base.get_roll_chances(effect, force)
+                or base.get_roll_chances(effect, roll_force)
             for rolled_name, chance in pairs(rolls) do
                 local resolved = bound_quality(prototypes.quality[rolled_name], product)
                 add_product{type="item", name=name, amount=amount * chance,

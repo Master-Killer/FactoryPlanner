@@ -165,8 +165,17 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
     local tags = {mod="fp", on_gui_click="act_on_line_recipe", line_id=line_object.id, on_gui_hover="set_tooltip",
         context="production_table", flags=flags}
     local button = parent_flow.add{type="sprite-button", tags = tags, sprite=recipe_proto.sprite, style=style,
+        quality=relevant_line.recipe.quality_proto.name,
         mouse_button_filter={"left-and-right"}, raise_hover_events=true}
     metadata.tooltips[button.index] = tooltip
+    if #storage.prototypes.qualities > 1 and (recipe_proto.can_set_quality or recipe_proto.custom) then
+        local selector = parent_flow.add{type="choose-elem-button", elem_type="quality",
+            elem_value=relevant_line.recipe.quality_proto.name, style="fp_sprite-button_inset",
+            enabled=not metadata.archive_open, tooltip={"fp.quality_recipe_tt"},
+            tags={mod="fp", on_gui_elem_changed="choose_recipe_quality", line_id=relevant_line.id}}
+        selector.style.size = 24
+        selector.elem_value = relevant_line.recipe.quality_proto.name
+    end
 end
 
 ---@param parent_flow LuaGuiElement
@@ -435,11 +444,11 @@ function builders.products(line, parent_flow, metadata)
             if amount == -1 then goto skip_product end  -- an amount of -1 means it was below the margin of error
         end
 
-        local name_line = {"fp.tt_title", proto.localised_name}
+        local name_line = lib.format.quality_title(proto, product.quality_proto)
         local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""
         local tooltip = {"", name_line, priority_line, number_line}
 
-        local button = relevant_flow.add{type="sprite-button", sprite=proto.sprite, style=style,
+        local button = relevant_flow.add{type="sprite-button", sprite=proto.sprite, quality=product.quality_proto and product.quality_proto.name, style=style,
             tags=tags, number=amount, secondary_number=secondary_amount,
             mouse_button_filter={"left-and-right"}, raise_hover_events=true}
         metadata.tooltips[button.index] = tooltip
@@ -481,10 +490,10 @@ function builders.byproducts(line, parent_flow, metadata)
         end
 
         local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""
-        local tooltip = {"", {"fp.tt_title", proto.localised_name}, number_line}
+        local tooltip = {"", lib.format.quality_title(proto, byproduct.quality_proto), number_line}
 
         local tags = item_action_tags(line, proto, "byproduct", index, metadata)
-        local button = relevant_flow.add{type="sprite-button", tags=tags, sprite=proto.sprite,
+        local button = relevant_flow.add{type="sprite-button", tags=tags, sprite=proto.sprite, quality=byproduct.quality_proto and byproduct.quality_proto.name,
             number=amount, secondary_number=secondary_amount, style="fflib_slot_button_red",
             mouse_button_filter={"left-and-right"}, raise_hover_events=true}
         metadata.tooltips[button.index] = tooltip
@@ -629,7 +638,7 @@ function builders.ingredients(line, parent_flow, metadata)
         end
 
         ---@type LocalisedString, LocalisedString
-        local name_line, temperature_line = {"", {"fp.tt_title", proto.localised_name}}, ""
+        local name_line, temperature_line = {"", lib.format.quality_title(proto, ingredient.quality_proto)}, ""
         if proto.type == "fluid" and line.class ~= "Floor" then
             local temperature_data = line.recipe.temperature_data[proto.name]   -- exists for any fluid ingredient
             table.insert(name_line--[[@as table]], temperature_data.annotation)
@@ -647,7 +656,7 @@ function builders.ingredients(line, parent_flow, metadata)
         local tooltip = {"", name_line, temperature_line, priority_line, number_line, satisfaction_line}
         local tags = item_action_tags(line, proto, "ingredient", index, metadata)
 
-        local button = items_flow.add{type="sprite-button", sprite=proto.sprite, style=style,
+        local button = items_flow.add{type="sprite-button", sprite=proto.sprite, quality=ingredient.quality_proto and ingredient.quality_proto.name, style=style,
             tags=tags, number=amount, secondary_number=secondary_amount,
             mouse_button_filter={"left-and-right"}, raise_hover_events=true}
         metadata.tooltips[button.index] = tooltip

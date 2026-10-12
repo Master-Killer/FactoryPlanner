@@ -120,7 +120,8 @@ local function generate_line_data(player, factory, line, requirement, quality_en
     local recipe_changed = line.recipe:update_effects(force, factory)
     if mod_changed or recipe_changed then line.machine:summarize_effects() end
     if quality_enabled then
-        local resolved_products, resolved_ingredients = quality.build(line.recipe, force, line.total_effects)
+        local resolved_products, resolved_ingredients = quality.build(
+            line.recipe, force, line.total_effects, factory.quality_future_mode)
         line.recipe:build_items(resolved_products, resolved_ingredients)
     else
         line.recipe:build_items()
@@ -821,6 +822,9 @@ function solver.update(player, factory)
                     elseif not line.recipe.proto.custom and not line.recipe.proto.can_set_quality
                         and line.recipe.quality_proto.name ~= "normal" then
                         quality_problem = "quality_recipe_unsupported"
+                    elseif not factory.quality_future_mode and not player.force.is_quality_unlocked(
+                        line.recipe.quality_proto.name) then
+                        quality_problem = "quality_locked"
                     end
                 end
             end

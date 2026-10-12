@@ -34,6 +34,7 @@ local function init(name, solver_name)
         blueprints_inventory = game.create_inventory(MAGIC_NUMBERS.blueprint_limit),
         notes = "",
         productivity_boni = {},
+        quality_future_mode = false,
         first = nil,
         top_floor = Floor.init(1, solver_name),
 
@@ -235,6 +236,7 @@ function Factory:pack(full)
         blueprint_strings = blueprint_strings,
         notes = self.notes,
         productivity_boni = self.productivity_boni,
+        quality_future_mode = self.quality_future_mode or false,
         products = self:_pack(full),
         top_floor = self.top_floor:pack(full)
     }
@@ -252,6 +254,7 @@ local function unpack(packed_self)
 
     unpacked_self.notes = packed_self.notes
     unpacked_self.productivity_boni = packed_self.productivity_boni
+    unpacked_self.quality_future_mode = packed_self.quality_future_mode or false
 
     unpacked_self.first = Object.unpack(packed_self.products, FactoryItem.unpack, unpacked_self)  ---@as FactoryItem
 
