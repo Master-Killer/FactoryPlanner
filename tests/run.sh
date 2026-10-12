@@ -185,7 +185,7 @@ EOF
   if [ -z "$reason" ] && [ "$suite" = "quality" ] && [ "$screenshots" = "true" ] && [ -z "$cases" ]; then
     local image_name instance
     instance=$("$RUN" --instance)
-    for image_name in main picker compact native export fuel; do
+    for image_name in main picker compact native export fuel mining; do
       if [ ! "$instance/script-output/quality-ui/$image_name.png" -nt "$graphics_start" ]; then
         reason="missing or stale screenshot: $image_name"
         break

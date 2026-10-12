@@ -193,6 +193,22 @@ return {check=function(context)
                 game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
                     path="quality-ui/fuel.png"}
             end)
+            script.on_nth_tick(648,function()
+                script.on_nth_tick(648,nil)
+                if not context.quality_mining then return end
+                lib.gui.close_dialog(player,"cancel")
+                lib.context.set(player,context.quality_mining.factory)
+                main_dialog.rebuild(player,false)
+                local mining_root=lib.globals.main_elements(player).main_frame
+                mining_root.visible=true
+                mining_root.location={24,24}
+            end)
+            script.on_nth_tick(650,function()
+                script.on_nth_tick(650,nil)
+                if not context.quality_mining then return end
+                game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
+                    path="quality-ui/mining.png"}
+            end)
         end)
     end
 end}

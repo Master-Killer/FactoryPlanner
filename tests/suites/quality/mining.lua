@@ -113,5 +113,65 @@ return {
         assert(count(miners[1].inventory)==count(miners[2].inventory)
             and count(miners[1].inventory)==count(miners[3].inventory),
             "Quality alone must redistribute ore without changing total output")
+
+        local uncommon=prototyper.util.find("qualities","uncommon")
+        local factory=classes.Factory.init("quality-mining-chain","simplex")
+        district:insert(factory); lib.context.set(player,factory)
+        local target=classes.FactoryItem.init(prototyper.util.find("items","iron-plate","item"),uncommon)
+        target.definition.amount=1; factory:insert(target)
+        local consumer=classes.Line.init(prototyper.util.find("recipes","iron-plate"))
+        consumer.recipe.quality_proto=uncommon
+        factory.top_floor:insert(consumer)
+        consumer:change_machine_to_proto(player,helpers.find_machine("electric-furnace"))
+        local producer=classes.Line.init(prototyper.util.find("recipes","impostor-iron-ore"))
+        factory.top_floor:insert(producer)
+        producer:change_machine_to_proto(player,helpers.find_machine("electric-mining-drill"))
+        local module=classes.Module.init(prototyper.util.find("modules","quality-module","quality"),1,normal)
+        producer.machine.module_set:insert(module)
+        producer.machine:summarize_effects()
+        solver.update(player,factory)
+        local rolls=prototypes.quality.normal.get_roll_chances(
+            producer.total_effects.quality/MAGIC_NUMBERS.effect_precision,player.force)
+        local rate=producer.machine:get_speed()/producer.recipe.proto.energy
+            *(1+producer.total_effects.speed/MAGIC_NUMBERS.effect_precision)
+            *(1+producer.total_effects.productivity/MAGIC_NUMBERS.effect_precision)
+        local expected_machines=1/(rate*rolls.uncommon)
+        local function check_chain()
+            assert(not factory.top_floor.solver_error and helpers.approx(target.amount,1))
+            assert(helpers.approx(producer.machine.amount,expected_machines))
+            local surplus=0
+            for _,item in pairs(factory.top_floor.byproducts) do
+                if item.proto.name=="iron-ore" and item.quality_proto.name=="normal" then surplus=item.amount end
+            end
+            assert(helpers.approx(surplus,rolls.normal/rolls.uncommon))
+            local supplied=0
+            for _,item in pairs(consumer.ingredients) do
+                if item.proto.name=="iron-ore" then
+                    assert(item.quality_proto.name=="uncommon"); supplied=supplied+item.amount
+                end
+            end
+            assert(helpers.approx(supplied,1))
+            for _,item in pairs(factory.top_floor.ingredients) do
+                assert(item.proto.name~="iron-ore", "The smelter must use mined ore without an external ore import")
+                if item.proto.type=="entity" then assert(item.quality_proto==nil) end
+            end
+        end
+        check_chain()
+        factory.top_floor:move(producer,consumer,"previous")
+        solver.update(player,factory); check_chain()
+
+        factory:remove(target)
+        factory.top_floor:remove(consumer)
+        local ore_target=classes.FactoryItem.init(prototyper.util.find("items","iron-ore","item"),uncommon)
+        ore_target.definition.amount=1; factory:insert(ore_target)
+        producer.machine.module_set:remove(module); producer.machine:summarize_effects()
+        solver.update(player,factory)
+        assert(ore_target.amount==0 and factory.top_floor.solver_error=="quality_target_unsatisfied",
+            "A normal mining drill without quality modules must not meet an improved ore target")
+        factory:remove(ore_target); factory:insert(target)
+        factory.top_floor:insert(consumer)
+        producer.machine.module_set:insert(module); producer.machine:summarize_effects()
+        solver.update(player,factory); check_chain()
+        context.quality_mining={factory=factory,producer=producer}
     end
 }

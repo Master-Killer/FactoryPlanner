@@ -131,3 +131,11 @@ Les quatre configurations déterministes vérifient la qualité de chaque minera
 Sans module, les minerais restent normaux, y compris avec une foreuse rare. Avec le module synthétique garantissant l’amélioration, les minerais sont peu communs, y compris les sorties supplémentaires de productivité. La qualité redistribue les produits ; le gisement reste un pseudo-flux sans qualité. Le code de calcul existant passe cette nouvelle comparaison, sans correction de production nécessaire pour ces cas.
 
 La suite qualité comporte désormais douze scénarios dans une configuration. La consommation de ces minerais dans une chaine complète est la vérification suivante.
+
+### Consommation du minerai amélioré dans Simplex
+
+Le même scénario vérifie maintenant une chaine utilisant les prototypes vanilla de foreuse électrique, module de qualité et four électrique. Un objectif de plaques peu communes est alimenté par le minerai peu commun du minage. Les nombres de machines et le surplus de minerai normal sont comparés au bilan algébrique des coefficients natifs ; aucun minerai, quelle que soit sa qualité, n’est importé pour alimenter le four.
+
+Le bilan reste identique après réordonnancement. Une variante demande directement du minerai peu commun : retirer le module de qualité rend cet objectif insatisfait ; restaurer le module rétablit la chaine. Les probabilités de sauts entre qualités restent celles du corpus contrôlé décrit plus haut, et non une mesure statistique de la distribution vanilla.
+
+La [capture de la chaine de minage et de fonderie](images/quality/mining.png) a été générée et inspectée dans Factorio. Le lanceur graphique exige désormais cette septième capture nouvelle et vérifie toujours les exceptions du journal. Le minage avec modules de qualité est donc **implémenté et vérifié sur ces cas**, pas seulement proposé comme étape ultérieure. Les ressources particulières de mods demeurent dans la couverture supplémentaire du lot E.
