@@ -8,6 +8,7 @@ local _structures = {
 ---@field name string
 ---@field amount number
 ---@field temperature float?
+---@field quality string?
 
 ---@alias SolverInputItem SolverItem | FPItemPrototype | SimpleItem | Ingredient | FormattedProduct | FactoryItem | Fuel
 ---@alias SolverItemKey string `<item.proto.type>/<item.proto.name>`
@@ -21,6 +22,11 @@ local SEPARATOR = "/"
 function _structures.pack_item(item)
     local type = item.proto and item.proto.type or item.type
     local name = item.proto and item.proto.name or item.name
+    local quality = item.quality_proto and item.quality_proto.name or item.quality or "normal"
+    if type == "item" and quality ~= "normal" then
+        -- Length-prefix the quality so prototype names can contain separators.
+        return type .. "@" .. #quality .. ":" .. quality .. SEPARATOR .. name
+    end
     return type .. SEPARATOR .. name
 end
 
@@ -28,6 +34,13 @@ end
 ---@param amount number?
 ---@return SolverItem
 function _structures.unpack_item(item_key, amount)
+    local length, start = string.match(item_key, "^item@(%d+):()")
+    local quality = nil
+    if length then
+        length = tonumber(length)
+        quality = string.sub(item_key, start, start + length - 1)
+        item_key = "item/" .. string.sub(item_key, start + length + 1)
+    end
     local separator_index = string.find(item_key, SEPARATOR, 1, true)  ---@as integer
     local type = string.sub(item_key, 1, separator_index - 1)
     local name = string.sub(item_key, separator_index + 1)
@@ -36,6 +49,7 @@ function _structures.unpack_item(item_key, amount)
         type = type,
         name = name,
         temperature = temperature,
+        quality = (type == "item") and (quality or "normal") or nil,
         amount = amount or 0
     }  ---@type SolverItem
 end

@@ -22,6 +22,7 @@ local Object = require("backend.data.Object")
 ---@field class "FactoryItem"
 ---@field parent Factory
 ---@field proto FPItemPrototype | FPPackedPrototype
+---@field quality_proto (FPQualityPrototype | FPPackedPrototype)?
 ---@field definition ItemDefinition
 ---@field amount number
 local FactoryItem = Object.methods()
@@ -30,7 +31,7 @@ script.register_metatable("FactoryItem", FactoryItem)
 
 ---@param proto (FPItemPrototype | FPPackedPrototype)?
 ---@return FactoryItem
-local function init(proto)
+local function init(proto, quality_proto)
     local this_proto = proto or {
         name = "",
         category = "",
@@ -39,6 +40,8 @@ local function init(proto)
     }
     local object = Object.init({
         proto = this_proto,
+        quality_proto = (this_proto.type == "item" or this_proto.category == "item") and
+            (quality_proto or defaults.get_fallback("qualities").proto) or nil,
         definition = {type="amount", amount=0},
 
         amount = 0  -- the amount satisfied by the solver
@@ -106,8 +109,10 @@ function FactoryItem:paste(object)
         end
 
         -- Avoid duplicate items, but allow pasting over the same item proto
-        local existing_item = self.parent:find({proto=proto})
-        if existing_item and not (self.proto.name == proto.name) then
+        local quality_proto = object.quality_proto
+            or (proto.type == "item" and defaults.get_fallback("qualities").proto or nil)
+        local existing_item = self.parent:find({proto=proto, quality_proto=quality_proto})
+        if existing_item and existing_item ~= self then
             return false, "already_exists"
         end
 
@@ -116,7 +121,7 @@ function FactoryItem:paste(object)
             product = object
         else
             local source = object  ---@as SimpleItem | Fuel
-            product = init(proto)  -- definition.type = "amount"
+            product = init(proto, quality_proto)  -- definition.type = "amount"
             product.definition = {type="amount", amount=source.amount}
         end
         self.parent:replace(self, product)
@@ -144,6 +149,7 @@ function FactoryItem:pack(full)
     return {
         class = self.class,
         proto = prototyper.util.simplify_prototype(self.proto, "type"),
+        quality_proto = self.quality_proto and prototyper.util.simplify_prototype(self.quality_proto, nil),
         definition = definition,
 
         amount = (full) and self.amount or nil
@@ -154,7 +160,7 @@ end
 ---@return FactoryItem product
 local function unpack(packed_self)
     -- Prototypes are unpacked at validate
-    local unpacked_self = init(packed_self.proto)
+    local unpacked_self = init(packed_self.proto, packed_self.quality_proto)
 
     unpacked_self.definition = lib.flib.deep_copy(packed_self.definition)
 
@@ -167,6 +173,11 @@ end
 function FactoryItem:validate(player)
     self.proto = prototyper.util.validate_prototype_object(self.proto, "type")  ---@as FPItemPrototype | FPPackedPrototype
     self.valid = (not self.proto.simplified)
+    if self.proto.type == "item" then
+        self.quality_proto = prototyper.util.validate_prototype_object(
+            self.quality_proto or defaults.get_fallback("qualities").proto, nil)
+        self.valid = self.valid and not self.quality_proto.simplified
+    else self.quality_proto = nil end
 
     local definition = self.definition
     if definition.type == "belts" then

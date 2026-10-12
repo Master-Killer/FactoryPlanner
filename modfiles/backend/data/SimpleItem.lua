@@ -13,10 +13,12 @@ script.register_metatable("SimpleItem", SimpleItem)
 ---@param proto FPItemPrototype
 ---@param amount number?
 ---@return SimpleItem
-local function init(parent, proto, amount)
+local function init(parent, proto, amount, quality_proto)
     ---@diagnostic disable-next-line: missing-fields
     local item = {
         proto = proto,
+        quality_proto = (proto.type == "item") and
+            (quality_proto or defaults.get_fallback("qualities").proto) or nil,
         class = "SimpleItem",
         amount = amount or 0,
         satisfied_amount = nil,
@@ -76,6 +78,7 @@ function SimpleItem:pack()
     return {
         class = self.class,
         proto = prototyper.util.simplify_prototype(self.proto, "type"),
+        quality_proto = self.quality_proto and prototyper.util.simplify_prototype(self.quality_proto, nil),
         amount = self.amount
     }
 end

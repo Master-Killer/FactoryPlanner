@@ -1,5 +1,6 @@
 local Object = require("backend.data.Object")
 local DistrictItem = require("backend.data.DistrictItem")
+local structures = require("backend.calculation.structures")
 
 ---@class DistrictItemSet: Object, ObjectMethods
 ---@field class "DistrictItemSet"
@@ -29,13 +30,14 @@ end
 ---@param mode DistrictItemMode
 function DistrictItemSet:add_items(items, mode)
     for _, item in pairs(items) do
-        local district_item = self.map[item.proto]
+        local key = structures.pack_item(item)
+        local district_item = self.map[key]
 
         if not district_item then
-            district_item = DistrictItem.init(item.proto)
+            district_item = DistrictItem.init(item.proto, item.quality_proto)
             district_item.parent = self
             self:_insert(district_item)
-            self.map[district_item.proto] = district_item
+            self.map[key] = district_item
         end
 
         district_item:add(item.amount, mode)

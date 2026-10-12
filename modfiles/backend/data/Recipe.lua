@@ -8,6 +8,7 @@ local SimpleItem = require("backend.data.SimpleItem")
 ---@field class "Recipe"
 ---@field parent Line
 ---@field proto FPRecipePrototype | FPPackedPrototype
+---@field quality_proto FPQualityPrototype | FPPackedPrototype
 ---@field production_type RecipeProductionType
 ---@field available boolean
 ---@field priority_item (FPItemPrototype | FPPackedPrototype)?
@@ -25,7 +26,7 @@ script.register_metatable("Recipe", Recipe)
 ---@param proto (FPRecipePrototype | FPPackedPrototype)?
 ---@param production_type RecipeProductionType?
 ---@return Recipe
-local function init(parent, proto, production_type)
+local function init(parent, proto, production_type, quality_proto)
     local this_proto = proto or {
         name = "",
         data_type = "recipes",
@@ -33,6 +34,7 @@ local function init(parent, proto, production_type)
     }
     local object = Object.init({
         proto = this_proto,
+        quality_proto = quality_proto or defaults.get_fallback("qualities").proto,
         production_type = production_type or "produce",
         available = true,
         priority_item = nil,
@@ -333,6 +335,7 @@ function Recipe:pack(full)
     return {
         class = self.class,
         proto = prototyper.util.simplify_prototype(self.proto, nil),
+        quality_proto = prototyper.util.simplify_prototype(self.quality_proto, nil),
         production_type = self.production_type,
         priority_item = (self.priority_item) and
             prototyper.util.simplify_prototype(self.priority_item, "type") or nil,
@@ -345,7 +348,7 @@ end
 ---@return Recipe Recipe
 local function unpack(packed_self, parent)
     -- Prototypes are unpacked at validate
-    local unpacked_self = init(parent, packed_self.proto, packed_self.production_type)
+    local unpacked_self = init(parent, packed_self.proto, packed_self.production_type, packed_self.quality_proto)
     unpacked_self.priority_item = packed_self.priority_item
 
     -- Will be automatically unpacked by the validation process
@@ -360,6 +363,9 @@ end
 function Recipe:validate(player)
     self.proto = prototyper.util.validate_prototype_object(self.proto, nil)  ---@as FPRecipePrototype | FPPackedPrototype
     self.valid = (not self.proto.simplified)
+    self.quality_proto = prototyper.util.validate_prototype_object(
+        self.quality_proto or defaults.get_fallback("qualities").proto, nil)
+    self.valid = self.valid and not self.quality_proto.simplified
 
     if self.valid then self:refresh_availability(player.force--[[@as LuaForce]]) end
 

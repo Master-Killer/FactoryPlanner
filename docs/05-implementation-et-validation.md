@@ -29,3 +29,9 @@ FACTORIO_USERDATA=/private/tmp/fp-quality-no-user-config bash tests/run.sh suite
 ```
 
 Les effets négatifs, chaines disjointes, productivité et recettes synthétiques nécessitent leurs cas supplémentaires. Ce premier résultat ne constitue pas encore le support utilisateur de la qualité.
+
+## Identité et persistance
+
+Les objectifs, références de recettes, résultats simples et objets de district portent maintenant une référence de qualité. Les clés ordinaires restent inchangées ; les clés qualifiées distinguent les flux et préservent les noms contenant des séparateurs. Les bilans de district ne compensent plus deux qualités différentes du même objet.
+
+La suite qualité vérifie l’aller-retour des clés, leur réduction séparée, la sérialisation d’objectifs/recettes, l’import ancien interprété comme normal et l’invalidation d’une qualité explicite disparue. Les suites de bibliothèque et de solveur ordinaires sont utilisées pour la non-régression. Le calcul et les actions d’interface nécessitent encore leurs adaptations.
