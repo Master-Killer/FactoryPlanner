@@ -32,11 +32,11 @@ Sans choix explicite, les règles actuelles restent inchangées. Le retour à la
 
 ## Deux propositions d'interface
 
-### A — Panneau repliable sous le tableau, recommandé
+### A — Sélection dans le bas de page existant, recommandée
 
-Un bouton « Flux » affiche toujours le nombre de réglages explicites, même lorsque le calcul réussit. Il ouvre un panneau compact dans la vue du plan. On conserve le contexte de production et les bilans visibles.
+La sélection reste dans le bas de page du plan, comme dans le fork local. La zone « Flux » affiche toujours le nombre de réglages explicites, même lorsque le calcul réussit. Un objet sélectionné ouvre son réglage compact dans cette même zone. On conserve le contexte de production et les bilans visibles ; une nouvelle fenêtre n’est pas nécessaire.
 
-La première section présente les réglages déjà sélectionnés. La suivante propose les objets de la dernière recette ajoutée ou modifiée. Les autres flux restent accessibles par recherche et filtres : Tous, Besoins, Surplus, Réglés. Un objet regroupe ses qualités ; chaque qualité possède son propre choix. Les identités et l'ordre restent stables après recalcul, même si un flux tombe à zéro.
+Les objets déjà réglés restent accessibles. Les suggestions de la dernière recette ajoutée ou modifiée sont présentées en priorité, puis les autres objets. Les autres flux restent accessibles par recherche et filtres : Tous, Besoins, Surplus, Réglés. Un objet regroupe ses qualités ; chaque qualité possède son propre choix. Les identités et l'ordre restent stables après recalcul, même si un flux tombe à zéro.
 
 Présentation indicative, sans débits inventés :
 
@@ -71,3 +71,7 @@ Même contenu et mêmes règles, dans une fenêtre plus large, adaptée aux trè
 5. Vérifier dans Factorio le rendu, la conservation des choix, les sous-étages, les bilans et la persistance. Le support qualité du solveur gaussien reste un chantier séparé.
 
 Ces choix explicites ne remplacent pas la révision de la fonction d'optimisation : ils définissent les solutions autorisées, puis Simplex choisit entre celles qui restent possibles.
+
+## Comparaison visuelle
+
+Deux maquettes interactives ont été produites le 13 octobre 2026 : sélection dans le bas de page existant et fenêtre dédiée superposée au plan. Elles utilisent les icônes natives et des flux d’exemple sans débits inventés. La sélection d’un objet, le changement de politique, l’annulation et la recherche ont été contrôlés dans le navigateur. Aucun calcul Factorio n’est exécuté par ces maquettes ; elles ne valident pas encore le rendu de l’interface du mod. La disposition du bas de page reste recommandée pour préserver l’usage local.
