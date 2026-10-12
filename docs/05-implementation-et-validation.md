@@ -91,3 +91,13 @@ Le déblocage d’une qualité et l’annulation d’une recherche déclenchent 
 Le défaut utilisé lors de la lecture d’un ancien plan désigne explicitement `normal`. Une assertion modifie temporairement le premier élément de la liste des qualités et vérifie que cet ordre n’influence plus le défaut.
 
 La suite qualité comporte maintenant huit cas ciblés dans une configuration. La vérification graphique ouvre aussi une machine vanilla avec une recette peu commune, attend son affichage et contrôle qu’elle reste ouverte avant la capture. Les badges observés concordent avec ceux des boutons du mod. Le sélecteur du mod utilise le composant natif `choose-elem-button` de type `quality` ; la capture de la machine ne constitue toutefois pas une vérification du panneau de choix ouvert après clic.
+
+## Échanges et indications de consommation
+
+Les exports portent le marqueur `quality_schema=1`. Cette version refuse un marqueur inconnu avant toute migration ; l’absence de marqueur demeure acceptée pour les exports anciens. Le test couvre un aller-retour réel par chaine d’échange, les qualités d’objectif et le mode futur, le refus d’un format futur, puis l’absence des nouveaux champs interprétée comme normal.
+
+L’interface d’export avertit lorsqu’un plan utilise la qualité ou le mode futur : un ancien Factory Planner peut ignorer silencieusement ces champs. Le marqueur ne peut pas contraindre un lecteur ancien qui ne le connait pas. L’avertissement a été inspecté dans une capture graphique du dialogue d’export.
+
+En vue compacte, le survol groupe désormais les boutons par objet **et qualité**. Le test de survol peu commun échouait avec le regroupement précédent ; il vérifie maintenant que les boutons normaux conservent leur style. Le calcul des quantités d’ingrédients satisfaites utilise également l’identité qualifiée. Un scénario supplémentaire, avec deux besoins externes du même minerai en normal et peu commun, vérifie que leurs déficits restent séparés lorsque cette indication est activée.
+
+La suite qualité couvre ainsi dix cas ciblés dans une configuration. Les captures ne couvrent pas les flux de carburants qualifiés ni toutes les interactions avec les mods.

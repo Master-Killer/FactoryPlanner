@@ -1,3 +1,5 @@
+local structures = require("backend.calculation.structures")
+
 -- ** UTIL **
 ---@param player LuaPlayer
 ---@return integer width
@@ -331,6 +333,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
         metadata.tooltips[button.index] = tooltip
 
         local name = (line.class == "Line") and line.recipe:get_name_with_temperature(proto) or proto.name
+        name = structures.pack_item{type=type, name=name, quality=button.quality and button.quality.name}
         item_buttons[type] = item_buttons[type] or {}
         item_buttons[type][name] = item_buttons[type][name] or {}
         table.insert(item_buttons[type][name], {button=button, proper_style=style})
@@ -379,6 +382,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
             if first_special_index then first_special_index = first_special_index + 1 end
 
             local type, name = proto.type, line.recipe:get_name_with_temperature(proto)
+            name = structures.pack_item{type=type, name=name, quality=button.quality and button.quality.name}
             item_buttons[type] = item_buttons[type] or {}
             item_buttons[type][name] = item_buttons[type][name] or {}
             table.insert(item_buttons[type][name], {button=button, proper_style=style})
@@ -425,6 +429,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
         metadata.tooltips[button.index] = tooltip
 
         local type, name = fuel.proto.type, fuel:get_name_with_temperature()
+        name = structures.pack_item{type=type, name=name, quality=button.quality and button.quality.name}
         item_buttons[type] = item_buttons[type] or {}
         item_buttons[type][name] = item_buttons[type][name] or {}
         table.insert(item_buttons[type][name], {button=button, proper_style=style})
@@ -504,6 +509,7 @@ local function refresh_compact_header(player, factory)
         tooltips[button.index] = tooltip
 
         local type, name = proto.type, proto.name
+        name = structures.pack_item{type=type, name=name, quality=button.quality and button.quality.name}
         item_buttons[type] = item_buttons[type] or {}
         item_buttons[type][name] = item_buttons[type][name] or {}
         table.insert(item_buttons[type][name], {button=button, proper_style=style})
@@ -811,6 +817,7 @@ local function handle_hover_change(player, tags, event)
     end
 
     local compact_elements = lib.globals.ui_state(player).compact_elements
+    name = structures.pack_item{type=type, name=name, quality=event.element.quality and event.element.quality.name}
     local relevant_buttons = compact_elements.item_buttons[type][name]
     for _, button_data in pairs(relevant_buttons) do
         button_data.button.style = (event.name == defines.events.on_gui_hover)

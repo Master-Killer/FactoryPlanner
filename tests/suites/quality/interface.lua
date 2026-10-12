@@ -100,6 +100,32 @@ return {check=function(context)
     line.machine:summarize_effects()
     solver.update(player,factory)
     assert(helpers.approx(target.amount,1), "Restoring the module must restore quality production")
+    compact_dialog.toggle(player)
+    local compact=lib.globals.ui_state(player).compact_elements
+    local ordinary_buttons=compact.item_buttons.item["item/iron-plate"]
+    local qualified_key="item@8:uncommon/iron-plate"
+    local qualified_buttons=compact.item_buttons.item[qualified_key]
+    assert(ordinary_buttons and qualified_buttons,
+        "Compact hover groups must distinguish normal and uncommon plates")
+    local hovered=qualified_buttons[1].button
+    dispatch(player,hovered,defines.events.on_gui_hover)
+    assert(hovered.style.name=="fflib_slot_button_pink")
+    for _,entry in pairs(ordinary_buttons) do
+        assert(entry.button.style.name==entry.proper_style,
+            "Hovering an uncommon plate must not highlight a normal plate")
+    end
+    dispatch(player,hovered,defines.events.on_gui_leave)
+    compact_dialog.toggle(player)
+
+    lib.gui.open_dialog(player,{dialog="export"})
+    local export_elements=lib.globals.modal_elements(player)
+    local checkbox=export_elements.factory_checkboxes[factory.id]
+    checkbox.state=true
+    dispatch(player,checkbox,defines.events.on_gui_checked_state_changed)
+    dispatch(player,export_elements.export_button,defines.events.on_gui_click)
+    assert(export_elements.quality_export_warning.visible,
+        "A quality export must explain incompatibility with older versions")
+    lib.gui.close_dialog(player,"cancel")
     if options.screenshots then
         root.visible=true
         root.location={24,24}
@@ -137,6 +163,17 @@ return {check=function(context)
                 script.on_nth_tick(640,nil)
                 player.opened=nil
                 entity.destroy()
+            end)
+            script.on_nth_tick(642,function()
+                script.on_nth_tick(642,nil)
+                root.visible=true
+                lib.gui.open_dialog(player,{dialog="export"})
+                local export=lib.globals.modal_elements(player)
+                export.factory_checkboxes[factory.id].state=true
+                dispatch(player,export.factory_checkboxes[factory.id],defines.events.on_gui_checked_state_changed)
+                dispatch(player,export.export_button,defines.events.on_gui_click)
+                game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
+                    path="quality-ui/export.png"}
             end)
         end)
     end

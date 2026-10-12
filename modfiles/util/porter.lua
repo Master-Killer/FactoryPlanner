@@ -8,6 +8,7 @@ local _porter = {}
 ---@class ExportTable
 ---@field export_modset ModToVersion
 ---@field factories PackedFactory[]
+---@field quality_schema integer?
 
 ---@class ImportTable
 ---@field export_modset ModToVersion
@@ -32,6 +33,7 @@ end
 function _porter.generate_export_string(factories)
     local export_table = {
         export_modset = storage.installed_mods,
+        quality_schema = 1,
         factories = {}
     }
 
@@ -55,6 +57,10 @@ function _porter.process_export_string(player, export_string)
         assert(type(export_table) == "table")
     end) then return nil, "decoding_failure" end
     ---@cast export_table ExportTable
+
+    if export_table.quality_schema ~= nil and export_table.quality_schema ~= 1 then
+        return nil, "quality_schema_unsupported"
+    end
 
     if not pcall(function()
         -- Works for any old version of the mod, which is not the case for other migrations

@@ -8,5 +8,7 @@ return {{name="normal", ticks=600, cases={
     testQualityInterface=require("suite.interface"),
     testQualityActions=require("suite.actions"),
     testQualityResearch=require("suite.research"),
+    testQualityExchanges=require("suite.exchanges"),
+    testQualitySatisfaction=require("suite.satisfaction"),
     testQualitySynthetic=require("suite.synthetic")
 }}}

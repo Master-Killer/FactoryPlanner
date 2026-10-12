@@ -528,7 +528,8 @@ local function update_ingredient_satisfaction(floor)
     ---@param item_name string
     local function calculate_satisfation(item, item_name)
         ---@cast item.proto -FPPackedPrototype
-        local solver_item = { name = item_name, type = item.proto.type, amount = 0 }  ---@type SolverItem
+        local solver_item = { name = item_name, type = item.proto.type, amount = 0,
+            quality_proto = item.quality_proto }  ---@type SolverItem
         local unsatisfied_amount = ingredient_deficit[structures.pack_item(solver_item)] ---@as number?
         local deficit = math.min(unsatisfied_amount or 0, item.amount)
 

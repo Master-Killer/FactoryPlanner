@@ -225,16 +225,19 @@ local function export_factories(player, _, _)
     local modal_data = lib.globals.modal_data(player)  ---@as PorterDialogModalData
     local modal_elements = modal_data.modal_elements
     local factories_to_export = {}
+    local uses_quality = false
 
     for factory_id, checkbox in pairs(modal_elements.factory_checkboxes) do
         if checkbox.state == true then
             local factory = modal_data.factories[factory_id]
             table.insert(factories_to_export, factory)
+            uses_quality = uses_quality or factory.quality_future_mode or solver.uses_quality(factory)
         end
     end
     local export_string = lib.porter.generate_export_string(factories_to_export)
 
     modal_elements.export_textfield.text = export_string
+    modal_elements.quality_export_warning.visible = uses_quality
     lib.gui.select_all(modal_elements.export_textfield)
 end
 
@@ -345,6 +348,10 @@ local function open_export_dialog(player, modal_data)
 
     add_textfield_and_button(modal_elements, "export", true, false)
     modal_elements.export_textfield.parent.style.top_margin = 6
+    modal_elements.quality_export_warning = modal_elements.content_frame.add{type="label",
+        caption={"fp.quality_export_compatibility"}, visible=false}
+    modal_elements.quality_export_warning.style.single_line = false
+    modal_elements.quality_export_warning.style.width = 330
 end
 
 
