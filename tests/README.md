@@ -79,3 +79,8 @@ For real persistence checks, run `python3 tests/validation/persistence.py` with
 `FACTORIO` pointing to the existing executable. This creates isolated local servers,
 migrates actual saves from the official 2.1.18 sources, reloads quality plans, then
 removes a test quality. It never downloads the game or loads personal saves.
+
+`python3 -B tests/validation/performance.py` records native LuaProfiler measurements
+for the official reference, ordinary plans on the branch, and quality plans.
+It uses three fresh processes per mode, three warmups and five measured iterations
+per size. The GUI timings measure element construction, not GPU rendering.

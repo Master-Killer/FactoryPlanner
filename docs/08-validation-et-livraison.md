@@ -39,3 +39,9 @@ Le premier cas échouait : le tableau résolvait le problème mais éliminait le
 - Mesures prises dans Factorio, sur plusieurs tailles de plans et comparées à la référence officielle.
 - Non-régression finale et archive d’essai identifiée, avec ses limites.
 - Note de contribution à discuter avec le mainteneur ; aucun message ni publication automatique.
+
+## Première série de mesures
+
+Le [rapport des mesures](10-mesures-performance.md) compare trois tailles de chaines, avec quinze observations par taille et mode réparties sur trois processus. Il distingue génération cumulée du catalogue, résolution sans base conservée et construction GUI. Cette dernière ne mesure pas le coût GPU.
+
+La branche ordinaire est proche de la référence sur ce corpus. La branche qualité atteint une médiane de 15,8 secondes à cent recettes : le tableau conserve de nombreuses sorties libres qui ne sont ni consommées ni demandées. Une réduction limitée de ces sorties est examinée avant de livrer l’archive d’essai ; leur bilan doit rester intégralement visible.

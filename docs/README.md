@@ -9,6 +9,8 @@ Documents de travail établis le **12 octobre 2026**, à partir de Factory Plann
 - [Implémentation et résultats de validation](05-implementation-et-validation.md)
 - [Avancement par jalon et prochaines étapes](06-avancement-et-suite.md)
 - [Lot H : sauvegardes, mesures et préparation de livraison](08-validation-et-livraison.md)
+- [Brouillon local pour une discussion amont](09-proposition-amont.md)
+- [Mesures de résolution et de construction des vues](10-mesures-performance.md)
 
 Le besoin couvert est le calcul de chaines où des modules de qualité peuvent produire des sorties de plusieurs qualités à chaque étape compatible, et où ces sorties peuvent être réutilisées pour équilibrer la production. Un affichage informatif seul ne suffit pas.
 
