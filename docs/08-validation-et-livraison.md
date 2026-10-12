@@ -34,11 +34,12 @@ Une configuration distincte conserve les probabilités natives, contrairement au
 
 Le premier cas échouait : le tableau résolvait le problème mais éliminait les quantités positives inférieures au seuil lors de la lecture du résultat. L’interprétation conserve maintenant les valeurs positives des plans qualité. Le seuil des plans ordinaires et les tolérances des pivots restent inchangés. Les trois scénarios passent, ainsi que toutes les suites ordinaires ; la suite qualité compte désormais quinze scénarios dans deux configurations.
 
-## Contrôles restant à consigner
+## Limites de cette validation
 
-- Mesures prises dans Factorio, sur plusieurs tailles de plans et comparées à la référence officielle.
-- Non-régression finale et archive d’essai identifiée, avec ses limites.
-- Note de contribution à discuter avec le mainteneur ; aucun message ni publication automatique.
+- Les sauvegardes et les mesures couvrent les corpus décrits, pas toutes les combinaisons de mods ni les très grands plans Pyanodon.
+- Les cultures/lancements, qualités cachées, chaines personnalisées, exigences multiples de machines et certains couplages de sous-étages restent dans les lots A–G à compléter.
+- La réception utilisateur du panneau de sélection natif après clic et le coût GPU ne sont pas annoncés comme validés.
+- La prise de contact amont et la publication restent séparées ; seul un brouillon local est préparé.
 
 ## Première série de mesures
 
@@ -51,3 +52,13 @@ La branche ordinaire est proche de la référence sur ce corpus. La branche qual
 Les sorties sans consommateur ni objectif, dont le poids d’export est nul, sont retirées du tableau de l’étage principal des plans qualité comportant des objectifs de débit. Leurs quantités sont ensuite reconstruites depuis les coefficients complets et les nombres de machines résolus. Les bilans ne perdent aucune qualité. Les tableaux des plans ordinaires et des sous-étages internes restent inchangés.
 
 Une seconde série de quinze observations par taille donne **240,536 ms** à cent recettes qualité, contre **15 798,898 ms** avant cette réduction, sur le même corpus local. Les tests de surplus contrôlent les qualités non demandées. Toutes les suites et les quatre phases de sauvegarde ont passé après ce changement. Le [rapport complet](10-mesures-performance.md) précise la méthode et les limites ; cette mesure de résolution ne constitue pas une mesure de latence utilisateur.
+
+## Contrôle final et archive d’essai
+
+Les suites ordinaires et les quinze scénarios qualité, dans deux configurations, passent. Le parcours graphique a été relancé : sept captures nouvelles, contrôle des exceptions tardives et inspection de la chaine minage → fonderie après réduction du tableau. Le fichier de sauvegarde de test du dépôt conserve son hash original `cb641aad6caf6652588bf1df830cb0c171b82bd6`.
+
+L’archive **`factoryplanner_2.2.0.zip`** est créée par `python3 -B tests/validation/package.py`, dans `.git/quality-validation/artifacts/`, avec les sources du mod, les licences, les traductions locales présentes et une notice de développement. Le script ne met à jour aucun sous-module, ne publie rien et n’installe rien dans une instance personnelle. Les nouveaux libellés disposent du repli anglais.
+
+L’intégrité ZIP et la version interne sont vérifiées. Factorio a ensuite chargé **l’archive elle-même** pour créer une carte, puis initialiser une sauvegarde contenant un joueur, sans erreur. La carte créée est aussi une archive intègre. SHA-256 de l’archive validée : `755b6d89edf888539181027451409a3e5ce8a14eceacf19a08655353a02fc592`.
+
+Cette archive sert à une réception dans une instance séparée. Elle ne transforme pas les limites A–G en fonctionnalités validées et n’est pas une publication officielle. Le [brouillon de discussion amont](09-proposition-amont.md) est préparé, sans envoi.
