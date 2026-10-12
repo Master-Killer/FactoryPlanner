@@ -45,3 +45,9 @@ Le premier cas échouait : le tableau résolvait le problème mais éliminait le
 Le [rapport des mesures](10-mesures-performance.md) compare trois tailles de chaines, avec quinze observations par taille et mode réparties sur trois processus. Il distingue génération cumulée du catalogue, résolution sans base conservée et construction GUI. Cette dernière ne mesure pas le coût GPU.
 
 La branche ordinaire est proche de la référence sur ce corpus. La branche qualité atteint une médiane de 15,8 secondes à cent recettes : le tableau conserve de nombreuses sorties libres qui ne sont ni consommées ni demandées. Une réduction limitée de ces sorties est examinée avant de livrer l’archive d’essai ; leur bilan doit rester intégralement visible.
+
+## Réduction vérifiée du tableau qualité
+
+Les sorties sans consommateur ni objectif, dont le poids d’export est nul, sont retirées du tableau de l’étage principal des plans qualité comportant des objectifs de débit. Leurs quantités sont ensuite reconstruites depuis les coefficients complets et les nombres de machines résolus. Les bilans ne perdent aucune qualité. Les tableaux des plans ordinaires et des sous-étages internes restent inchangés.
+
+Une seconde série de quinze observations par taille donne **240,536 ms** à cent recettes qualité, contre **15 798,898 ms** avant cette réduction, sur le même corpus local. Les tests de surplus contrôlent les qualités non demandées. Toutes les suites et les quatre phases de sauvegarde ont passé après ce changement. Le [rapport complet](10-mesures-performance.md) précise la méthode et les limites ; cette mesure de résolution ne constitue pas une mesure de latence utilisateur.

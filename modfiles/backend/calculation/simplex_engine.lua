@@ -69,17 +69,36 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     -- Do not continue if the floor can't produce anything (sanity check)
     if not next(products) then return end
 
+    local unconstrained_products = {}  ---@type SolverSet
+    if floor_data.quality_enabled and floor_data.level == 1 and next(floor_data.products)
+            and objective_vector.product == 0 then
+        local targets = {}  ---@type SolverSet
+        for _, item in pairs(floor_data.products) do targets[structures.pack_item(item)] = true end
+        for item_key in pairs(products) do
+            if not ingredients[item_key] and not targets[item_key] then
+                unconstrained_products[item_key] = true
+            end
+        end
+    end
+
     -- Create the simplex tableau
     local tableau = SimplexTableau:init()
 
     -- Add line variables to the tableau
     for _, line_data in pairs(relevant_line_data) do
-        tableau:add_line_variable(line_data)
+        if next(unconstrained_products) then
+            local constrained = lib.flib.shallow_copy(line_data)
+            constrained.products = {}
+            for item_key, amount in pairs(line_data.products) do
+                if not unconstrained_products[item_key] then constrained.products[item_key] = amount end
+            end
+            tableau:add_line_variable(constrained)
+        else tableau:add_line_variable(line_data) end
     end
 
     -- Add slack variables for products
     for item_key, _ in pairs(products) do
-        if not intermediates[item_key] then
+        if not intermediates[item_key] and not unconstrained_products[item_key] then
             local objective = item_cost(item_key) * objective_vector.product
             tableau:add_item_variable(item_key, "export", objective)
         end
@@ -141,7 +160,22 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     end
 
     -- Solve the tableau
-    return tableau:solve(floor_id, floor_data.simplex_basis, floor_data.quality_enabled)
+    local result = tableau:solve(floor_id, floor_data.simplex_basis, floor_data.quality_enabled)
+    if result.status == "solved" and next(unconstrained_products) then
+        -- Free exports have no objective weight or consumer; recover their full output from the solved lines.
+        for _, line_data in pairs(relevant_line_data) do
+            local line_result = result.line_result_map[line_data.id]
+            if line_result then
+                for item_key, amount in pairs(line_data.products) do
+                    if unconstrained_products[item_key] then
+                        structures.map.add(result.products, structures.unpack_item(item_key,
+                            amount * line_result.machine_amount))
+                    end
+                end
+            end
+        end
+    end
+    return result
 end
 
 return simplex_engine

@@ -66,6 +66,17 @@ cases.large={check=function(context)
     assert(close(target.amount,10000) and close(producer.machine.amount,10000/chance),
         "Low-probability output must survive a large machine requirement")
     assert(producer.machine.amount<math.huge)
+    local rolls=prototypes.quality.normal.get_roll_chances(0.0001,player.force)
+    local surplus={}
+    for _,item in pairs(result.top_floor.byproducts) do
+        if item.proto.name=="iron-plate" then surplus[item.quality_proto.name]=item.amount end
+    end
+    for name,chance in pairs(rolls) do
+        if name~="legendary" and chance>0 then
+            assert(surplus[name] and close(surplus[name],producer.machine.amount*chance),
+                "Every unused quality output must remain in the reported surplus")
+        end
+    end
 end}
 cases.recycle={check=function(context)
     local result,target,player=factory(context,"nearly-lossless-recycle","iron-gear-wheel","uncommon",1)
