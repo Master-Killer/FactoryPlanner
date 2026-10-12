@@ -11,6 +11,7 @@ Documents de travail établis le **12 octobre 2026**, à partir de Factory Plann
 - [Lot H : sauvegardes, mesures et préparation de livraison](08-validation-et-livraison.md)
 - [Brouillon local pour une discussion amont](09-proposition-amont.md)
 - [Mesures de résolution et de construction des vues](10-mesures-performance.md)
+- [Choix explicites des flux et propositions d’interface](11-contraintes-de-flux-et-interface.md)
 
 Le besoin couvert est le calcul de chaines où des modules de qualité peuvent produire des sorties de plusieurs qualités à chaque étape compatible, et où ces sorties peuvent être réutilisées pour équilibrer la production. Un affichage informatif seul ne suffit pas.
 
