@@ -168,7 +168,7 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
         quality=relevant_line.recipe.quality_proto.name,
         mouse_button_filter={"left-and-right"}, raise_hover_events=true}
     metadata.tooltips[button.index] = tooltip
-    if #storage.prototypes.qualities > 1 and (recipe_proto.can_set_quality or recipe_proto.custom) then
+    if #storage.prototypes.qualities > 1 and recipe_proto.can_set_quality then
         local selector = parent_flow.add{type="choose-elem-button", elem_type="quality",
             elem_value=relevant_line.recipe.quality_proto.name, style="fp_sprite-button_inset",
             enabled=not metadata.archive_open, tooltip={"fp.quality_recipe_tt"},

@@ -75,3 +75,11 @@ Cette vérification porte sur le scénario de test décrit, pas sur tous les for
 Les modules synthétiques de test sont nommés explicitement `Test quality module (+10%)`, `(+25%)` ou `(+100%)`. Ils utilisent l’icône officielle d’un module de qualité. Les premières captures utilisaient à tort une icône de module de vitesse ; elles ont été remplacées pour éviter cette confusion. Les effets numériques de ces fixtures restent distincts des valeurs vanilla.
 
 Une assertion retire réellement le module du producteur : la recette normale ne produit alors plus de plaques peu communes, et l’objectif correspondant devient insatisfait. La réinsertion du module rétablit cette production. Une qualité de recette supérieure conserve en revanche celle des ingrédients ; elle n’implique pas un tirage d’amélioration sans effet qualité.
+
+## Étapes synthétiques
+
+La décomposition est vérifiée sur des objets réels placés dans un coffre : deux lots de 50 objets, en normal et rare, avec un décalage et une borne minimale de qualité. Le résultat du moteur concorde avec les coefficients. Contrairement au tirage d’une recette, le décalage de décomposition s’applique avant les bornes. La durée de décomposition utilise `get_spoil_ticks` pour la qualité d’entrée choisie.
+
+La recherche utilise la capacité native des packs à leur qualité, au lieu de conserver la consommation d’un pack normal. Son résultat reste un pseudo-flux sans qualité. Les coefficients de l’extraction ordinaire sont répartis avec l’effet de qualité, et la ressource abstraite reste sans qualité ; la mine ne possède pas de qualité de recette configurable.
+
+La qualité configurable n’est proposée que sur les recettes natives compatibles et les étapes synthétiques prises en charge. L’amélioration par modules d’une autre étape synthétique est explicitement bloquée, avec résultats effacés. Les cultures, lancements et règles particulières de mods demandent encore leurs références moteur ; elles ne sont pas annoncées comme validées par ces essais.

@@ -118,6 +118,10 @@ run_configuration() {
   mkdir -p "$mods"
   cp -r "$WORKSPACE/modfiles" "$mods/factoryplanner" || return 1
   cp -r "$WORKSPACE/tests/mod" "$mods/factoryplanner-test" || return 1
+  if [ "$quality_enabled" = "true" ]; then
+    jq '.spoiling_required = true' "$mods/factoryplanner-test/info.json" > "$TEST_TMP/test-info.json"
+    mv "$TEST_TMP/test-info.json" "$mods/factoryplanner-test/info.json"
+  fi
   cp -r "$suite_dir" "$mods/factoryplanner-test/suite" || return 1
   {
     printf 'return {configuration='

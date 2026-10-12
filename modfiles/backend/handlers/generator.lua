@@ -123,6 +123,7 @@ function generator.recipes.generate(context)
         local recipe = {
             combined_category = "",  -- filled in by machine generator
             custom = true,
+            can_set_quality = false,
             enabled_from_the_start = true,
             hidden = false,
             maximum_productivity = 2^53,
@@ -247,6 +248,7 @@ function generator.recipes.generate(context)
 
             local recipe = custom_recipe()
             recipe.name = "impostor-" .. proto.name
+            recipe.quality_kind = "mining"
             recipe.factoriopedia_id = {type="entity", name=proto.name}
             recipe.additional_unlock_requirements = {{type="entity", name=proto.name}}
             recipe.localised_name = {"", proto.localised_name, " ", {"fp.mining_recipe"}}
@@ -513,6 +515,9 @@ function generator.recipes.generate(context)
         if proto.get_spoil_ticks() > 0 and proto.spoil_result then
             local recipe = custom_recipe()
             recipe.name = "impostor-spoiling-" .. proto.name
+            recipe.quality_kind = "spoiling"
+            recipe.quality_source = proto.name
+            recipe.can_set_quality = true
             recipe.unlock_without_machine = true
             recipe.additional_unlock_requirements = {{type="item", name=proto.name}}
             recipe.factoriopedia_id = {type="item", name=proto.name}
@@ -522,7 +527,11 @@ function generator.recipes.generate(context)
             recipe.categories = {["purposeful-spoiling"] = true}
             recipe.energy = proto.get_spoil_ticks() / 60 / proto.stack_size
 
-            local products = {{type="item", name=proto.spoil_result.name, amount=1}--[[@as Product]]}
+            local products = {{type="item", name=proto.spoil_result.name, amount=1,
+                affected_by_quality=false,
+                quality_change=proto.spoil_quality_change,
+                quality_min=proto.spoil_quality_min and proto.spoil_quality_min.name,
+                quality_max=proto.spoil_quality_max and proto.spoil_quality_max.name}--[[@as Product]]}
             local ingredients = {{type="item", name=proto.name, amount=1}--[[@as Ingredient]]}
             generator.util.format_recipe(recipe, products, products[1], ingredients)
 
@@ -603,6 +612,8 @@ function generator.recipes.generate(context)
             local value, unit = generator.util.research_time(cost.ticks)
             local recipe = custom_recipe()
             recipe.name = "impostor-" .. set.category .. "-" .. cost.ticks .. cost.suffix
+            recipe.quality_kind = "research"
+            recipe.can_set_quality = true
             recipe.additional_unlock_requirements = unlock_requirements
             recipe.localised_name = {"fp.research_recipe", #ingredients, value, unit}
             recipe.sprite = "entity/" .. set.lab_name  ---@type SpritePath

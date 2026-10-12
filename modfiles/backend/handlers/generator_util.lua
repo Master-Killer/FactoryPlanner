@@ -58,6 +58,7 @@ local function generate_formatted_product(product)
 
     return formatted_product
 end
+_util.format_product = generate_formatted_product
 
 -- Combines items that occur more than once into one entry
 ---@param item_list RecipeItem[]
@@ -102,6 +103,14 @@ end
 ---@param main_product Product?
 ---@param ingredients Ingredient[]
 function _util.format_recipe(recipe_proto, products, main_product, ingredients)
+    if recipe_proto.custom then
+        recipe_proto.raw_products = lib.flib.deep_copy(products)
+        for _, product in ipairs(products) do
+            if product.quality_min or product.quality_max or product.quality_change then
+                recipe_proto.has_quality_rules = true
+            end
+        end
+    end
     local temperature_limit = 3.4e+38
 
     for _, base_ingredient in pairs(ingredients) do

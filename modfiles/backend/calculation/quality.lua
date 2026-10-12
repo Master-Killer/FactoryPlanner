@@ -1,4 +1,5 @@
 local structures = require("backend.calculation.structures")
+local generator_util = require("backend.handlers.generator_util")
 
 local quality = {}
 
@@ -12,6 +13,16 @@ local function bound_quality(proto, product)
     if minimum and proto.level < minimum.level then return minimum end
     if maximum and proto.level > maximum.level then return maximum end
     return proto
+end
+
+function quality.custom_base(product, configured)
+    local base = configured
+    local change = product.quality_change or 0
+    if product.quality_min and quality_name(product.quality_min) == quality_name(product.quality_max) then change = 0 end
+    for _ = 1, math.abs(change) do
+        base = (change > 0 and base.next or change < 0 and base.previous) or base
+    end
+    return bound_quality(base, product)
 end
 
 -- Resolve a recipe's complete coefficients before cancelling equal input/output flows.
@@ -36,12 +47,13 @@ function quality.build(recipe, force, effects, future_mode)
         end
     end
 
-    local source_products = native and native.products or recipe.proto.products
+    local source_products = native and native.products or recipe.proto.raw_products or recipe.proto.products
     for index, product in ipairs(source_products) do
+        local formatted = not native and recipe.proto.raw_products and generator_util.format_product(product) or product
         local amount = native and native.get_product_amount(index, productivity)
-            or solver.util.determine_prodded_amount(product, effects)
-        local name = product.name
-        local temperature = product.temperature
+            or solver.util.determine_prodded_amount(formatted, effects)
+        local name = formatted.name
+        local temperature = formatted.temperature
         if native and product.type == "fluid" then
             temperature = temperature or prototypes.fluid[name].default_temperature
             name = lib.temperature.name_with(name, temperature)
@@ -49,9 +61,9 @@ function quality.build(recipe, force, effects, future_mode)
         if product.type ~= "item" then
             add_product{type=product.type, name=name, amount=amount,
                 proddable_amount=0, temperature=temperature,
-                base_name=(native and product.type == "fluid") and product.name or product.base_name}
+                base_name=(native and product.type == "fluid") and product.name or formatted.base_name}
         else
-            local base = native and native.get_product_quality(index, configured) or configured
+            local base = native and native.get_product_quality(index, configured) or quality.custom_base(product, configured)
             local rolls = product.affected_by_quality == false and {[base.name]=1}
                 or base.get_roll_chances(effect, roll_force)
             for rolled_name, chance in pairs(rolls) do
@@ -67,6 +79,14 @@ function quality.build(recipe, force, effects, future_mode)
         local item = lib.flib.shallow_copy(ingredient)
         if item.type == "item" then
             item.quality = (native and native.get_ingredient_quality(index, configured) or configured).name
+            if recipe.proto.quality_kind == "research" then
+                local pack = prototypes.item[item.name]
+                local normal_capacity = pack.get_durability("normal")
+                    or pack.science_capacity * prototypes.quality.normal.science_capacity_multiplier
+                local capacity = pack.get_durability(configured)
+                    or pack.science_capacity * configured.science_capacity_multiplier
+                item.amount = item.amount * normal_capacity / capacity
+            end
         end
         ingredients[#ingredients + 1] = item
     end

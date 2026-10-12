@@ -166,6 +166,7 @@ local function attempt_adding_line(player, recipe_id, modal_data)
     local line = Line.init(recipe_proto, modal_data.production_type)
     local requested_quality = modal_data.quality_name or "normal"
     local selected_quality = requested_quality
+    if recipe_proto.custom and not recipe_proto.can_set_quality then selected_quality="normal" end
     if not recipe_proto.custom then
         local native = prototypes.recipe[recipe_proto.name]
         if not native.can_set_quality then selected_quality = "normal"

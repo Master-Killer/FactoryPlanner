@@ -113,6 +113,10 @@ local function generate_line_data(player, factory, line, requirement, quality_en
     local recipe_proto = line.recipe.proto  ---@as FPRecipePrototype
     local machine_speed = line.machine:get_speed()
     local recipe_energy = recipe_proto.energy  ---@as number
+    if recipe_proto.quality_kind == "spoiling" then
+        local source = prototypes.item[recipe_proto.quality_source]
+        recipe_energy = source.get_spoil_ticks(line.recipe.quality_proto.name) / 60 / source.stack_size
+    end
 
     -- Update line effects
     local force = player.force  ---@as LuaForce
@@ -792,8 +796,22 @@ function solver.uses_quality(factory)
             if line.class == "Floor" then
                 if floor_uses_quality(line) then return true end
             elseif (line.recipe.quality_proto and line.recipe.quality_proto.name ~= "normal")
-                or line.recipe.proto.has_quality_rules
                 or (line.total_effects and line.total_effects.quality ~= 0) then return true end
+            if line.class == "Line" and line.recipe.proto.has_quality_rules then
+                local native = not line.recipe.proto.custom and prototypes.recipe[line.recipe.proto.name]
+                if native then
+                    for index,item in pairs(native.products) do
+                        if item.type == "item" and native.get_product_quality(index,"normal").name ~= "normal" then return true end
+                    end
+                    for index,item in pairs(native.ingredients) do
+                        if item.type == "item" and native.get_ingredient_quality(index,"normal").name ~= "normal" then return true end
+                    end
+                else
+                    for _,product in pairs(line.recipe.proto.raw_products or {}) do
+                        if product.type == "item" and quality.custom_base(product,prototypes.quality.normal).name ~= "normal" then return true end
+                    end
+                end
+            end
         end
         return false
     end
@@ -827,9 +845,12 @@ function solver.update(player, factory)
                 if floor.solver ~= "simplex" then quality_problem = "quality_requires_simplex" end
                 for line in floor:iterator() do
                     if line.class == "Floor" then inspect(line)
-                    elseif not line.recipe.proto.custom and not line.recipe.proto.can_set_quality
+                    elseif not line.recipe.proto.can_set_quality
                         and line.recipe.quality_proto.name ~= "normal" then
                         quality_problem = "quality_recipe_unsupported"
+                    elseif line.recipe.proto.custom and line.total_effects.quality ~= 0
+                        and line.recipe.proto.quality_kind ~= "mining" then
+                        quality_problem = "quality_synthetic_unsupported"
                     elseif not factory.quality_future_mode and not player.force.is_quality_unlocked(
                         line.recipe.quality_proto.name) then
                         quality_problem = "quality_locked"
