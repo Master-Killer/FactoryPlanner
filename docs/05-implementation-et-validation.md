@@ -121,3 +121,13 @@ La suite qualité comporte onze cas ciblés dans une configuration ; les cas de 
 Une capture différée au tick 642 utilisait le contexte laissé par un autre scénario : la case d’export du plan attendu était absente, provoquant une exception. Le contexte est maintenant rétabli explicitement avant les captures concernées.
 
 Le rapport des assertions était déjà écrit au tick 600, et le lancement macOS retournait un code de succès malgré cette exception ultérieure. Le lanceur inspecte maintenant aussi les erreurs runtime du journal. Pour une exécution graphique complète de la suite qualité, il exige six captures plus récentes que le début de l’exécution : principale, objectif, compacte, machine native, export et carburant. La relance a produit les six nouvelles images et son journal ne contient aucune exception. Un ancien fichier ne suffit donc plus à annoncer une vérification graphique réussie.
+
+## Minage : référence avec foreuses réelles
+
+Le minage avec modules de qualité est un critère obligatoire de la première livraison. Un scénario supplémentaire crée **cinq foreuses réelles**, chacune sur une ressource abondante avec un coffre à sa position native de sortie : foreuse normale sans module, module qualité garantissant l’amélioration, foreuse rare sans module, qualité et productivité combinées, puis module de qualité vanilla.
+
+Les quatre configurations déterministes vérifient la qualité de chaque minerai collecté. Le débit total de chaque configuration est comparé au calcul avec le temps réellement écoulé depuis la création des entités, la vitesse, les effets et la productivité natifs. La tolérance représente au plus deux opérations de minage aux frontières de l’observation ; aucune performance informatique n’est mesurée. Les effets du planificateur concordent avec ceux des foreuses. La configuration vanilla vérifie les effets et le débit total, sans prétendre mesurer sa distribution aléatoire sur ce petit échantillon.
+
+Sans module, les minerais restent normaux, y compris avec une foreuse rare. Avec le module synthétique garantissant l’amélioration, les minerais sont peu communs, y compris les sorties supplémentaires de productivité. La qualité redistribue les produits ; le gisement reste un pseudo-flux sans qualité. Le code de calcul existant passe cette nouvelle comparaison, sans correction de production nécessaire pour ces cas.
+
+La suite qualité comporte désormais douze scénarios dans une configuration. La consommation de ces minerais dans une chaine complète est la vérification suivante.

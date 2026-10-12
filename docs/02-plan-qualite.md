@@ -4,6 +4,8 @@ Ce plan couvre les chaines où l’utilisateur place des modules de qualité sur
 
 **Première livraison : support qualité du Simplex uniquement.** L’utilisateur a accepté qu’un seul solveur soit pris en charge au début. L’adaptation du Gaussien puis du séquentiel est séparée en un lot I et n’est pas un prérequis à cette première livraison. Les lots A–H doivent cependant déjà permettre le réemploi et l’équilibrage complets des flux sur le périmètre Simplex annoncé.
 
+**Critère obligatoire confirmé : minage avec modules de qualité.** La première livraison doit produire des minerais qualifiés, permettre leur consommation dans les recettes suivantes et équilibrer ces flux avec Simplex. L’extraction ne peut pas être exclue du périmètre ni remplacée par un simple diagnostic. Ses coefficients doivent être confrontés à des foreuses réelles.
+
 Base : **Factory Planner 2.1.18**, branche **`feature/quality`**, copie dédiée **`/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality`**. Les anciennes copies sont conservées. Le travail public de `vapopescu` est consulté comme référence, sans fusion automatique. Voir [l’analyse et les preuves](01-analyse-qualite.md).
 
 La [comparaison avec Helmod, YAFC CE, Foreman2, FactorioLab et Upcycle](04-autres-solveurs-qualite.md) confirme des flux qualifiés dans leurs problèmes matriciels ou linéaires. Elle renforce le choix de références d’objets qualifiées, de coefficients communs et de contraintes explicites. Leurs probabilités ne sont pas reprises comme oracle de Factorio 2.1.
