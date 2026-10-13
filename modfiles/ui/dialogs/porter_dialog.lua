@@ -232,6 +232,7 @@ local function export_factories(player, _, _)
             local factory = modal_data.factories[factory_id]
             table.insert(factories_to_export, factory)
             uses_quality = uses_quality or factory.quality_future_mode or solver.uses_quality(factory)
+                or next(factory.simplex_flow_constraints or {}) ~= nil
         end
     end
     local export_string = lib.porter.generate_export_string(factories_to_export)

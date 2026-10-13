@@ -235,6 +235,7 @@ local function attempt_adding_line(player, recipe_id, modal_data)
             line.recipe:set_temperature(requested_proto.base_name--[[@as string]], requested_proto.temperature)
         end
 
+        lib.context.get(player, "Factory").last_recipe_line_id = line.id
         solver.update(player)
         lib.gui.run_refresh(player, "production")
         return true

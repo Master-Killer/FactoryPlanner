@@ -15,7 +15,7 @@ return {check=function(context)
     assert(imported.factories[1].first.quality_proto.name=="rare"
         and imported.factories[1].quality_future_mode)
 
-    packed.quality_schema=2
+    packed.quality_schema=99
     imported,error=lib.porter.process_export_string(player,lib.porter.pack_export_string(packed))
     assert(not imported and error=="quality_schema_unsupported",
         "An unknown quality format must not be imported with a silent conversion")

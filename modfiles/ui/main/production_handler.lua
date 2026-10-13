@@ -419,6 +419,7 @@ listeners.gui = {
                 local proto = prototyper.util.find("qualities", name)
                 local factory = lib.context.get(player, "Factory")
                 if not proto or factory.archived then return end
+                factory.last_recipe_line_id = line.id
                 line.recipe.quality_proto = proto
                 line.recipe:build_items()
                 factory:clear_solver_cache()

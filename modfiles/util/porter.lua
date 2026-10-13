@@ -38,6 +38,7 @@ function _porter.generate_export_string(factories)
     }
 
     for _, factory in pairs(factories) do
+        if next(factory.simplex_flow_constraints or {}) then export_table.quality_schema = 2 end
         table.insert(export_table.factories, factory:pack(false))
     end
 
@@ -58,7 +59,7 @@ function _porter.process_export_string(player, export_string)
     end) then return nil, "decoding_failure" end
     ---@cast export_table ExportTable
 
-    if export_table.quality_schema ~= nil and export_table.quality_schema ~= 1 then
+    if export_table.quality_schema ~= nil and export_table.quality_schema ~= 1 and export_table.quality_schema ~= 2 then
         return nil, "quality_schema_unsupported"
     end
 

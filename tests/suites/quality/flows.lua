@@ -1,6 +1,7 @@
 ---@diagnostic disable
 
 local helpers = require("helpers")
+local options = script and require("options") or {}
 local structures = script and require("__factoryplanner__.backend.calculation.structures")
 
 local function amount(items, name, quality)
@@ -28,7 +29,7 @@ return {
     end,
     check=function(context)
         local c, player = context.classes, game.players[1]
-        player.force.research_all_technologies()
+        if not player.force.is_quality_unlocked("rare") then player.force.research_all_technologies() end
         local district = c.District.init(); lib.globals.player_table(player).realm:insert(district)
         local factory = c.Factory.init("explicit-quality-flows", "simplex")
         district:insert(factory); lib.context.set(player, factory)
@@ -80,6 +81,8 @@ return {
         clone:set_flow_constraint(copper,nil)
         assert(factory.simplex_flow_constraints[copper]=="free", "Cloning must not share the settings table")
         local imported, err=lib.porter.process_export_string(player,lib.porter.generate_export_string({factory}))
+        assert(lib.porter.unpack_export_string(lib.porter.generate_export_string({factory})).quality_schema==2,
+            "Earlier quality builds must reject explicit flow choices instead of silently discarding them")
         assert(imported and not err and imported.factories[1].simplex_flow_constraints[copper]=="free",
             "Export and import must preserve the policies")
 
@@ -98,5 +101,78 @@ return {
         assert(helpers.approx(amount(factory.top_floor.byproducts,"iron-plate","rare"),1),
             "Returning to defaults must restore the original balance")
         context.quality_flows={factory=factory,producer=producer,consumer=consumer,iron=iron,copper=copper}
+
+        factory.last_recipe_line_id=producer.id
+        main_dialog.rebuild(player,false); lib.gui.run_refresh(player,"all")
+        local root=lib.globals.main_elements(player).main_frame
+        local function find(action,key,parent)
+            for _,child in pairs((parent or root).children) do
+                if (child.tags.on_gui_click==action or child.tags.on_gui_selection_state_changed==action)
+                    and (not key or child.tags.item_key==key) then return child end
+                local found=find(action,key,child); if found then return found end
+            end
+        end
+        local function dispatch(element,event_name,button)
+            assert(element,"Missing flow control")
+            lib.globals.ui_state(player).last_action=nil
+            script.get_event_handler(event_name){name=event_name,tick=game.tick,player_index=player.index,
+                element=element,button=button or defines.mouse_button_type.left,control=false,alt=false,shift=false}
+        end
+        local function click(key,button)
+            dispatch(find("switch_simplex_flow",key),defines.events.on_gui_click,button)
+        end
+        local copper_button=find("switch_simplex_flow",copper)
+        assert(copper_button and copper_button.quality.name=="rare", "Flow buttons must preserve the quality badge")
+        click(iron)
+        assert(factory.simplex_flow_constraints[iron]=="balance" and factory.top_floor.solver_error,
+            "One click must constrain and recalculate immediately")
+        assert(find("switch_simplex_flow",iron), "A failed solve must leave its controls accessible")
+        click(copper); click(copper)
+        assert(factory.simplex_flow_constraints[copper]=="free" and helpers.approx(target.amount,1),
+            "The next click must free the selected flow and restore production without confirmation")
+        click(copper,defines.mouse_button_type.right)
+        local dropdown=find("choose_simplex_flow_mode",copper)
+        assert(dropdown and dropdown.selected_index==2, "Right-click must expose the current direction")
+        dropdown.selected_index=4
+        dispatch(dropdown,defines.events.on_gui_selection_state_changed)
+        assert(factory.simplex_flow_constraints[copper]=="output" and factory.top_floor.solver_error,
+            "Direction changes must recalculate immediately and preserve an impossible choice")
+        dropdown=find("choose_simplex_flow_mode",copper); dropdown.selected_index=3
+        dispatch(dropdown,defines.events.on_gui_selection_state_changed)
+        assert(factory.simplex_flow_constraints[copper]=="input" and helpers.approx(target.amount,1))
+        dropdown=find("choose_simplex_flow_mode",copper); dropdown.selected_index=5
+        dispatch(dropdown,defines.events.on_gui_selection_state_changed)
+        assert(factory.simplex_flow_constraints[copper]==nil and factory.top_floor.solver_error,
+            "Restoring defaults must remove only this override")
+        click(copper); click(copper)
+        factory:set_flow_constraint(inactive,"balance"); lib.gui.run_refresh(player,"production")
+        assert(find("switch_simplex_flow",inactive), "An inactive quality choice must remain editable")
+        click(inactive,defines.mouse_button_type.right)
+        dropdown=find("choose_simplex_flow_mode",inactive); dropdown.selected_index=5
+        dispatch(dropdown,defines.events.on_gui_selection_state_changed)
+        assert(factory.simplex_flow_constraints[inactive]==nil)
+        assert(not find("choose_simplex_flow_mode",inactive), "The inactive setting disappears only after explicit reset")
+
+        if options.screenshots and options.filter~="" then
+            lib.globals.ui_state(player).simplex_flow_selection=nil
+            lib.gui.run_refresh(player,"production")
+            root.visible=true; root.location={24,24}
+            local resolution={player.display_resolution.width,player.display_resolution.height}
+            script.on_nth_tick(602,function()
+                script.on_nth_tick(602,nil)
+                game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
+                    path="quality-ui/flows.png"}
+            end)
+            script.on_nth_tick(604,function()
+                script.on_nth_tick(604,nil)
+                click(copper,defines.mouse_button_type.right)
+            end)
+            script.on_nth_tick(606,function()
+                script.on_nth_tick(606,nil)
+                game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
+                    path="quality-ui/flow-direction.png"}
+            end)
+        end
+
     end
 }

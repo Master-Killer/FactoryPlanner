@@ -1,3 +1,120 @@
+local structures = require("backend.calculation.structures")
+local flow_modes = {"balance", "free", "input", "output", "default"}
+local flow_colors = {balance="default", free="green", input="blue", output="red", default="default"}
+
+local function get_flow_items(factory, floor)
+    local items = {}
+    local recent = OBJECT_INDEX[factory.last_recipe_line_id or 0] or floor:find_last()
+    if recent and recent.class == "Floor" then recent = recent.first end
+    local function add(item, is_recent)
+        local proto = item.proto or prototyper.util.find("items", item.name, item.type)
+        if not proto or (proto.type ~= "item" and proto.type ~= "fluid") then return end
+        local name = item.proto and proto.name or item.name
+        local key = structures.pack_item{type=proto.type, name=name,
+            quality=item.quality_proto and item.quality_proto.name or item.quality}
+        local quality_name = structures.unpack_item(key).quality
+        items[key] = items[key] or {key=key, proto=proto,
+            quality=quality_name and prototyper.util.find("qualities", quality_name), active=true}
+        items[key].recent = items[key].recent or is_recent
+    end
+    local function scan(current)
+        for line in current:iterator() do
+            if line.class == "Floor" then scan(line)
+            elseif not line:get_blocker() then
+                for _, item in pairs(line.recipe.products or {}) do add(item, line == recent) end
+                for _, item in pairs(line.recipe.ingredients or {}) do
+                    add({type=item.type, name=line.recipe:get_name_with_temperature(item), quality=item.quality}, line == recent)
+                end
+                if line.machine.fuel then
+                    local fuel = line.machine.fuel
+                    add({type=fuel.proto.type, name=fuel:get_name_with_temperature(), quality_proto=fuel.quality_proto}, false)
+                end
+            end
+        end
+    end
+    scan(factory.top_floor)
+    for product in factory:iterator() do add(product, false) end
+    for key in pairs(factory.simplex_flow_constraints or {}) do
+        if not items[key] then
+            local item = structures.unpack_item(key)
+            items[key] = {key=key, proto=prototyper.util.find("items", item.name, item.type),
+                quality=item.quality and prototyper.util.find("qualities", item.quality), active=false}
+        end
+    end
+    local sorted = {}
+    for _, item in pairs(items) do sorted[#sorted+1] = item end
+    table.sort(sorted, function(a,b)
+        local a_name, b_name = a.proto and a.proto.name or a.key, b.proto and b.proto.name or b.key
+        if a_name ~= b_name then return a_name < b_name end
+        return (a.quality and a.quality.level or 0) < (b.quality and b.quality.level or 0)
+    end)
+    return sorted
+end
+
+local function flow_title(item)
+    local quality_name = structures.unpack_item(item.key).quality
+    if item.proto and quality_name and not item.quality then
+        return {"", item.proto.localised_name, " (", quality_name, ")"}
+    end
+    return item.proto and lib.format.quality_title(item.proto, item.quality) or item.key
+end
+
+local function refresh_simplex_flows(player, factory, floor, parent)
+    local ui_state = lib.globals.ui_state(player)
+    local selected = ui_state.simplex_flow_selection
+    if selected and selected.factory_id ~= factory.id then selected = nil end
+    local policies = factory.simplex_flow_constraints or {}
+    local items = get_flow_items(factory, floor)
+    if #items == 0 then return end
+    local row = parent.add{type="flow", direction="horizontal"}
+    row.style.vertical_align = "center"
+    row.add{type="label", caption={"fp.flow_choices"}, tooltip={"fp.flow_choices_tt"}, style="bold_label"}
+    local selected_item
+    local function group(caption, predicate)
+        local added = false
+        for _, item in ipairs(items) do
+            if predicate(item) then
+                if not added then row.add{type="label", caption={caption}}; added=true end
+                local mode = policies[item.key] or "default"
+                local title = flow_title(item)
+                local tooltip = {"", title, "\n", {"fp.flow_mode_" .. mode}, "\n", {"fp.flow_click_tt"}}
+                if not item.active then tooltip[#tooltip+1] = {"fp.flow_inactive_tt"} end
+                local button = row.add{type="sprite-button", sprite=item.proto and item.proto.sprite or "utility/questionmark",
+                    tooltip=tooltip, style="fflib_slot_button_" .. flow_colors[mode],
+                    mouse_button_filter={"left-and-right"},
+                    tags={mod="fp", on_gui_click="switch_simplex_flow", item_key=item.key}}
+                button.quality = item.quality and item.quality.name or nil
+                if selected and selected.item_key == item.key then selected_item = item end
+            end
+        end
+    end
+    group("fp.flow_recent", function(item) return item.recent and item.active end)
+    group("fp.flow_selected", function(item) return (not item.recent or not item.active) and policies[item.key] end)
+    group("fp.flow_other", function(item) return not item.recent and item.active and not policies[item.key] end)
+    if selected_item then
+        local editor = parent.add{type="flow", direction="horizontal"}
+        editor.style.vertical_align = "center"
+        editor.add{type="label", caption=flow_title(selected_item)}
+        local labels, index = {}, 5
+        for i, mode in ipairs(flow_modes) do
+            labels[i] = {"fp.flow_mode_" .. mode}
+            if policies[selected_item.key] == mode then index=i end
+        end
+        editor.add{type="drop-down", items=labels, selected_index=index,
+            tooltip={"fp.flow_direction_tt"},
+            tags={mod="fp", on_gui_selection_state_changed="choose_simplex_flow_mode", item_key=selected_item.key}}
+        if not selected_item.active then editor.add{type="label", caption={"fp.flow_inactive"}} end
+    end
+end
+
+local function update_flow_choice(player, key, mode)
+    local factory = lib.context.get(player, "Factory")
+    if not factory or factory.archived or factory.top_floor.solver ~= "simplex" then return end
+    factory:set_flow_constraint(key, mode)
+    solver.update(player, factory)
+    lib.gui.run_refresh(player, "production")
+end
+
 -- ** LOCAL UTIL **
 ---@param player LuaPlayer
 ---@param tags SwitchMatrixItemTags
@@ -34,18 +151,30 @@ local function refresh_solver_bar(player)
     if ui_state.districts_view or factory == nil or not factory.valid then return end
     local floor = lib.context.get(player, "Floor")  ---@as Floor
 
-    local label_error = solver_flow.add{type="label", style="fp_label_solver"}  ---@type LuaGuiElement
-    if floor.solver_error and floor.solver_error ~= "free_items_unbalanced" then
-        label_error.caption = {"fp.error_message", {"fp.info_label", {"fp.solver_error_" .. floor.solver_error}}}
-        label_error.tooltip = {"fp.solver_error_" .. floor.solver_error .. "_tt"}
+    local status_flow = solver_flow.add{type="flow", direction="horizontal", visible=false}
+    status_flow.style.vertical_align = "center"
+    local label_error = status_flow.add{type="label", style="fp_label_solver"}  ---@type LuaGuiElement
+    local displayed_error = floor.solver_error or (floor.solver == "simplex" and factory.top_floor.solver_error)
+    if displayed_error and displayed_error ~= "free_items_unbalanced" then
+        status_flow.visible = true
+        label_error.caption = {"fp.error_message", {"fp.info_label", {"fp.solver_error_" .. displayed_error}}}
+        label_error.tooltip = {"fp.solver_error_" .. displayed_error .. "_tt"}
         solver_frame.visible = true
-        if floor.solver_error == "quality_requires_simplex" and not factory.archived then
-            solver_flow.add{type="button", caption={"fp.quality_use_simplex"}, style="fp_button_green",
+        if (displayed_error == "quality_requires_simplex" or displayed_error == "flow_requires_simplex")
+                and not factory.archived then
+            status_flow.add{type="button", caption={"fp.quality_use_simplex"}, style="fp_button_green",
                 tags={mod="fp", on_gui_click="quality_use_simplex"}}
         end
     end
 
+    if not factory.archived and factory.top_floor.solver == "simplex" and floor.solver == "simplex" then
+        refresh_simplex_flows(player, factory, floor, solver_flow)
+        solver_frame.visible = true
+        return
+    end
+
     if factory.archived or floor.solver ~= "gaussian" or floor:count() == 0 then return end
+    solver_flow = solver_flow.add{type="flow", direction="horizontal"}
 
     local free_items = floor.gaussian_free_items  ---@as FPItemPrototype[]
     local num_needed_free_items = floor.linear_dependence_data and floor.linear_dependence_data.num_needed_free_items or 0
@@ -67,6 +196,7 @@ local function refresh_solver_bar(player)
     end
 
     if floor.linear_dependence_data and next(floor.linear_dependence_data.linearly_dependent_free_items) then
+        status_flow.visible = true
         local num_needed_restricted_items = #floor.linear_dependence_data.linearly_dependent_free_items
         local num_items_to_remove = num_needed_restricted_items - num_needed_free_items
 
@@ -77,6 +207,7 @@ local function refresh_solver_bar(player)
         local flow_unrestricted = solver_flow.add{type="flow", direction="horizontal"}
         build_unrestricted_item_buttons(flow_unrestricted, "unrestricted", "default", floor.linear_dependence_data.linearly_dependent_free_items)
     elseif num_needed_free_items ~= 0 then
+        status_flow.visible = true
         local needs_choice = floor.linear_dependence_data and #floor.linear_dependence_data.allowed_free_items > 0 or false
 
         if needs_choice then
@@ -115,9 +246,8 @@ local function build_solver_bar(player)
     -- Establish the width before layout so a temporary overflow doesn't leave scrollbar height behind
     scroll_pane.style.width = main_elements.flows.right_vertical.style.minimal_width
 
-    local flow = scroll_pane.add{type="flow", direction="horizontal"}
-    flow.style.vertical_align = "center"
-    flow.style.horizontal_spacing = 12
+    local flow = scroll_pane.add{type="flow", direction="vertical"}
+    flow.style.vertical_spacing = 4
     main_elements.solver_bar["flow"] = flow
 
     refresh_solver_bar(player)
@@ -128,7 +258,36 @@ end
 local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
+    on_gui_selection_state_changed = {
+        {
+            name = "choose_simplex_flow_mode",
+            handler = function(player, tags, event)
+                local mode = flow_modes[event.element.selected_index]
+                update_flow_choice(player, tags.item_key, mode ~= "default" and mode or nil)
+            end
+        }
+    },
     on_gui_click = {
+        {
+            name = "switch_simplex_flow",
+            handler = function(player, tags, event)
+                local factory = lib.context.get(player, "Factory")
+                if not factory or factory.archived or factory.top_floor.solver ~= "simplex" then return end
+                if event.button == defines.mouse_button_type.right then
+                    local state = lib.globals.ui_state(player)
+                    local selected = state.simplex_flow_selection
+                    if selected and selected.factory_id == factory.id and selected.item_key == tags.item_key then
+                        state.simplex_flow_selection = nil
+                    else
+                        state.simplex_flow_selection = {factory_id=factory.id, item_key=tags.item_key}
+                    end
+                    lib.gui.run_refresh(player, "solver_bar")
+                else
+                    local mode = (factory.simplex_flow_constraints or {})[tags.item_key]
+                    update_flow_choice(player, tags.item_key, mode == "balance" and "free" or "balance")
+                end
+            end
+        },
         {
             name = "quality_use_simplex",
             handler = function(player)
