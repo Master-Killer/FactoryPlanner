@@ -27,7 +27,7 @@ local function get_flow_items(factory, floor)
                 end
                 if line.machine.fuel then
                     local fuel = line.machine.fuel
-                    add({type=fuel.proto.type, name=fuel:get_name_with_temperature(), quality_proto=fuel.quality_proto}, false)
+                    add({type=fuel.proto.type, name=fuel:get_name_with_temperature(), quality_proto=fuel.quality_proto}, line == recent)
                 end
             end
         end
@@ -153,8 +153,8 @@ local function refresh_simplex_flows(player, factory, floor, parent)
             end
         end
     end
-    group("fp.flow_recent", function(item) return item.recent and item.active end)
-    group("fp.flow_selected", function(item) return (not item.recent or not item.active) and policies[item.key] end)
+    group("fp.flow_selected", function(item) return policies[item.key] end)
+    group("fp.flow_recent", function(item) return item.recent and item.active and not policies[item.key] end)
     local others_shown = 0
     group("fp.flow_other", function(item)
         if item.recent or not item.active or policies[item.key] then return false end

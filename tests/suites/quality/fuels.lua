@@ -77,6 +77,21 @@ return {
         assert(machine.fuel:paste(copied,player) and machine.fuel.quality_proto.name=="rare")
 
         main_dialog.rebuild(player,false)
+        factory.last_recipe_line_id=line.id
+        lib.gui.run_refresh(player,"production")
+        local function find_recent_fuel(parent)
+            local recent=false
+            for _,child in ipairs(parent.children) do
+                if child.type=="label" and type(child.caption)=="table" then
+                    recent=child.caption[1]=="fp.flow_recent"
+                end
+                if recent and child.tags.on_gui_click=="switch_simplex_flow"
+                    and child.tags.item_key=="item@4:rare/test-quality-fuel" then return child end
+                local found=find_recent_fuel(child);if found then return found end
+            end
+        end
+        assert(find_recent_fuel(lib.globals.main_elements(player).main_frame),
+            "The last recipe group must include the machine fuel with its exact quality")
         lib.gui.open_dialog(player,{dialog="machine",modal_data={machine_id=machine.id}})
         local elements=lib.globals.modal_elements(player)
         local button=elements.fuel_button_flow.children[1]

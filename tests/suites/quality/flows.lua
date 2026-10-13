@@ -146,6 +146,22 @@ return {
         assert(factory.simplex_flow_constraints[copper]==nil and factory.top_floor.solver_error,
             "Restoring defaults must remove only this override")
         click(copper); click(copper)
+        local copper_control=find("switch_simplex_flow",copper)
+        local row=copper_control.parent
+        local configured_index, recent_index
+        for index,child in ipairs(row.children) do
+            if child.type=="label" and type(child.caption)=="table" then
+                if child.caption[1]=="fp.flow_selected" then configured_index=index end
+                if child.caption[1]=="fp.flow_recent" then recent_index=index end
+            end
+        end
+        assert(configured_index and recent_index and configured_index<recent_index,
+            "Configured items must precede unconfigured items from the last recipe")
+        local copper_controls=0
+        for _,child in ipairs(row.children) do
+            if child.tags.item_key==copper then copper_controls=copper_controls+1 end
+        end
+        assert(copper_controls==1,"A configured recent item must not appear twice in the compact row")
         factory:set_flow_constraint(inactive,"balance"); lib.gui.run_refresh(player,"production")
         assert(find("switch_simplex_flow",inactive), "An inactive quality choice must remain editable")
         click(inactive,defines.mouse_button_type.right)
