@@ -95,11 +95,7 @@ return {check=function(context)
     if options.screenshots and options.filter=="Actions" then
         script.on_nth_tick(630,function()
             script.on_nth_tick(630,nil)
-            local tags={mod="fp",on_gui_click="act_on_line_machine",machine_id=line.machine.id,
-                flags={archived=false,cursor=true,factoriopedia=true}}
-            modal_dialog.open_context_menu(player,tags,"act_on_line_machine",
-                GUI_HANDLERS.act_on_line_machine.actions,{x=80,y=80})
-            tags={mod="fp",on_gui_click="act_on_compact_machine",line_id=line.id,
+            local tags={mod="fp",on_gui_click="act_on_compact_machine",line_id=line.id,
                 flags={cursor=true,factoriopedia=true}}
             modal_dialog.open_context_menu(player,tags,"act_on_compact_machine",
                 GUI_HANDLERS.act_on_compact_machine.actions,{x=440,y=80})

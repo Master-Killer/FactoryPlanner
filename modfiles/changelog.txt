@@ -6,6 +6,18 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.10
+Date: 13. 10. 2026
+  Features:
+    - Restore Control + Left/Right to cycle through enabled item views, selecting one view at a time.
+    - Restore machine reset to defaults through the context menu and Control + Right-click.
+  Changes:
+    - Restore left-click pipette actions in the compact view while keeping the linked game pipette control.
+    - Move compact entity filters to the context menu.
+    - Restore Control + Left-click to add a recipe below an ingredient, byproduct, or fuel.
+    - Keep ingredient temperature editing and pasting in context menus without mouse shortcuts.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.9
 Date: 13. 10. 2026
   Features:
