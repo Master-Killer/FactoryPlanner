@@ -15,6 +15,7 @@ Documents de travail établis le **12 octobre 2026**, à partir de Factory Plann
 - [Validation et livraison des choix de flux Simplex](12-validation-flux-simplex.md)
 - [Interface Simplex terminée et livraison 2.2.1](13-interface-simplex-2.2.1.md)
 - [Items du bas de page et diagnostic des carburants — 2.2.3](14-items-et-carburants-2.2.3.md)
+- [Qualité des lignes de consommation — 2.2.4](15-qualite-consommation-2.2.4.md)
 
 Le besoin couvert est le calcul de chaines où des modules de qualité peuvent produire des sorties de plusieurs qualités à chaque étape compatible, et où ces sorties peuvent être réutilisées pour équilibrer la production. Un affichage informatif seul ne suffit pas.
 
