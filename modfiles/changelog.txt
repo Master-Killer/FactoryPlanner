@@ -6,6 +6,14 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.15
+Date: 13. 10. 2026
+  Changes:
+    - Follow the selected location's localized name for automatically named districts, while preserving custom names.
+    - Restore automatic naming when the district name is cleared.
+    - Treat the legacy initial Nauvis name as automatic; explicitly entered names remain custom.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.14
 Date: 13. 10. 2026
   Features:

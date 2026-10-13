@@ -230,7 +230,7 @@ local function build_district_frame(player, district, location_items, held_distr
     flow_edit.style.vertical_align = "center"
     elements[district.id]["edit_flow"] = flow_edit
     local textfield_name = flow_edit.add{type="textfield", text=district:has_custom_name() and district.name or "", icon_selector=true,
-        tooltip=district.location_proto.localised_name,
+        tooltip={"fp.district_name_tt"},
         tags={mod="fp", on_gui_confirmed="confirm_district_name", district_id=district.id}}
     textfield_name.style.width = 160
     elements[district.id]["name_textfield"] = textfield_name
