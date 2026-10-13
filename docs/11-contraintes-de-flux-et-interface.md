@@ -79,3 +79,8 @@ Deux maquettes interactives ont été produites le 13 octobre 2026 : sélection 
 ## Livraison de la première version
 
 Le fonctionnement retenu est le bas de page à clic direct, avec une ligne secondaire sur clic droit. La conservation après échec, le bilan fer équilibré/cuivre importé, l’export, la duplication, le sous-étage proportionnel et quatre phases de sauvegarde réelle sont vérifiés. Les captures Factorio et les limites figurent dans le [bilan de livraison](12-validation-flux-simplex.md). Les maquettes précédentes comportaient une validation groupée ; elle a été retirée conformément au choix utilisateur.
+
+
+## Interface finalisée en 2.2.1
+
+Le bas de page comprend maintenant la recherche, les filtres et le bilan externe dans les unités courantes. Les contrôles directs et leur rendu ont été vérifiés dans Factorio, ainsi que la reprise des sauvegardes 2.2.0. Voir le [bilan de la version 2.2.1](13-interface-simplex-2.2.1.md) pour les captures, les vérifications et les limites.

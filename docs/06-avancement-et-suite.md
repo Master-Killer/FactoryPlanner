@@ -58,3 +58,8 @@ Mesurer les calculs sur plusieurs tailles de plans, documenter les limites final
 ## Point de décision actuel
 
 Le lot H a fermé les cas numériques ciblés et le parcours de sauvegarde, et a préparé une archive d’essai. La suite porte sur **les déblocages réels et règles particulières de qualité, les exigences de machines, puis la réception utilisateur et les étapes E restantes**. Le minage reste obligatoire et vérifié. L’adaptation des deux autres solveurs reste différée.
+
+
+## Interface finalisée en 2.2.1
+
+Le bas de page comprend maintenant la recherche, les filtres et le bilan externe dans les unités courantes. Les contrôles directs et leur rendu ont été vérifiés dans Factorio, ainsi que la reprise des sauvegardes 2.2.0. Voir le [bilan de la version 2.2.1](13-interface-simplex-2.2.1.md) pour les captures, les vérifications et les limites.
