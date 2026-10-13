@@ -65,7 +65,7 @@ function _format.SI_value(value, unit, precision)
 end
 
 
--- Exact integers have no decimals; fractional values round half away from zero.
+-- Round half away from zero, then omit decimals when the displayed value is an integer.
 ---@param value number
 ---@return string
 function _format.decimal(value)
@@ -77,7 +77,7 @@ function _format.decimal(value)
         magnitude = math.floor(scaled + 0.5 + scaled * 2 ^ -51) / 100
     end
     local sign = value < 0 and magnitude ~= 0 and "-" or ""
-    return sign .. ("%.2f"):format(magnitude)
+    return sign .. ("%.2f"):format(magnitude):gsub("%.00$", "")
 end
 
 -- Keep the raw amount until the display scale is chosen to avoid double rounding.

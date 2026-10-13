@@ -43,9 +43,9 @@ return {
             for _, case in ipairs(cases) do
                 prefs.item_views.selected.primary = case[1]
                 for _, value in ipairs{
-                    {0, 0, "0"}, {1, 1, "1"}, {1.000000001, 1.000000001, "1.00"}, {2, 2, "2"},
-                    {32.00001, 32.00001, "32.00"}, {32.004, 32.004, "32.00"}, {32.006, 32.006, "32.01"},
-                    {32.04, 32.04, "32.04"}, {0.00001, 0.00001, "0.00"}
+                    {0, 0, "0"}, {1, 1, "1"}, {1.000000001, 1.000000001, "1"}, {2, 2, "2"},
+                    {32.00001, 32.00001, "32"}, {32.004, 32.004, "32"}, {32.006, 32.006, "32.01"},
+                    {32.04, 32.04, "32.04"}, {0.00001, 0.00001, "0"}
                 } do
                     local amount, tooltip = item_views.process_item(player, item, case[2] * value[1], case[4])
                     assert(math.abs(amount - value[2]) < 1e-9, "Match button to tooltip precision in " .. case[1])
@@ -94,7 +94,7 @@ return {
             for _, proto in ipairs{item, {type="fluid"}, {type="entity"}, {type="entity", fixed_unit="units"}} do
                 local rate = proto.fixed_unit and 32.00001 or 32.00001 / 60
                 amount, tooltip = item_views.process_item(player, proto, rate)
-                assert(math.abs(amount - 32.00001) < 1e-9 and tooltip[2] == "32.00", "Round after applying the view's timescale")
+                assert(math.abs(amount - 32.00001) < 1e-9 and tooltip[2] == "32", "Round after applying the view's timescale")
             end
         end)
     end},

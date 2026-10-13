@@ -126,9 +126,9 @@ return {
     special_amount = {check=function()
         for _, name in ipairs{"custom-electric-power", "custom-heat-power", "custom-heating-power", "custom-pollution"} do
             for _, case in ipairs{
-                {32.00001, "32.00 ", ""}, {32.04e6, "32.04 ", "fp.prefix_mega"},
-                {0.00001, "0.00 ", ""}, {999.994, "999.99 ", ""},
-                {999.995, "1.00 ", "fp.prefix_kilo"}, {-1500, "-1.50 ", "fp.prefix_kilo"}
+                {32.00001, "32 ", ""}, {32.04e6, "32.04 ", "fp.prefix_mega"},
+                {0.00001, "0 ", ""}, {999.994, "999.99 ", ""},
+                {999.995, "1 ", "fp.prefix_kilo"}, {-1500, "-1.50 ", "fp.prefix_kilo"}
             } do
                 local button, tooltip = lib.format.special_amount(name, case[1])
                 local prefix = type(tooltip[3]) == "table" and tooltip[3][1] or tooltip[3]
@@ -139,7 +139,7 @@ return {
     machine_amount = {check=function()
         for _, case in ipairs{
             {32, "32", 2}, {32.006, "32.01", 2}, {32.04, "32.04", 2},
-            {1.00001, "1.00", 1}, {0.00001, "0.00", 2}
+            {1.00001, "1", 1}, {0.00001, "0", 2}
         } do
             local button, tooltip = lib.format.machine_amount(case[1])
             assert(button == case[1] and tooltip[3] == case[2] and tooltip[5][2] == case[3])
@@ -149,11 +149,11 @@ return {
     end},
     button_number = {check=function()
         for _, case in ipairs{
-            {0, "0"}, {1, "1"}, {0.701, "0.70"}, {0.705, "0.71"},
-            {1.005, "1.01"}, {-1.005, "-1.01"}, {0.004, "0.00"}, {0.005, "0.01"}, {23.456, "23.46"}, {234.561, "234.56"},
-            {999.994, "999.99"}, {999.995, "1.00k"}, {1001, "1.00k"},
-            {999994, "999.99k"}, {999995, "1.00M"}, {32.04e6, "32.04M"},
-            {2.345e9, "2.35G"}, {-0.705, "-0.71"}, {-0.001, "0.00"}
+            {0, "0"}, {1, "1"}, {1.999999999, "2"}, {2.004, "2"}, {1.996, "2"}, {2.006, "2.01"}, {0.701, "0.70"}, {0.705, "0.71"},
+            {1.005, "1.01"}, {-1.005, "-1.01"}, {0.004, "0"}, {0.005, "0.01"}, {23.456, "23.46"}, {234.561, "234.56"},
+            {999.994, "999.99"}, {999.995, "1k"}, {1001, "1k"},
+            {999994, "999.99k"}, {999995, "1M"}, {32.04e6, "32.04M"},
+            {2.345e9, "2.35G"}, {-0.705, "-0.71"}, {-0.001, "0"}
         } do
             assert(lib.format.button_caption(case[1]) == case[2],
                 tostring(case[1]) .. ": " .. lib.format.button_caption(case[1]))

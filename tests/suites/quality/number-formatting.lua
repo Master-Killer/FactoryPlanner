@@ -2,14 +2,22 @@
 
 local options = script and require("options") or {}
 
-return {check=function()
+return {
+setup=function()
+    local style = data.raw["gui-style"].default.fp_amount_label
+    for _, property in ipairs{"font_color", "parent_hovered_font_color", "hovered_font_color", "clicked_font_color"} do
+        local color = style[property]
+        assert(color[1] == 1 and color[2] == 1 and color[3] == 1, property .. " must stay white")
+    end
+end,
+check=function()
     local player = game.players[1]
     local frame = player.gui.screen.add{type="frame", caption="Number formatting", direction="vertical"}
     frame.location = {24, 400}
     local grid = frame.add{type="table", column_count=4}
     for _, case in ipairs{
-        {1, "1"}, {0.701, "0.70"}, {0.705, "0.71"}, {32.04, "32.04"},
-        {12e3, "12k"}, {32.04e6, "32.04M"}, {999994, "999.99k"}, {999995, "1.00M"},
+        {1.999999999, "2"}, {0.701, "0.70"}, {0.705, "0.71"}, {32.04, "32.04"},
+        {12e3, "12k"}, {32.04e6, "32.04M"}, {999994, "999.99k"}, {999995, "1M"},
         {234.561, "234.56"}, {0.005, "0.01"}, {1.005, "1.01"}, {-0.705, "-0.71"}
     } do
         local cell = grid.add{type="flow", direction="vertical"}
