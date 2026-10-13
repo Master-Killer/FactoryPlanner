@@ -294,7 +294,7 @@ function _gui.compile_elem_filter(data_type)
 end
 
 
-local timescale_map = {[1] = "second", [60] = "minute"}
+local timescale_map = {[1] = "second", [60] = "minute", [3600] = "hour"}
 
 ---@param timescale Timescale
 ---@return string

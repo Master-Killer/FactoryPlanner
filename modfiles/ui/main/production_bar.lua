@@ -36,7 +36,6 @@ local function refresh_production_bar(player)
         production_bar_elements.validity_label.visible = invalid_factory_selected
     end
 
-    production_bar_elements.timescale_switch.visible = not invalid_factory_selected
     ui_state.main_elements.views_flow.visible = not invalid_factory_selected
 end
 
@@ -84,16 +83,6 @@ local function build_production_bar(player)
     -- Shared bar
     subheader.add{type="empty-widget", style="fflib_horizontal_pusher"}
 
-    local flow_timescale = subheader.add{type="flow", direction="horizontal"}
-    flow_timescale.style.margin = {4, 16, 0, 0}
-
-    local switch_state = (lib.globals.preferences(player).timescale == 1) and "left" or "right"
-    local switch_timescale = flow_timescale.add{type="switch", tooltip={"fp.timescale_tt"}, switch_state=switch_state,
-        left_label_caption={"", "/", {"fp.second"}}, right_label_caption={"", "/", {"fp.minute"}},
-        tags={mod="fp", on_gui_switch_state_changed="toggle_timescale"}}
-    switch_timescale.style.margin = {0, 4}
-    main_elements.production_bar["timescale_switch"] = switch_timescale
-
     local flow_views = subheader.add{type="flow", direction="horizontal"}
     main_elements["views_flow"] = flow_views
 
@@ -136,20 +125,6 @@ listeners.gui = {
                 realm:insert(new_district)
                 lib.context.set(player, new_district)
                 lib.gui.run_refresh(player, "all")
-            end
-        }
-    },
-    on_gui_switch_state_changed = {
-        {
-            name = "toggle_timescale",
-            handler = function(player, _, event)
-                ---@cast event EventData.on_gui_switch_state_changed
-                local new_timescale = (event.element.switch_state == "left") and 1 or 60
-                lib.globals.preferences(player).timescale = new_timescale
-
-                item_views.rebuild_data(player)
-                item_views.rebuild_interface(player)
-                lib.gui.run_refresh(player, "production")
             end
         }
     }

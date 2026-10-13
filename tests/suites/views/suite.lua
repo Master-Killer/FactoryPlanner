@@ -16,7 +16,8 @@ return {
             testDefaultsLookup = defaults_cases.lookup,
             testWagonViews = wagons.case(true, true),
             testItemViewsSelection = items.selection,
-            testSimultaneousUnitsWithoutCompact = require("suite.simultaneous")
+            testSimultaneousUnitsWithoutCompact = require("suite.simultaneous"),
+            testTimescaleSelection = require("suite.timescales")
         }
     },
     {name="no-cargo-wagons", cases={testWagonViews=wagons.case(false, true)}},

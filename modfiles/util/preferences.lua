@@ -12,7 +12,7 @@ for i = 1, prototypes.utility_constants.max_belt_stack_size do
     _preferences.belt_stack_options[i] = i
 end
 
----@alias Timescale 1 | 60
+---@alias Timescale 1 | 60 | 3600
 ---@alias BeltsOrLanes "belts" | "lanes"
 
 ---@class PreferencesTable
@@ -116,7 +116,7 @@ end
 
 -- Version, incremented each time the format of exported preferences changes in any way
 -- Older exports are accepted only when an explicit migration is available.
-_preferences.current_version = 7
+_preferences.current_version = 8
 
 ---@class PreferencesExportTable
 ---@field number_decimals integer
@@ -213,7 +213,7 @@ function _preferences.import(player, export_string)
     end
     if export_table.version == 5 or export_table.version == 6 then
         export_table.number_decimals = 2
-    elseif export_table.version ~= _preferences.current_version then
+    elseif export_table.version ~= 7 and export_table.version ~= _preferences.current_version then
         return "version_mismatch"
     end
 
@@ -221,7 +221,7 @@ function _preferences.import(player, export_string)
         local et = export_table
         assert(verify_option(et.number_decimals, {1, 2}))
         assert(type(et.simultaneous_item_views) == "boolean")
-        assert(verify_option(et.timescale, {1, 60}))
+        assert(verify_option(et.timescale, {1, 60, 3600}))
         assert(type(et.pause_on_interface) == "boolean")
         assert(type(et.compact_ingredients) == "boolean")
         assert(type(et.fold_out_subfloors) == "boolean")

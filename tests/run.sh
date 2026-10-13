@@ -111,6 +111,7 @@ run_configuration() {
     benchmark_option=--benchmark-graphics
     graphics_options=(--disable-audio --window-size 1920x1080)
     screenshots=true
+    if [ "$suite" = "views" ]; then benchmark_ticks=10; fi
   fi
   RUN_PASSED=0
   RUN_CONFIGURATIONS=""
@@ -199,6 +200,15 @@ EOF
     instance=$("$RUN" --instance)
     if [ ! "$instance/script-output/quality-ui/full-height.png" -nt "$graphics_start" ]; then
       reason="missing or stale screenshot: full-height"
+    fi
+  fi
+
+  if [ -z "$reason" ] && [ "$suite" = "views" ] && [ "$screenshots" = "true" ] \
+      && [ "$selected" = "normal" ] && { [ -z "$cases" ] || [ "$cases" = "Timescale" ]; }; then
+    local instance
+    instance=$("$RUN" --instance)
+    if [ ! "$instance/script-output/quality-ui/timescale-views.png" -nt "$graphics_start" ]; then
+      reason="missing or stale screenshot: timescale-views"
     fi
   fi
 

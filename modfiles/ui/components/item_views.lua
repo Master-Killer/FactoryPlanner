@@ -432,6 +432,17 @@ function item_views.rebuild_interface(player)
     ---@param flow LuaGuiElement
     local function rebuild(flow)
         flow.clear()
+        flow.style.horizontal_spacing = 8
+        local periods = flow.add{type="table", name="table_timescales", column_count=3}
+        periods.style.horizontal_spacing = 0
+        for _, scale in ipairs{1, 60, 3600} do
+            local unit = (scale == 60) and "min" or lib.gui.timescale_as_string(scale):sub(1, 1)
+            local button = periods.add{type="button", caption="/" .. unit, style="fp_button_push",
+                tooltip={"fp.timescale_tt"}, mouse_button_filter={"left"},
+                tags={mod="fp", on_gui_click="change_timescale", timescale=scale}}
+            button.style.size = {42, 26}
+            button.style.padding = 0
+        end
         local table = flow.add{type="table", name="table_views", column_count=table_size(views)}
         table.style.horizontal_spacing = 0
 
@@ -457,6 +468,9 @@ function item_views.refresh_interface(player)
 
     ---@param flow LuaGuiElement
     local function refresh(flow)
+        for _, button in pairs(flow.table_timescales.children) do
+            button.toggled = (button.tags.timescale == lib.globals.preferences(player).timescale)
+        end
         for _, view_button in pairs(flow["table_views"].children) do
             local name = view_button.tags--[[@as ChangeViewTags]].view_name
             local preference = find_preference(view_preferences, name)
@@ -503,6 +517,19 @@ local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
     on_gui_click = {
+        {
+            name = "change_timescale",
+            handler = function(player, tags, _)
+                if tags.timescale ~= 1 and tags.timescale ~= 60 and tags.timescale ~= 3600 then return end
+                lib.globals.preferences(player).timescale = tags.timescale
+                item_views.rebuild_data(player)
+                item_views.rebuild_interface(player)
+                lib.gui.run_refresh(player, "production")
+                if compact_dialog.is_in_focus(player) then
+                    lib.gui.run_refresh(player, "compact_factory")
+                end
+            end
+        },
         {
             name = "change_view",
             handler = function(player, tags, _)
