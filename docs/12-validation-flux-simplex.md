@@ -43,3 +43,11 @@ Le moteur et les interactions sont commités séparément : `dc67ae98`, puis `51
 ## Limites conservées
 
 La fonction d’optimisation des surplus n’a pas été remplacée : les réglages définissent les bilans autorisés, puis Simplex conserve ses priorités existantes. Les très grands plans et les couplages complexes de sous-étages ne sont pas annoncés comme validés. Le support qualité de Gauss reste différé, ainsi que les autres limites A–G décrites dans le bilan général.
+
+## Incident de lecture après mise à jour du ZIP
+
+Le journal de l’instance personnelle indique un lancement à 00:44:20 le 13 octobre, puis une erreur de lecture du paquet en rechargeant `_autosave1.zip`, après plusieurs heures dans le même processus. Le ZIP avait été réécrit à 03:45:01. Son intégrité, ses fichiers requis et son chargement dans un nouveau processus sont conformes ; l’hypothèse retenue est que le jeu conservait les informations de l’ancienne archive. La réécriture en place par le script de construction a exposé cette session au changement de contenu.
+
+La récupération consiste à quitter complètement Factorio et relancer l’instance, puis recharger la sauvegarde. Le retour au menu n’ouvre pas un nouveau processus. Aucune sauvegarde personnelle n’est modifiée par cette correction ; la récupération de la session personnelle reste à confirmer par l’utilisateur.
+
+Le script de construction publie maintenant un ZIP complet et vérifié sous un nom qui n’existe pas encore. Une archive publiée avec la même version et un contenu différent est refusée ; une nouvelle version est nécessaire. Un contenu identique réutilise le fichier existant sans changer son inode ni sa date de modification. Trois tests Python contrôlent la publication, la réutilisation et le refus d’écrasement avec un lecteur ZIP déjà ouvert. L’archive 2.2.0 liée conserve son contenu et son SHA-256 précédemment vérifiés.
