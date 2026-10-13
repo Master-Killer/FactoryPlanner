@@ -14,7 +14,7 @@ function _gui.add_amount_button(parent, definition)
     local flow = button.add{type="flow", direction="vertical", ignored_by_interaction=true}
     flow.style.width = MAGIC_NUMBERS.item_button_size
     flow.style.height = MAGIC_NUMBERS.item_button_size
-    flow.style.vertical_align = "top"
+    flow.style.vertical_align = "bottom"
     flow.style.horizontal_align = "right"
     flow.style.vertical_spacing = 0
     local function add(value)
