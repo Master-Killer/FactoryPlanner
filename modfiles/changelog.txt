@@ -6,6 +6,19 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.14
+Date: 13. 10. 2026
+  Features:
+    - Select real technologies with Factorio's native chooser and view their exact science quantities, time per unit, total cost, level, and research state.
+    - Plan each technology independently by research units or laboratory count, including modded pack ratios and durations.
+  Changes:
+    - Keep historical research goals and lines until their replacement technology is explicitly selected.
+    - Preserve compatible laboratory settings, modules, comments, and flow choices during conversion.
+  Bugfixes:
+    - Stop merging different technologies into artificial combinations of science packs.
+    - Always apply the force-wide laboratory productivity bonus, including bonuses supplied by scripts.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.13
 Date: 13. 10. 2026
   Changes:

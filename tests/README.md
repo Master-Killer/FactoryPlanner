@@ -84,3 +84,9 @@ removes a test quality. It never downloads the game or loads personal saves.
 for the official reference, ordinary plans on the branch, and quality plans.
 It uses three fresh processes per mode, three warmups and five measured iterations
 per size. The GUI timings measure element construction, not GPU rendering.
+
+For the technology selector's real Space Age pack combination, run
+`FP_TEST_SPACE_AGE=1 bash tests/run.sh suite quality normal Technology`.
+This enables the native Space Age dependencies only in the isolated test instance.
+The technology catalogue validator in `tests/validation/technology-catalog.py` can
+compare a compatible local pYanodon modset or import a local science-cost cache.
