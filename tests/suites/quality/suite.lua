@@ -9,6 +9,7 @@ return {{name="normal", ticks=600, cases={
     testQualityChains=require("suite.chains"),
     testQualityFlowConstraints=require("suite.flows"),
     testQualityInterface=require("suite.interface"),
+    testQualityConsumptionInterface=require("suite.consumption-interface"),
     testQualityActions=require("suite.actions"),
     testQualityResearch=require("suite.research"),
     testQualityExchanges=require("suite.exchanges"),

@@ -249,6 +249,20 @@ local function open_machine_dialog(player, modal_data)
 
     local content_frame = modal_data.modal_elements.content_frame
 
+    -- A consuming line's recipe quality is edited deliberately in this dialog.
+    local recipe = modal_data.line.recipe
+    if recipe.production_type == "consume" and recipe.proto.can_set_quality
+        and #storage.prototypes.qualities > 1 then
+        local flow = content_frame.add{type="flow", direction="horizontal"}
+        flow.style.vertical_align = "center"
+        flow.add{type="label", caption={"fp.quality_recipe"}, tooltip={"fp.quality_consume_recipe_tt"}}
+        local selector = flow.add{type="choose-elem-button", elem_type="quality", style="fp_sprite-button_inset",
+            tooltip={"fp.quality_consume_recipe_tt"}}
+        selector.elem_value = recipe.quality_proto.name
+        selector.style.size = 24
+        modal_data.modal_elements.recipe_quality_selector = selector
+    end
+
     -- Machine & Fuel
     local flow_machine = content_frame.add{type="flow", direction="horizontal"}
     add_machine_frame(flow_machine, player, modal_data.line)
@@ -267,6 +281,17 @@ local function close_machine_dialog(player, action)
     local machine, line = modal_data.object, modal_data.line
 
     if action == "submit" then
+        local selector = modal_data.modal_elements.recipe_quality_selector
+        if selector then
+            local quality = prototyper.util.find("qualities", selector.elem_value or "normal")
+            if quality and quality ~= line.recipe.quality_proto then
+                line.recipe.quality_proto = quality
+                line.recipe:build_items()
+                local factory = lib.context.get(player, "Factory")
+                factory.last_recipe_line_id = line.id
+                factory:clear_solver_cache()
+            end
+        end
         machine.module_set:normalize({sort=true})
 
         solver.update(player)
