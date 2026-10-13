@@ -221,7 +221,7 @@ function main_dialog.set_tooltip(player, element)
         local registered_handler = handler_name and GUI_HANDLERS[handler_name] or nil
         if registered_handler and registered_handler.actions then
             local action_tooltip = lib.actions.generate_tooltip(registered_handler.actions,
-                tags.flags--[[@as GUIActionFlags?]])
+                tags.flags--[[@as GUIActionFlags?]], lib.globals.preferences(player).show_all_actions)
             if #action_tooltip > 1 then tooltip = {"", tooltip, "\n", action_tooltip} end
         end
 

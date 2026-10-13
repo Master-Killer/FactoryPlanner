@@ -361,7 +361,7 @@ end
 ---@param flags GUIActionFlags
 ---@return boolean?
 local function show_prioritize_item(flags)
-    if flags.entity or flags.catalyst or flags.subfloor then return false end
+    if not flags.sequential or flags.entity or flags.catalyst or flags.subfloor then return false end
     if flags.consuming then return flags.ingredient end
     return flags.product
 end

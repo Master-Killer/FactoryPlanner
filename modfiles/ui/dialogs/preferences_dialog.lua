@@ -196,6 +196,10 @@ local function add_views_box(player, content_frame, modal_elements)
         caption={"fp.preference_simultaneous_item_views"}, tooltip={"fp.preference_simultaneous_item_views_tt"},
         tags={mod="fp", on_gui_checked_state_changed="toggle_preference", name="simultaneous_item_views"}}
 
+    preference_box.add{type="checkbox", state=lib.globals.preferences(player).show_all_actions,
+        caption={"fp.preference_show_all_actions"}, tooltip={"fp.preference_show_all_actions_tt"},
+        tags={mod="fp", on_gui_checked_state_changed="toggle_preference", name="show_all_actions"}}
+
     add_dropdown(preference_box, "number_decimals", {"1", "2"},
         lib.format.precision(player))
 
@@ -327,6 +331,10 @@ local function handle_checkbox_preference_change(player, tags, event)
         if compact_dialog.is_in_focus(player) then
             lib.gui.run_refresh(player, "compact_factory")
         end
+
+    elseif preference_name == "show_all_actions" then
+        lib.gui.run_refresh(player, "all")
+        if compact_dialog.is_in_focus(player) then lib.gui.run_refresh(player, "compact_factory") end
 
     elseif preference_name == "show_gui_button" then
         lib.preferences.refresh_after_change(player, "mod_gui")

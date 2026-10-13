@@ -130,13 +130,15 @@ end
 
 ---@param actions GUIAction[]
 ---@param flags GUIActionFlags?
+---@param show_all boolean?
 ---@return LocalisedString
-function _actions.generate_tooltip(actions, flags)
+function _actions.generate_tooltip(actions, flags, show_all)
     local tooltip, show_context_hint = {""}, false
     for _, action in pairs(actions) do
         if lib.actions.is_visible(action, flags) then
-            if action.core and lib.actions.is_enabled(action, flags) then
-                table.insert(tooltip, {"fp.action_line", action.binding_string, {"fp.action_" .. action.name}})
+            if (action.core or show_all) and lib.actions.is_enabled(action, flags) then
+                local binding = action.binding_string or {"fp.action_context_menu"}
+                table.insert(tooltip, {"fp.action_line", binding, {"fp.action_" .. action.name}})
             else
                 show_context_hint = true
             end

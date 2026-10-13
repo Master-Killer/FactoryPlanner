@@ -38,6 +38,7 @@ end
 ---@field done_column boolean
 ---@field line_comment_column boolean
 ---@field number_decimals integer
+---@field show_all_actions boolean
 ---@field simultaneous_item_views boolean
 ---@field item_views ItemViewPreferences
 ---@field belts_or_lanes BeltsOrLanes
@@ -98,6 +99,7 @@ function _preferences.reload(player_table)
     reload("line_comment_column", false)
 
     reload("number_decimals", 2)
+    reload("show_all_actions", true)
     reload("simultaneous_item_views", false)
     reload("item_views", item_views.default_preferences())
 
@@ -116,10 +118,11 @@ end
 
 -- Version, incremented each time the format of exported preferences changes in any way
 -- Older exports are accepted only when an explicit migration is available.
-_preferences.current_version = 8
+_preferences.current_version = 9
 
 ---@class PreferencesExportTable
 ---@field number_decimals integer
+---@field show_all_actions boolean
 ---@field simultaneous_item_views boolean
 ---@field version integer
 ---@field timescale Timescale
@@ -152,6 +155,7 @@ function _preferences.export(player)
         version = _preferences.current_version,
 
         number_decimals = prefs.number_decimals,
+        show_all_actions = prefs.show_all_actions,
         simultaneous_item_views = prefs.simultaneous_item_views,
         timescale = prefs.timescale,
         pause_on_interface = prefs.pause_on_interface,
@@ -208,18 +212,23 @@ function _preferences.import(player, export_string)
     end) then return "decoding_failure" end
     ---@cast export_table PreferencesExportTable
 
+    if verify_option(export_table.version, {5, 6, 7, 8}) then
+        export_table.show_all_actions = true
+    end
     if export_table.version == 5 then
         export_table.simultaneous_item_views = false
     end
     if export_table.version == 5 or export_table.version == 6 then
         export_table.number_decimals = 2
-    elseif export_table.version ~= 7 and export_table.version ~= _preferences.current_version then
+    elseif export_table.version ~= 7 and export_table.version ~= 8
+            and export_table.version ~= _preferences.current_version then
         return "version_mismatch"
     end
 
     if not pcall(function()
         local et = export_table
         assert(verify_option(et.number_decimals, {1, 2}))
+        assert(type(et.show_all_actions) == "boolean")
         assert(type(et.simultaneous_item_views) == "boolean")
         assert(verify_option(et.timescale, {1, 60, 3600}))
         assert(type(et.pause_on_interface) == "boolean")

@@ -6,6 +6,7 @@ local wagons = require("suite.wagons")
 local throughput = require("suite.throughput")
 local rockets = require("suite.rockets")
 local shortcuts = require("suite.shortcuts")
+local discovery = require("suite.action-discovery")
 
 -- Each configuration gets a fresh game; its cases share the same prototypes
 return {
@@ -20,7 +21,9 @@ return {
             testSimultaneousUnitsWithoutCompact = require("suite.simultaneous"),
             testTimescaleSelection = require("suite.timescales"),
             testRestoredViewCycling = shortcuts.cycle,
-            testRestoredActions = shortcuts.actions
+            testRestoredActions = shortcuts.actions,
+            testContextualActions = discovery.context,
+            testDetailedActionPreferences = discovery.preferences
         }
     },
     {name="no-cargo-wagons", cases={testWagonViews=wagons.case(false, true)}},
