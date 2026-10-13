@@ -6,6 +6,15 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.11
+Date: 13. 10. 2026
+  Features:
+    - Add an enabled-by-default preference to show all available actions and shortcuts in tooltips, including context-menu-only actions.
+  Changes:
+    - Hide item prioritization when the current solver does not support it.
+    - Keep temporarily blocked actions in context menus, including movement at list boundaries.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.10
 Date: 13. 10. 2026
   Features:
