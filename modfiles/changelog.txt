@@ -6,6 +6,17 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.1
+Date: 13. 10. 2026
+  Features:
+    - Development build: select constrained or free quality flows directly in the footer, with immediate recalculation.
+    - Right-click a flow to allow only external inputs or surpluses, or restore its default rules.
+    - Search translated objects and qualities, filter external inputs, surpluses and configured flows, and inspect the selected external balance.
+  Changes:
+    - Keep recent recipe objects and existing choices available when a plan cannot be solved.
+    - Package each development version as a separate immutable archive.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.1.18
 Date: 02. 10. 2026
   Bugfixes:

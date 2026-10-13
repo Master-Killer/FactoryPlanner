@@ -46,7 +46,9 @@ local function get_flow_items(factory, floor)
     table.sort(sorted, function(a,b)
         local a_name, b_name = a.proto and a.proto.name or a.key, b.proto and b.proto.name or b.key
         if a_name ~= b_name then return a_name < b_name end
-        return (a.quality and a.quality.level or 0) < (b.quality and b.quality.level or 0)
+        local a_level, b_level = a.quality and a.quality.level or 0, b.quality and b.quality.level or 0
+        if a_level ~= b_level then return a_level < b_level end
+        return a.key < b.key
     end)
     return sorted
 end
@@ -162,7 +164,8 @@ local function refresh_simplex_flows(player, factory, floor, parent)
     if selected_item then
         local editor = parent.add{type="flow", direction="horizontal"}
         editor.style.vertical_align = "center"
-        editor.add{type="label", caption=flow_title(selected_item)}
+        local title = editor.add{type="label", caption=flow_title(selected_item), tooltip=flow_title(selected_item)}
+        title.style.maximal_width=250; title.style.single_line=true
         local labels, index = {}, 5
         for i, mode in ipairs(flow_modes) do
             labels[i] = {"fp.flow_mode_" .. mode}
@@ -190,6 +193,7 @@ local function refresh_simplex_flows(player, factory, floor, parent)
     if browser.open then
         local toolbar = parent.add{type="flow", direction="horizontal"}
         toolbar.style.vertical_align = "center"
+        toolbar.add{type="label", caption={"fp.flow_search"}}
         local search = toolbar.add{type="textfield", text=browser.search, tooltip={"fp.flow_search_tt"},
             tags={mod="fp", on_gui_text_changed="search_flow_objects"}}
         search.style.width = 180

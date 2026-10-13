@@ -98,8 +98,12 @@ local function check()
     else
         assert(state, "Migration must preserve the validation state")
         verify_ordinary(player,state)
-        if state.phase=="legacy" then
-            assert(storage.installed_mods.factoryplanner=="2.2.0")
+        if options.development_upgrade then
+            verify_quality(player)
+            assert(storage.installed_mods.factoryplanner==script.active_mods.factoryplanner)
+            phase="reloaded"
+        elseif state.phase=="legacy" then
+            assert(storage.installed_mods.factoryplanner==script.active_mods.factoryplanner)
             local district=District.init(); lib.globals.player_table(player).realm:insert(district)
             local uncommon=prototyper.util.find("qualities","uncommon")
             local factory=add_factory(player,district,"persistent-quality","simplex",uncommon,uncommon)

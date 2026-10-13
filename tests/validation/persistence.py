@@ -2,6 +2,7 @@
 """Validate real saves in isolated local Factorio servers."""
 
 import json
+import argparse
 import os
 import re
 from pathlib import Path
@@ -58,6 +59,10 @@ def run_server(mods, source, destination, phase, log_path, settings):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--previous-quality-save", type=Path,
+                        help="Reload a saved quality phase from an earlier development version.")
+    previous_save = parser.parse_args().previous_quality_save
     if not os.environ.get("FACTORIO"):
         raise RuntimeError("Set FACTORIO to the existing executable; this check never downloads the game.")
     os.environ.setdefault("FACTORIO_USERDATA", "/private/tmp/fp-quality-no-user-config")
@@ -78,8 +83,9 @@ def main():
             "auto_pause": False, "autosave_interval": 0})
         settings.write_text(json.dumps(configuration))
         source = workspace / "initial.zip"
-        shutil.copyfile(ROOT / "tests/test.zip", source)
-        for phase in ("legacy", "quality", "reloaded", "removed"):
+        shutil.copyfile(previous_save or ROOT / "tests/test.zip", source)
+        phases = ("reloaded",) if previous_save else ("legacy", "quality", "reloaded", "removed")
+        for phase in phases:
             mods = workspace / phase / "mods"
             mods.mkdir(parents=True)
             if phase == "legacy":
@@ -94,11 +100,11 @@ def main():
             tester.mkdir()
             tester.joinpath("info.json").write_text(json.dumps({"name": "factoryplanner-test", "version": "2.1.1" if phase == "removed" else "2.1.0",
                 "title": "Persistence validation", "author": "test", "factorio_version": "2.1", "dependencies": ["factoryplanner", "(?) quality"]}))
-            tester.joinpath("options.lua").write_text(f'return {{legacy={str(phase == "legacy").lower()}, remove_quality={str(phase == "removed").lower()}, run_id="{run_id}"}}\n')
+            tester.joinpath("options.lua").write_text(f'return {{legacy={str(phase == "legacy").lower()}, development_upgrade={str(previous_save is not None).lower()}, remove_quality={str(phase == "removed").lower()}, run_id="{run_id}"}}\n')
             shutil.copyfile(ROOT / "tests/validation/persistence.lua", tester / "runner.lua")
             shutil.copyfile(ROOT / "tests/validation/persistence-data.lua", tester / "data.lua")
             # Reload with exactly the same scripts and prototypes as the saved quality phase.
-            if phase == "reloaded":
+            if phase == "reloaded" and not previous_save:
                 shutil.copyfile(workspace / "quality/mods/factoryplanner-test/options.lua", tester / "options.lua")
             mods.joinpath("mod-list.json").write_text(json.dumps({"mods": [
                 {"name": name, "enabled": name in ("base", "factoryplanner", "factoryplanner-test") or (name in ("quality", "recycler") and phase != "legacy")}
@@ -109,11 +115,19 @@ def main():
             source = destination
             print(f"✓ {phase}: real save written, archive checked, process stopped", flush=True)
         report = evidence / "report.md"
-        report.write_text("# Validation des sauvegardes\n\n"
+        if previous_save:
+            report.write_text("# Mise à jour d’une sauvegarde de développement\n\n"
+                "Un processus indépendant recharge une copie de la phase qualité d’une version antérieure. "
+                "Il vérifie les objectifs, les qualités, les choix de flux et les modules du minage, "
+                "écrit une sauvegarde réelle, contrôle son archive et termine le serveur.\n\n"
+                f"Source copiée : `{previous_save}`. Version chargée : "
+                f"`{json.loads((ROOT / 'modfiles/info.json').read_text())['version']}`.\n")
+        else:
+            report.write_text("# Validation des sauvegardes\n\n"
             "Quatre exécutions indépendantes dans des serveurs liés à 127.0.0.1, sans visibilité publique ni LAN. "
             "Chaque phase vérifie ses assertions, écrit une véritable sauvegarde, contrôle son archive et termine le processus.\n\n"
             "- Référence officielle 2.1.18 : trois plans ordinaires, un par solveur.\n"
-            "- Migration vers 2.2.0 : qualités normales et bilans conservés ; nouveaux plans qualifiés.\n"
+            f"- Migration vers {json.loads((ROOT / 'modfiles/info.json').read_text())['version']} : qualités normales et bilans conservés ; nouveaux plans qualifiés.\n"
             "- Réouverture sans changement des scripts : résultats, qualités et modules du minage conservés.\n"
             "- Retrait d’une qualité de test : référence invalidée sans conversion en normal.\n\n"
             f"Référence Git : `{REFERENCE}`. Journaux et sauvegardes : `{evidence}` et `{instance / 'saves'}`.\n")
