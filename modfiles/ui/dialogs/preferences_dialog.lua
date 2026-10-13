@@ -196,6 +196,9 @@ local function add_views_box(player, content_frame, modal_elements)
         caption={"fp.preference_simultaneous_item_views"}, tooltip={"fp.preference_simultaneous_item_views_tt"},
         tags={mod="fp", on_gui_checked_state_changed="toggle_preference", name="simultaneous_item_views"}}
 
+    add_dropdown(preference_box, "number_decimals", {"1", "2"},
+        lib.format.precision(player))
+
     local label = preference_box.add{type="label", caption={"fp.preference_pick_views"}}
     label.style.bottom_margin = 4
 
@@ -347,7 +350,11 @@ local function handle_dropdown_preference_change(player, tags, event)
     local selected_index = event.element.selected_index  ---@as integer
     local preferences = lib.globals.preferences(player)
 
-    if tags.name == "default_solver" then
+    if tags.name == "number_decimals" then
+        preferences.number_decimals = selected_index
+        item_views.rebuild_data(player)
+        lib.gui.run_refresh(player, "all")
+    elseif tags.name == "default_solver" then
         preferences.default_solver = solver.choices[selected_index]
     elseif tags.name == "products_per_row" then
         preferences.products_per_row = lib.preferences.products_per_row_options[selected_index]

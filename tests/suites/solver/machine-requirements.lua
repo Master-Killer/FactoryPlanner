@@ -138,13 +138,13 @@ return {
         local button = find_button(ui.main_elements.main_frame, "act_on_line_machine", "machine_id", first.machine.id)
         assert(button and button.style.name == "fflib_slot_button_blue")
         local tooltip = ui.tooltips.production_table[button.index]
-        assert(tooltip[3][3][1] == "fp.machine_requirement" and tooltip[3][3][2] == "3.50")
+        assert(tooltip[3][3][1] == "fp.machine_requirement" and tooltip[3][3][2] == "3.5")
         assert(tooltip[3][3][4] == nil, "Tooltip must only show the fixed limit")
         local compact_button = find_button(ui.compact_elements.compact_frame,
             "act_on_compact_machine", "line_id", first.id)
         assert(compact_button and compact_button.style.name == "fflib_slot_button_blue")
         local compact_tooltip = ui.tooltips.compact_dialog[compact_button.index]
-        assert(compact_tooltip[3][3][1] == "fp.machine_requirement" and compact_tooltip[3][3][2] == "3.50")
+        assert(compact_tooltip[3][3][1] == "fp.machine_requirement" and compact_tooltip[3][3][2] == "3.5")
 
         for _, listener in ipairs(item_listeners.gui.on_gui_click) do
             if listener.name == "act_on_item_box" then

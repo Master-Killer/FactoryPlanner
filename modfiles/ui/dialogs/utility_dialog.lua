@@ -377,7 +377,7 @@ local function handle_item_combinator(player, tags, event)
                 or "[" .. proto.type .. "=" .. (proto.base_name or proto.name) .. "]"
             local temperature = proto.temperature and " (" .. proto.temperature .. "°C)" or ""
             table.insert(description, direction .. " " .. icon .. temperature .. " "
-                .. lib.format.decimal(amount) .. unit)
+                .. lib.format.decimal(amount, lib.format.precision(player)) .. unit)
         end
 
         local icons = {}  ---@type BlueprintSignalIcon[]

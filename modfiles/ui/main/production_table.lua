@@ -189,7 +189,7 @@ local function add_module_flow(parent_flow, module_set, metadata)
         local quality_proto = module.quality_proto
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", module.proto.localised_name}
             or {"fp.tt_title_with_note", module.proto.localised_name, quality_proto.rich_text}
-        local number_line = {"", "\n", lib.format.decimal(module.amount), " ", {"fp.pl_module", module.amount}}
+        local number_line = {"", "\n", lib.format.decimal(module.amount, lib.format.precision(metadata.player)), " ", {"fp.pl_module", module.amount}}
         local tooltip = {"", title_line, number_line, format_effects_tooltip(module.effects_tooltip)}
 
         local flags = {archived=metadata.archive_open}
@@ -227,19 +227,19 @@ function builders.machine(line, parent_flow, metadata)
     if line.class == "Floor" then  -- add a button that shows the total of all machines on the subfloor
         -- Machine count doesn't need any special formatting in this case because it'll always be an integer
         local machine_amount = line.machine_amount
-        local tooltip = {"fp.subfloor_machine_amount", lib.format.decimal(machine_amount), {"fp.pl_machine", machine_amount}}
+        local tooltip = {"fp.subfloor_machine_amount", lib.format.decimal(machine_amount, lib.format.precision(metadata.player)), {"fp.pl_machine", machine_amount}}
         lib.gui.add_amount_button(parent_flow, {type="sprite-button", sprite="fp_generic_assembler", style="fflib_slot_button_disabled",
             number=machine_amount, tooltip=tooltip--[[@as LocalisedString]]})
     else  ---@cast line Line
         local machine = line.machine
         local machine_proto, quality_proto = machine.proto, machine.quality_proto
-        local amount, tooltip_line = lib.format.machine_amount(machine.amount)
+        local amount, tooltip_line = lib.format.machine_amount(machine.amount, lib.format.precision(metadata.player))
 
         local style = "fflib_slot_button_default"
         if line.machine_requirement then
             style = "fflib_slot_button_blue"
             local count = line.machine_requirement.count
-            tooltip_line = {"", "\n", {"fp.machine_requirement", lib.format.decimal(count), {"fp.pl_machine", count}}}
+            tooltip_line = {"", "\n", {"fp.machine_requirement", lib.format.decimal(count, lib.format.precision(metadata.player)), {"fp.pl_machine", count}}}
         end
 
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", machine_proto.localised_name}
@@ -287,15 +287,15 @@ function builders.beacon(line, parent_flow, metadata)
         local quality_proto = beacon.quality_proto
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", beacon.proto.localised_name}
             or {"fp.tt_title_with_note", beacon.proto.localised_name, quality_proto.rich_text}
-        local coverage_line = {"", "\n", {"fp.beacon_coverage", lib.format.decimal(beacon.amount), {"fp.pl_beacon", beacon.amount}}}
-        local effectivity = lib.format.decimal(beacon:overall_effectivity() * 100)
+        local coverage_line = {"", "\n", {"fp.beacon_coverage", lib.format.decimal(beacon.amount, lib.format.precision(metadata.player)), {"fp.pl_beacon", beacon.amount}}}
+        local effectivity = lib.format.decimal(beacon:overall_effectivity() * 100, lib.format.precision(metadata.player))
         local effectivity_line = {"", "\n", {"fp.transmission_percentage", effectivity}}
         local tooltip = {"", title_line, coverage_line, effectivity_line}
         local style = "fflib_slot_button_default"
         if beacon.amount_per_machine ~= nil then
             style = "fflib_slot_button_blue"
             table.insert(tooltip, {"", "\n", {"fp.beacon_build_ratio",
-                lib.format.decimal(beacon.amount_per_machine)}})
+                lib.format.decimal(beacon.amount_per_machine, lib.format.precision(metadata.player))}})
         end
         table.insert(tooltip, format_effects_tooltip(beacon.effects_tooltip))
 
@@ -427,7 +427,7 @@ function builders.products(line, parent_flow, metadata)
         if proto.type == "entity" and proto.special then
             relevant_flow = special_flow
 
-            amount, number_tooltip = lib.format.special_amount(proto.name, product.amount)
+            amount, number_tooltip = lib.format.special_amount(proto.name, product.amount, lib.format.precision(metadata.player))
         else
             relevant_flow = items_flow
 
@@ -478,7 +478,7 @@ function builders.byproducts(line, parent_flow, metadata)
         if proto.type == "entity" and proto.special then
             relevant_flow = special_flow
 
-            amount, number_tooltip = lib.format.special_amount(proto.name, byproduct.amount)
+            amount, number_tooltip = lib.format.special_amount(proto.name, byproduct.amount, lib.format.precision(metadata.player))
         else
             relevant_flow = items_flow
 
@@ -517,7 +517,7 @@ local function add_fuel(line, parent_flow, metadata)
 
     local satisfaction_line = ""  ---@type LocalisedString
     if metadata.ingredient_satisfaction and fuel.amount > 0 then
-        satisfaction_line, _ = lib.gui.calculate_satisfaction(fuel.satisfied_amount, fuel.amount)
+        satisfaction_line, _ = lib.gui.calculate_satisfaction(fuel.satisfied_amount, fuel.amount, lib.format.precision(metadata.player))
     end
 
     local name_line = {"fp.tt_title_with_note", lib.format.quality_title(fuel.proto, fuel.quality_proto), {"fp.pu_fuel", 1}} ---@as LocalisedString
@@ -579,10 +579,10 @@ end
 local function add_special_ingredient(line, parent_flow, metadata, item, index)
     local satisfaction_line = ""  ---@type LocalisedString
     if metadata.ingredient_satisfaction and item.amount > 0 then
-        satisfaction_line, _ = lib.gui.calculate_satisfaction(item.satisfied_amount or 0, item.amount)
+        satisfaction_line, _ = lib.gui.calculate_satisfaction(item.satisfied_amount or 0, item.amount, lib.format.precision(metadata.player))
     end
 
-    local button_number, number_tooltip = lib.format.special_amount(item.proto.name, item.amount)
+    local button_number, number_tooltip = lib.format.special_amount(item.proto.name, item.amount, lib.format.precision(metadata.player))
     local number_line = {"", "\n", number_tooltip}
     local tooltip = {"", {"fp.tt_title", item.proto.localised_name}, number_line, satisfaction_line}
 
@@ -618,11 +618,11 @@ function builders.ingredients(line, parent_flow, metadata)
 
         if proto.type ~= "entity" and metadata.ingredient_satisfaction and ingredient.amount > 0 then
             local sat_line, percentage_string = lib.gui.calculate_satisfaction(
-                ingredient.satisfied_amount or 0, ingredient.amount)
+                ingredient.satisfied_amount or 0, ingredient.amount, lib.format.precision(metadata.player))
             satisfaction_line = sat_line
 
-            -- We use the formatted percentage here because it smooths out the number to 3 places
-            local satisfaction = tonumber(percentage_string) or 0.0
+            -- Keep status colors independent of the player's display precision.
+            local satisfaction = tonumber(lib.format.decimal((ingredient.satisfied_amount or 0) / ingredient.amount * 100)) or 0
             if satisfaction <= 0 then
                 style = "fflib_slot_button_red"
             elseif satisfaction < 100 then

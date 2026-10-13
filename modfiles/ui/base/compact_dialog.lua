@@ -176,7 +176,7 @@ local function add_modules_flow(parent_flow, line, module_set, metadata)
         local quality_proto = module.quality_proto
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", module.proto.localised_name}
             or {"fp.tt_title_with_note", module.proto.localised_name, quality_proto.rich_text}
-        local number_line = {"", "\n", lib.format.decimal(module.amount), " ", {"fp.pl_module", module.amount}}
+        local number_line = {"", "\n", lib.format.decimal(module.amount, lib.format.precision(metadata.player)), " ", {"fp.pl_module", module.amount}}
         local tooltip = {"", title_line, number_line}
         local style = (line.done) and "fflib_slot_button_default_grayscale" or "fflib_slot_button_default"
 
@@ -203,12 +203,12 @@ local function add_machine_flow(parent_flow, line, metadata)
 
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", machine_proto.localised_name}
             or {"fp.tt_title_with_note", machine_proto.localised_name, quality_proto.rich_text}
-        local amount, tooltip_line = lib.format.machine_amount(machine.amount)
+        local amount, tooltip_line = lib.format.machine_amount(machine.amount, lib.format.precision(metadata.player))
         local color = "default"
         if line.machine_requirement then
             color = "blue"
             local count = line.machine_requirement.count
-            tooltip_line = {"", "\n", {"fp.machine_requirement", lib.format.decimal(count), {"fp.pl_machine", count}}}
+            tooltip_line = {"", "\n", {"fp.machine_requirement", lib.format.decimal(count, lib.format.precision(metadata.player)), {"fp.pl_machine", count}}}
         end
         local tooltip = {"", title_line, tooltip_line}
         local style = "fflib_slot_button_" .. color .. ((line.done) and "_grayscale" or "")
@@ -295,7 +295,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
             on_gui_hover="hover_compact_item", on_gui_leave="leave_compact_item", context="compact_dialog", flags=flags}
 
         if flags.special then
-            amount, number_tooltip = lib.format.special_amount(proto.name, item.amount)
+            amount, number_tooltip = lib.format.special_amount(proto.name, item.amount, lib.format.precision(metadata.player))
             if not relevant_line.done and item_category == "ingredients" then button_color = "cyan" end
             first_special_index = first_special_index or index
         else
@@ -494,7 +494,7 @@ local function refresh_compact_header(player, factory)
             on_gui_hover="hover_compact_item", on_gui_leave="leave_compact_item", context="compact_dialog", flags=flags}
 
         if flags.special then
-            amount, number_tooltip = lib.format.special_amount(proto.name, ingredient.amount)
+            amount, number_tooltip = lib.format.special_amount(proto.name, ingredient.amount, lib.format.precision(player))
         else
             amount, number_tooltip, secondary_amount = item_views.process_item(player, proto, ingredient.amount, nil)
             if amount == -1 then goto skip_ingredient end  -- an amount of -1 means it was below the margin of error

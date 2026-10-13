@@ -37,6 +37,7 @@ end
 ---@field per_floor_solver boolean
 ---@field done_column boolean
 ---@field line_comment_column boolean
+---@field number_decimals integer
 ---@field simultaneous_item_views boolean
 ---@field item_views ItemViewPreferences
 ---@field belts_or_lanes BeltsOrLanes
@@ -96,6 +97,7 @@ function _preferences.reload(player_table)
     reload("done_column", false)
     reload("line_comment_column", false)
 
+    reload("number_decimals", 2)
     reload("simultaneous_item_views", false)
     reload("item_views", item_views.default_preferences())
 
@@ -114,9 +116,10 @@ end
 
 -- Version, incremented each time the format of exported preferences changes in any way
 -- Older exports are accepted only when an explicit migration is available.
-_preferences.current_version = 6
+_preferences.current_version = 7
 
 ---@class PreferencesExportTable
+---@field number_decimals integer
 ---@field simultaneous_item_views boolean
 ---@field version integer
 ---@field timescale Timescale
@@ -148,6 +151,7 @@ function _preferences.export(player)
     local export_table = {
         version = _preferences.current_version,
 
+        number_decimals = prefs.number_decimals,
         simultaneous_item_views = prefs.simultaneous_item_views,
         timescale = prefs.timescale,
         pause_on_interface = prefs.pause_on_interface,
@@ -206,12 +210,16 @@ function _preferences.import(player, export_string)
 
     if export_table.version == 5 then
         export_table.simultaneous_item_views = false
+    end
+    if export_table.version == 5 or export_table.version == 6 then
+        export_table.number_decimals = 2
     elseif export_table.version ~= _preferences.current_version then
         return "version_mismatch"
     end
 
     if not pcall(function()
         local et = export_table
+        assert(verify_option(et.number_decimals, {1, 2}))
         assert(type(et.simultaneous_item_views) == "boolean")
         assert(verify_option(et.timescale, {1, 60}))
         assert(type(et.pause_on_interface) == "boolean")

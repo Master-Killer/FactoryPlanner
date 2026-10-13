@@ -86,7 +86,7 @@ local function refresh_item_box(player, factory, item_category, tooltips)
             }
 
             if flags.special then
-                amount, number_tooltip = lib.format.special_amount(product.proto.name, display_amount)
+                amount, number_tooltip = lib.format.special_amount(product.proto.name, display_amount, lib.format.precision(player))
             else
                 amount, number_tooltip, secondary_amount = item_views.process_item(player, product.proto,
                     display_amount, nil)
@@ -96,10 +96,12 @@ local function refresh_item_box(player, factory, item_category, tooltips)
             local satisfaction_line = ""  ---@type LocalisedString
             if required_amount ~= nil then
                 local percentage_string
-                satisfaction_line, percentage_string = lib.gui.calculate_satisfaction(product.amount, required_amount)
+                satisfaction_line, percentage_string = lib.gui.calculate_satisfaction(product.amount, required_amount, lib.format.precision(player))
 
-                if percentage_string == "0" then style = "fflib_slot_button_red"
-                elseif percentage_string == "100" then style = "fflib_slot_button_green"
+                -- Keep status colors independent of the player's display precision.
+                local status_percentage = lib.format.decimal(product.amount / required_amount * 100)
+                if status_percentage == "0" then style = "fflib_slot_button_red"
+                elseif status_percentage == "100" then style = "fflib_slot_button_green"
                 else style = "fflib_slot_button_yellow" end
             end
 
@@ -108,7 +110,7 @@ local function refresh_item_box(player, factory, item_category, tooltips)
             if product.definition.type == "machines" then
                 local count = product.definition.machine_count
                 table.insert(tooltip, {"", "\n", {"fp.item_defined_by_machines",
-                    lib.format.decimal(count), {"fp.pl_machine", count}}})
+                    lib.format.decimal(count, lib.format.precision(player)), {"fp.pl_machine", count}}})
             end
 
             ---@type HandleItemBoxClickTags
@@ -150,7 +152,7 @@ local function refresh_item_box(player, factory, item_category, tooltips)
             }
 
             if flags.special then
-                amount, number_tooltip = lib.format.special_amount(item.proto.name, item.amount)
+                amount, number_tooltip = lib.format.special_amount(item.proto.name, item.amount, lib.format.precision(player))
             else
                 amount, number_tooltip, secondary_amount = item_views.process_item(player, item.proto, item.amount, nil)
                 if amount == -1 then goto skip_item end  -- an amount of -1 means it was below the margin of error

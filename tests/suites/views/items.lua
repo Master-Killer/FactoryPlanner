@@ -136,7 +136,8 @@ return {
                 for _, child in pairs(parent.children) do
                     local tags = child.tags
                     if (tags.on_gui_click == handler and tags.index == index and tags.direction == "up")
-                            or (tags.on_gui_checked_state_changed == handler and tags.name == index) then
+                            or (tags.on_gui_checked_state_changed == handler and tags.name == index)
+                            or (tags.on_gui_selection_state_changed == handler and tags.name == index) then
                         return child
                     end
                     local found = find_element(child, handler, index)
@@ -214,15 +215,51 @@ return {
             assert(second == nil, "Single mode must suppress a stored secondary value")
             item_views.rebuild_data(player)
             assert_selection("items_per_timescale")
+            lib.gui.open_dialog(player, {dialog="preferences"})
+            local decimals = find_element(lib.globals.modal_elements(player).modal_frame,
+                "choose_preference", "number_decimals")
+            assert(decimals and decimals.selected_index == 2)
+            local target = context.classes.FactoryItem.init(prototyper.util.find("items", "iron-plate", "item"))
+            target.definition.amount = player_table.preferences.timescale
+            target.amount = 0.9996
+            factory:insert(target)
+            for _, precision in ipairs{1, 2} do
+                decimals.selected_index = precision
+                dispatch(decimals, defines.events.on_gui_selection_state_changed)
+                assert(player_table.preferences.number_decimals == precision)
+                local product_button = ui.main_elements.item_boxes.product_item_table.children[1]
+                assert(product_button.style.name == "fflib_slot_button_yellow", "Rounding a percentage to 100 must not hide a deficit")
+                assert(target.amount == 0.9996, "Changing display precision must not change calculated amounts")
+                local _, tooltip = item_views.process_item(player, {type="item"}, 0.716 / player_table.preferences.timescale)
+                assert(tooltip[2] == lib.format.decimal(0.716, precision))
+                local button = lib.gui.add_amount_button(player.gui.screen,
+                    {type="sprite-button", sprite="item/iron-plate", number=0.716})
+                assert(button.children[1].children[1].caption == lib.format.decimal(0.716, precision))
+                button.destroy()
+            end
+            lib.gui.close_dialog(player, "cancel")
             local exported = lib.preferences.export(player)
             player_table.preferences.simultaneous_item_views = true
             assert(lib.preferences.import(player, exported) == nil)
             assert(player_table.preferences.simultaneous_item_views == false)
+            assert(player_table.preferences.number_decimals == 2)
             local old_export = lib.porter.unpack_export_string(exported)
-            old_export.version, old_export.simultaneous_item_views = 5, nil
+            old_export.version, old_export.simultaneous_item_views, old_export.number_decimals = 5, nil, nil
             player_table.preferences.simultaneous_item_views = true
             assert(lib.preferences.import(player, lib.porter.pack_export_string(old_export)) == nil)
             assert(player_table.preferences.simultaneous_item_views == false, "Older exports restore single mode")
+            assert(player_table.preferences.number_decimals == 2)
+            old_export.version, old_export.simultaneous_item_views = 6, true
+            assert(lib.preferences.import(player, lib.porter.pack_export_string(old_export)) == nil)
+            assert(player_table.preferences.number_decimals == 2 and player_table.preferences.simultaneous_item_views)
+            local invalid = lib.porter.unpack_export_string(exported)
+            for _, value in ipairs{0, 3, 4, -1, 1.5, "2"} do
+                invalid.number_decimals = value
+                assert(lib.preferences.import(player, lib.porter.pack_export_string(invalid)) == "unpacking_failure")
+            end
+            player_table.preferences.number_decimals = nil
+            lib.preferences.reload(player_table)
+            assert(player_table.preferences.number_decimals == 2)
             player_table.preferences.simultaneous_item_views = nil
             lib.preferences.reload(player_table)
             assert(player_table.preferences.simultaneous_item_views == false, "Missing preferences default to single mode")

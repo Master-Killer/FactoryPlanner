@@ -128,7 +128,7 @@ return {
             for _, case in ipairs{
                 {32.00001, "32 ", ""}, {32.04e6, "32.04 ", "fp.prefix_mega"},
                 {0.00001, "0 ", ""}, {999.994, "999.99 ", ""},
-                {999.995, "1 ", "fp.prefix_kilo"}, {-1500, "-1.50 ", "fp.prefix_kilo"}
+                {999.995, "1 ", "fp.prefix_kilo"}, {-1500, "-1.5 ", "fp.prefix_kilo"}
             } do
                 local button, tooltip = lib.format.special_amount(name, case[1])
                 local prefix = type(tooltip[3]) == "table" and tooltip[3][1] or tooltip[3]
@@ -149,7 +149,7 @@ return {
     end},
     button_number = {check=function()
         for _, case in ipairs{
-            {0, "0"}, {1, "1"}, {1.999999999, "2"}, {2.004, "2"}, {1.996, "2"}, {2.006, "2.01"}, {0.701, "0.70"}, {0.705, "0.71"},
+            {0, "0"}, {1, "1"}, {1.999999999, "2"}, {2.004, "2"}, {1.996, "2"}, {2.006, "2.01"}, {0.701, "0.7"}, {0.705, "0.71"},
             {1.005, "1.01"}, {-1.005, "-1.01"}, {0.004, "0"}, {0.005, "0.01"}, {23.456, "23.46"}, {234.561, "234.56"},
             {999.994, "999.99"}, {999.995, "1k"}, {1001, "1k"},
             {999994, "999.99k"}, {999995, "1M"}, {32.04e6, "32.04M"},
@@ -159,6 +159,12 @@ return {
                 tostring(case[1]) .. ": " .. lib.format.button_caption(case[1]))
             assert(lib.format.amount(case[1]) == case[1])
         end
+        for precision, expected in ipairs{"1.2", "1.23"} do
+            assert(lib.format.decimal(1.23456, precision) == expected)
+        end
+        assert(lib.format.decimal(1.999, 2) == "2")
+        assert(lib.format.button_caption(999950, 1) == "1M")
+        assert(lib.format.button_caption(999950, 2) == "999.95k")
         -- Both overlays must keep their order and allow clicks to reach the button.
         local player = game.players[1]
         local button = lib.gui.add_amount_button(player.gui.screen,
@@ -166,7 +172,7 @@ return {
                 number=0.701, secondary_number=32.04e6})
         assert(button.number == nil and button.secondary_number == nil)
         local labels = button.children[1].children
-        assert(labels[1].caption == "32.04M" and labels[2].caption == "0.70")
+        assert(labels[1].caption == "32.04M" and labels[2].caption == "0.7")
         assert(labels[1].ignored_by_interaction and labels[2].ignored_by_interaction)
         button.destroy()
     end}

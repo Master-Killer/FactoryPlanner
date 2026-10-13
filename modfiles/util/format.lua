@@ -65,72 +65,87 @@ function _format.SI_value(value, unit, precision)
 end
 
 
--- Round half away from zero, then omit decimals when the displayed value is an integer.
+---@param player LuaPlayer
+---@return integer
+function _format.precision(player)
+    return lib.globals.preferences(player).number_decimals or 2
+end
+
+-- Round half away from zero, then omit trailing zeros and the decimal separator when unused.
 ---@param value number
+---@param precision integer?
 ---@return string
-function _format.decimal(value)
+function _format.decimal(value, precision)
+    precision = precision or 2
     if value == math.floor(value) then return ("%.0f"):format(value) end
     local magnitude = math.abs(value)
     if magnitude < 1e13 then
-        local scaled = magnitude * 100
+        local factor = 10 ^ precision
+        local scaled = magnitude * factor
         -- Absorb representation noise at decimal half-way values such as 1.005.
-        magnitude = math.floor(scaled + 0.5 + scaled * 2 ^ -51) / 100
+        magnitude = math.floor(scaled + 0.5 + scaled * 2 ^ -51) / factor
     end
     local sign = value < 0 and magnitude ~= 0 and "-" or ""
-    return sign .. ("%.2f"):format(magnitude):gsub("%.00$", "")
+    local result = ("%." .. precision .. "f"):format(magnitude)
+    if precision > 0 then result = result:gsub("0+$", ""):gsub("%.$", "") end
+    return sign .. result
 end
 
 -- Keep the raw amount until the display scale is chosen to avoid double rounding.
 ---@param value number
+---@param precision integer?
 ---@return string
-function _format.button_caption(value)
+function _format.button_caption(value, precision)
     local suffixes = {"", "k", "M", "G", "T", "P", "E", "Z", "Y"}
     local tier = 0
     while math.abs(value) >= 1000 and tier < #suffixes - 1 do
         value = value / 1000
         tier = tier + 1
     end
-    if tonumber(_format.decimal(math.abs(value))) >= 1000 and tier < #suffixes - 1 then
+    if tonumber(_format.decimal(math.abs(value), precision)) >= 1000 and tier < #suffixes - 1 then
         value = value / 1000
         tier = tier + 1
     end
-    return _format.decimal(value) .. suffixes[tier + 1]
+    return _format.decimal(value, precision) .. suffixes[tier + 1]
 end
 
 ---@param value number
+---@param precision integer?
 ---@return number button_number
 ---@return string tooltip_number
-function _format.amount(value)
-    return value, _format.decimal(value)
+function _format.amount(value, precision)
+    return value, _format.decimal(value, precision)
 end
 
 ---@param name string
 ---@param amount number
+---@param precision integer?
 ---@return number button_number
 ---@return LocalisedString tooltip_line
-function _format.special_amount(name, amount)
+function _format.special_amount(name, amount, precision)
     local unit = lib.is_special_power_item(name) and "W" or "E/m"
     local magnitude, tier = math.abs(amount), 0
     while magnitude >= 1000 and tier < #prefixes - 1 do
         magnitude = magnitude / 1000
         tier = tier + 1
     end
-    if tonumber(_format.decimal(magnitude)) >= 1000 and tier < #prefixes - 1 then
+    if tonumber(_format.decimal(magnitude, precision)) >= 1000 and tier < #prefixes - 1 then
         magnitude = magnitude / 1000
         tier = tier + 1
     end
     local prefix = tier == 0 and "" or {"fp.prefix_" .. prefixes[tier + 1]}
-    return amount, {"", _format.decimal(amount < 0 and -magnitude or magnitude) .. " ", prefix, units[unit]}
+    return amount, {"", _format.decimal(amount < 0 and -magnitude or magnitude, precision) .. " ", prefix, units[unit]}
 end
 
 
 ---@param amount number
+---@param precision integer?
 ---@return number? button_number
 ---@return LocalisedString tooltip_line
-function _format.machine_amount(amount)
+function _format.machine_amount(amount, precision)
     if amount == 0 then return nil, {""} end
 
-    local button_number, tooltip_number = _format.amount(amount)
+    local button_number, tooltip_number = _format.amount(amount, precision)
 
     local plural_parameter = (tonumber(tooltip_number) == 1) and 1 or 2
     local tooltip_line = {"", "\n", tooltip_number, " ", {"fp.pl_machine", plural_parameter}}

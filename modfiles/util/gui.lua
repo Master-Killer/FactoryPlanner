@@ -2,7 +2,7 @@ local mod_gui = require("mod-gui")
 
 local _gui = { switch = {}, mod = {} }
 
--- Use text overlays because native sprite-button numbers do not preserve fixed decimals.
+-- Use text overlays to control rounding and the maximum number of decimal places.
 ---@param parent LuaGuiElement
 ---@param definition table
 ---@return LuaGuiElement
@@ -19,7 +19,7 @@ function _gui.add_amount_button(parent, definition)
     flow.style.vertical_spacing = 0
     local function add(value)
         if value == nil then return end
-        local caption = lib.format.button_caption(value)
+        local caption = lib.format.button_caption(value, lib.format.precision(game.players[parent.player_index]))
         local label = flow.add{type="label", caption=caption,
             style="fp_amount_label", ignored_by_interaction=true}
         if #caption >= 7 then label.style.font = "fp_amount_font_compact" end
@@ -234,9 +234,9 @@ end
 ---@param actual_amount number
 ---@return LocalisedString satisfaction_line
 ---@return string percentage_string
-function _gui.calculate_satisfaction(satisfied_amount, actual_amount)
+function _gui.calculate_satisfaction(satisfied_amount, actual_amount, precision)
     local satisfied_percentage = (satisfied_amount / actual_amount) * 100
-    local percentage_string = lib.format.decimal(satisfied_percentage)
+    local percentage_string = lib.format.decimal(satisfied_percentage, precision)
     local satisfaction_line = {"", "\n", {"fp.bold_label", (percentage_string .. "%")}, " ", {"fp.satisfied"}}
     return satisfaction_line, percentage_string
 end
