@@ -7,6 +7,7 @@ local DistrictItemSet = require("backend.data.DistrictItemSet")
 ---@field next District?
 ---@field previous District?
 ---@field name string
+---@field name_is_custom boolean?
 ---@field location_proto FPLocationPrototype | FPPackedPrototype
 ---@field item_set DistrictItemSet
 ---@field first Factory?
@@ -20,7 +21,8 @@ script.register_metatable("District", District)
 ---@return District
 local function init(name)
     local object = Object.init({
-        name = name or "Nauvis",
+        name = name or "",
+        name_is_custom = name ~= nil and name ~= "",
         location_proto = defaults.get_fallback("locations").proto,
         item_set = DistrictItemSet.init(),
         first = nil,
@@ -101,9 +103,28 @@ function District:count(filter, pivot, direction)
     return self:_count(filter, pivot, direction)
 end
 
+---@return boolean
+function District:has_custom_name()
+    -- Older districts did not record whether their initial Nauvis name was edited.
+    if self.name_is_custom == nil then return self.name ~= "Nauvis" and self.name ~= "" end
+    return self.name_is_custom
+end
+
+---@param name string
+function District:set_name(name)
+    self.name = name
+    self.name_is_custom = name ~= ""
+end
+
+---@return LocalisedString
+function District:get_name()
+    if self:has_custom_name() then return self.name end
+    return self.location_proto.localised_name
+end
+
 ---@return LocalisedString caption
 function District:tostring()
-    return "[img=" .. self.location_proto.sprite .. "] " .. self.name
+    return {"", "[img=" .. self.location_proto.sprite .. "] ", self:get_name()}
 end
 
 

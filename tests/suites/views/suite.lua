@@ -23,6 +23,7 @@ return {
             testRestoredViewCycling = shortcuts.cycle,
             testRestoredActions = shortcuts.actions,
             testContextualActions = discovery.context,
+            testDistrictNames = require("suite.district-names"),
             testDetailedActionPreferences = discovery.preferences
         }
     },

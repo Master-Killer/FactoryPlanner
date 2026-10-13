@@ -9,8 +9,8 @@ local function save_district_name(player, tags, _)
     local district_elements = main_elements.districts_box[tags.district_id]
 
     local district = OBJECT_INDEX[tags.district_id]  ---@as District
-    district.name = district_elements.name_textfield.text
-    district_elements.name_label.caption = district.name  -- saves the refresh
+    district:set_name(district_elements.name_textfield.text)
+    district_elements.name_label.caption = district:get_name()  -- saves the refresh
 
     district_elements.edit_flow.visible = false
     district_elements.name_flow.visible = true
@@ -217,7 +217,7 @@ local function build_district_frame(player, district, location_items, held_distr
     local flow_name = subheader.add{type="flow", direction="horizontal"}
     flow_name.style.vertical_align = "center"
     elements[district.id]["name_flow"] = flow_name
-    local label_name = flow_name.add{type="label", caption=district.name, style="bold_label"}
+    local label_name = flow_name.add{type="label", caption=district:get_name(), style="bold_label"}
     elements[district.id]["name_label"] = label_name
 
     ---@class EditDistrictNameTags
@@ -229,7 +229,8 @@ local function build_district_frame(player, district, location_items, held_distr
     local flow_edit = subheader.add{type="flow", direction="horizontal", visible=false}
     flow_edit.style.vertical_align = "center"
     elements[district.id]["edit_flow"] = flow_edit
-    local textfield_name = flow_edit.add{type="textfield", text=district.name, icon_selector=true,
+    local textfield_name = flow_edit.add{type="textfield", text=district:has_custom_name() and district.name or "", icon_selector=true,
+        tooltip=district.location_proto.localised_name,
         tags={mod="fp", on_gui_confirmed="confirm_district_name", district_id=district.id}}
     textfield_name.style.width = 160
     elements[district.id]["name_textfield"] = textfield_name

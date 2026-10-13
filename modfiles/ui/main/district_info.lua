@@ -7,7 +7,7 @@ local function refresh_district_info(player)
     local district = lib.context.get(player, "District")  ---@as District
     local district_info_elements = ui_state.main_elements.district_info
 
-    district_info_elements.name_label.caption = district.name
+    district_info_elements.name_label.caption = district:get_name()
 
     if MULTIPLE_PLANETS then
         district_info_elements.location_sprite.sprite = district.location_proto.sprite
