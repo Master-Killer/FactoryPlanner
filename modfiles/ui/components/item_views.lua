@@ -512,6 +512,31 @@ local function toggle_view(player, name)
     lib.gui.run_refresh(player, refresh)
 end
 
+---@param player LuaPlayer
+---@param direction 1 | -1
+local function cycle_view(player, direction)
+    local ui_state = lib.globals.ui_state(player)
+    if not ui_state.views_data then item_views.rebuild_data(player) end
+    reconcile_preferences(player)
+    local preferences = lib.globals.preferences(player).item_views
+    local current = 1
+    for index, preference in ipairs(preferences.views) do
+        if preference.name == preferences.selected.primary then current = index; break end
+    end
+    for step = 1, #preferences.views do
+        local index = ((current - 1 + direction * step) % #preferences.views) + 1
+        local preference = preferences.views[index]
+        if preference.enabled then
+            preferences.selected = {primary=preference.name}
+            break
+        end
+    end
+    item_views.refresh_interface(player)
+    local main_frame = ui_state.main_elements.main_frame
+    if main_frame and main_frame.valid then lib.gui.run_refresh(player, "factory") end
+    if compact_dialog.is_in_focus(player) then lib.gui.run_refresh(player, "compact_factory") end
+end
+
 -- ** EVENTS **
 local listeners = {}  ---@type ListenerDefinitions
 
@@ -539,5 +564,10 @@ listeners.gui = {
         }
     }
 }  ---@as GUIListenerDefinition
+
+listeners.player = {
+    fp_cycle_production_views = function(player, _) cycle_view(player, 1) end,
+    fp_reverse_cycle_production_views = function(player, _) cycle_view(player, -1) end
+}
 
 return { listeners }

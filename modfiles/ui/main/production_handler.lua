@@ -105,6 +105,11 @@ local function handle_machine_click(player, tags, action)
     elseif action == "paste" then
         lib.clipboard.paste(player, machine)
 
+    elseif action == "reset_to_default" then
+        machine:reset(player)
+        solver.update(player)
+        lib.gui.run_refresh(player, "production")
+
     elseif action == "factoriopedia" then
         player.open_factoriopedia_gui(lib.get_factoriopedia_proto(machine.proto))
     end
@@ -460,6 +465,7 @@ listeners.gui = {
         {
             name = "act_on_line_machine",
             actions_table = {
+                reset_to_default = {shortcut="control-right", enable=lib.actions.can_edit_factory},
                 edit = {shortcut="left", core=true, enable=lib.actions.can_edit_factory},
                 copy = {shortcut="shift-right"},
                 paste = {shortcut="shift-left", enable=lib.actions.can_edit_factory},
@@ -506,11 +512,11 @@ listeners.gui = {
             name = "act_on_line_item",
             actions_table = {
                 add_recipe_to_end = {shortcut="left", core=true, show=show_add_item_recipe, enable=lib.actions.can_add_recipe},
-                add_recipe_below = {show=show_add_item_recipe, enable=lib.actions.can_add_recipe},
-                edit_temperature = {shortcut="control-left", core=true, show=show_item_temperature, enable=lib.actions.can_edit_temperature},
+                add_recipe_below = {shortcut="control-left", show=show_add_item_recipe, enable=lib.actions.can_add_recipe},
+                edit_temperature = {show=show_item_temperature, enable=lib.actions.can_edit_temperature},
                 prioritize = {shortcut="control-right", show=show_prioritize_item, enable=can_prioritize},
                 copy = {shortcut="shift-right"},
-                paste = {shortcut="shift-left", show=show_item_temperature, enable=lib.actions.can_edit_temperature},
+                paste = {show=show_item_temperature, enable=lib.actions.can_edit_temperature},
                 pipette = {input="pipette", enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", enable=lib.actions.can_put_into_combinator},
                 factoriopedia = {shortcut="alt-left", enable=lib.actions.can_open_factoriopedia}
@@ -521,8 +527,8 @@ listeners.gui = {
             name = "act_on_line_fuel",
             actions_table = {
                 add_recipe_to_end = {shortcut="left", core=true, enable=lib.actions.can_add_recipe},
-                add_recipe_below = {enable=lib.actions.can_add_recipe},
-                edit_temperature = {shortcut="control-left", core=true, show=is_fluid, enable=lib.actions.can_edit_temperature},
+                add_recipe_below = {shortcut="control-left", enable=lib.actions.can_add_recipe},
+                edit_temperature = {show=is_fluid, enable=lib.actions.can_edit_temperature},
                 edit_fuel = {enable=lib.actions.can_edit_factory},
                 copy = {shortcut="shift-right"},
                 paste = {shortcut="shift-left", enable=lib.actions.can_edit_factory},

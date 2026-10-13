@@ -860,8 +860,8 @@ factory_listeners.gui = {
         {
             name = "act_on_compact_ingredient",
             actions_table = {
-                filter_entity = {shortcut="left", core=true, enable=lib.actions.can_filter_entity},
-                pipette = {input="pipette", enable=lib.actions.can_pipette},
+                filter_entity = {enable=lib.actions.can_filter_entity},
+                pipette = {shortcut="left", input="pipette", core=true, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", enable=lib.actions.can_put_into_combinator},
                 factoriopedia = {shortcut="alt-left", enable=lib.actions.can_open_factoriopedia}
             },
@@ -878,7 +878,7 @@ factory_listeners.gui = {
         {
             name = "act_on_compact_module",
             actions_table = {
-                pipette = {input="pipette"},
+                pipette = {shortcut="left", input="pipette", core=true},
                 factoriopedia = {shortcut="alt-left"}
             },
             handler = handle_module_click
@@ -886,7 +886,7 @@ factory_listeners.gui = {
         {
             name = "act_on_compact_machine",
             actions_table = {
-                pipette = {input="pipette", enable=lib.actions.can_pipette},
+                pipette = {shortcut="left", input="pipette", core=true, enable=lib.actions.can_pipette},
                 factoriopedia = {shortcut="alt-left"}
             },
             handler = handle_machine_click
@@ -894,7 +894,7 @@ factory_listeners.gui = {
         {
             name = "act_on_compact_beacon",
             actions_table = {
-                pipette = {input="pipette", enable=lib.actions.can_pipette},
+                pipette = {shortcut="left", input="pipette", core=true, enable=lib.actions.can_pipette},
                 factoriopedia = {shortcut="alt-left"}
             },
             handler = handle_beacon_click
@@ -902,8 +902,8 @@ factory_listeners.gui = {
         {
             name = "act_on_compact_item",
             actions_table = {
-                filter_entity = {shortcut="left", core=true, enable=lib.actions.can_filter_entity},
-                pipette = {input="pipette", enable=lib.actions.can_pipette},
+                filter_entity = {enable=lib.actions.can_filter_entity},
+                pipette = {shortcut="left", input="pipette", core=true, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", enable=lib.actions.can_put_into_combinator},
                 factoriopedia = {shortcut="alt-left", enable=lib.actions.can_open_factoriopedia}
             },

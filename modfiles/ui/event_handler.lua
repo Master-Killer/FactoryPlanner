@@ -92,14 +92,16 @@ local action_inputs = {}  ---@type table<string, boolean>
 local function compile_actions(definitions)
     local actions, shortcuts, inputs = {}, {}, {}
     for name, definition in pairs(definitions) do
-        assert(not (definition.shortcut and definition.input), "Action has both shortcut and input: " .. name)
         local input = definition.input and ("fp_" .. definition.input)
         -- Linked inputs use the vanilla control's binding, not their own empty binding.
         local control = input and (prototypes.custom_input[input].linked_game_control or input)
+        local input_binding = control and {"fp.action_input", "__CONTROL__" .. control .. "__"}
+        local click_binding = lib.actions.shortcut_string(definition.shortcut)
+        local binding = input_binding and click_binding and {"", click_binding, " / ", input_binding}
+            or input_binding or click_binding
         local action = {
             name = name,
-            binding_string = control and {"fp.action_input", "__CONTROL__" .. control .. "__"}
-                or lib.actions.shortcut_string(definition.shortcut),
+            binding_string = binding,
             core = definition.core,
             show = definition.show,
             enable = definition.enable
@@ -290,6 +292,8 @@ local player_events = {
     "fp_navigate_back",
     "fp_navigate_forward",
     "fp_toggle_fold_out_subfloors",
+    "fp_cycle_production_views",
+    "fp_reverse_cycle_production_views",
     "fp_confirm_dialog",
     "fp_confirm_gui",
     "fp_focus_searchfield",
