@@ -403,7 +403,8 @@ listeners.gui = {
         {
             name = "focus_modal_searchfield",
             handler = function(player, _, _)
-                lib.gui.select_all(lib.globals.modal_elements(player).search_textfield)
+                local field = lib.globals.modal_elements(player).search_textfield
+                if field and field.visible then lib.gui.select_all(field) end
             end
         },
         {
@@ -491,7 +492,7 @@ listeners.player = {
 
         if ui_state.modal_dialog_type ~= nil then  ---@cast ui_state.modal_data -nil
             local textfield_search = ui_state.modal_data.modal_elements.search_textfield
-            if textfield_search then lib.gui.select_all(textfield_search) end
+            if textfield_search and textfield_search.visible then lib.gui.select_all(textfield_search) end
         end
     end
 }

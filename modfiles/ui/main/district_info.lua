@@ -87,7 +87,9 @@ local function refresh_research(event)
     for _, effect in pairs(event.research.prototype.effects) do
         if effect.type == "mining-drill-productivity-bonus"
                 or effect.type == "change-recipe-productivity"
-                or effect.type == "unlock-quality" then
+                or effect.type == "unlock-quality"
+                or effect.type == "laboratory-speed"
+                or effect.type == "laboratory-productivity" then
             local offset = 1
             for _, player in pairs(game.players) do
                 local realm = lib.globals.player_table(player).realm

@@ -134,14 +134,16 @@ run_configuration() {
   } > "$mods/factoryplanner-test/options.lua"
 
   # Pin the full mod set so runs don't depend on the installation's defaults
+  local space_age=false
+  [ "${FP_TEST_SPACE_AGE:-0}" != "1" ] || space_age=true
   cat > "$mods/mod-list.json" << EOF
 {
     "mods": [
         { "name": "base", "enabled": true },
         { "name": "recycler", "enabled": true },
-        { "name": "space-age", "enabled": false },
+        { "name": "space-age", "enabled": $space_age },
         { "name": "quality", "enabled": $quality_enabled },
-        { "name": "elevated-rails", "enabled": false },
+        { "name": "elevated-rails", "enabled": $space_age },
         { "name": "factoryplanner", "enabled": true },
         { "name": "factoryplanner-test", "enabled": true }
     ]

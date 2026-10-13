@@ -18,13 +18,11 @@ local generator = {
 ---@class ResearchSet
 ---@field category string
 ---@field pack_set table<string, boolean>
----@field pack_count integer
----@field lab_name string
 ---@field costs table<string, ResearchCost>
 
 ---@class ResearchCost
 ---@field ticks double
----@field suffix string
+---@field technology_name string
 ---@field amounts table<string, uint>
 
 -- Data collected during recipe generation, reused by later stages of the same build
@@ -45,6 +43,7 @@ local generator = {
 ---@field localised_name LocalisedString
 ---@field sprite SpritePath
 ---@field factoriopedia_id FPFactoriopediaID?
+---@field technology_name string?
 
 ---@class FPPrototypeWithCategory: FPPrototype
 ---@field category_id integer
@@ -137,7 +136,6 @@ function generator.recipes.generate(context)
     local researchable_recipes = {}  ---@type table<string, string[]>
     local productivity_recipes = {}  ---@type table<string, boolean>
     local any_mining_productivity = false
-    local any_lab_productivity = false
 
     local tech_filter = {{filter="hidden", invert=true}, {filter="has-effects", mode="and"}}
     for _, tech_proto in pairs(prototypes.get_technology_filtered(tech_filter)) do
@@ -150,8 +148,7 @@ function generator.recipes.generate(context)
                 productivity_recipes[effect.recipe] = true
             elseif effect.type == "mining-drill-productivity-bonus" then
                 any_mining_productivity = true
-            elseif effect.type == "laboratory-productivity" then
-                any_lab_productivity = true
+
             end
         end
     end
@@ -220,7 +217,6 @@ function generator.recipes.generate(context)
     local pumped_fixed_fluids = {}  ---@type table<string, boolean>
     local boiler_recipes = {}  ---@type table<string, FPRecipePrototype>
     local silo_recipes = {}  ---@type table<string, FPRecipePrototype>
-    local lab_sets = {}  ---@type {inputs: table<string, boolean>, name: string, order: string}[]
 
     local entity_filter = {{filter="hidden", invert=true}}
     for _, proto in pairs(prototypes.get_entity_filtered(entity_filter)) do
@@ -473,10 +469,6 @@ function generator.recipes.generate(context)
                 boiler_recipe.categories[category] = true
             end
 
-        elseif proto.type == "lab" then
-            local input_set = {}
-            for _, pack_name in pairs(proto.lab_inputs--[[@cast -nil]]) do input_set[pack_name] = true end
-            table.insert(lab_sets, {inputs = input_set, name = proto.name, order = proto.order})
         end
     end
 
@@ -664,6 +656,7 @@ end
 ---@class CustomItemDetails
 ---@field name string
 ---@field factoriopedia_id FPFactoriopediaID?
+---@field technology_name string?
 ---@field localised_name LocalisedString
 ---@field sprite SpritePath
 ---@field hidden boolean

@@ -1,6 +1,7 @@
 ---@diagnostic disable
 
 local options=require("__factoryplanner-test__.options")
+local techutil=not options.legacy and require("__factoryplanner__.util.technology") or nil
 local Factory=require("__factoryplanner__.backend.data.Factory")
 local FactoryItem=require("__factoryplanner__.backend.data.FactoryItem")
 local District=require("__factoryplanner__.backend.data.District")
@@ -52,6 +53,15 @@ local function verify_ordinary(player,state)
 end
 
 local function verify_quality(player)
+    local research=find_factory(player,"persistent-technology")
+    if research then
+        assert(research.valid and research.first.proto.name=="custom-technology-automation")
+        assert(research.top_floor.first.recipe.proto.technology_name=="automation")
+        assert(research.top_floor.first.comment=="Explicit technology conversion")
+        assert(research.top_floor.first.machine.module_set.first.proto.name=="productivity-module")
+        solver.update(player,research)
+        assert(approximately(research.first.amount,5))
+    end
     local factory=find_factory(player,"persistent-quality")
     assert(factory and factory.valid and factory.quality_future_mode)
     assert(factory.first.quality_proto.name=="uncommon")
@@ -94,6 +104,22 @@ local function check()
             assert(factory.first.quality_proto==nil and factory.top_floor.first.recipe.quality_proto==nil)
             state.ordinary[name]=snapshot(factory)
         end
+        local research=Factory.init("persistent-technology","simplex")
+        district:insert(research)
+        local recipe
+        for _, candidate in pairs(storage.prototypes.recipes) do
+            if candidate.name:find("^impostor%-research%-") then recipe=candidate;break end
+        end
+        assert(recipe, "The reference must expose its historical research recipes")
+        local target=FactoryItem.init(prototyper.util.find("items",recipe.products[1].name,"entity"))
+        target.definition.amount=5;research:insert(target)
+        local line=Line.init(recipe);research.top_floor:insert(line)
+        line:change_machine_to_default(player)
+        line.comment="Explicit technology conversion"
+        line.machine.module_set:insert(Module.init(prototyper.util.find("modules","productivity-module","productivity"),1,
+            prototyper.util.find("qualities","normal")))
+        line.machine:summarize_effects();solver.update(player,research)
+        assert(research.valid and approximately(target.amount,5))
         phase="legacy"
     else
         assert(state, "Migration must preserve the validation state")
@@ -103,6 +129,13 @@ local function check()
             assert(storage.installed_mods.factoryplanner==script.active_mods.factoryplanner)
             phase="reloaded"
         elseif state.phase=="legacy" then
+            local research=find_factory(player,"persistent-technology")
+            assert(research and not research.valid and #techutil.pending(research)==2,
+                "A real old save must retain its ambiguous research for explicit conversion")
+            local oldname=research.first.proto.name
+            techutil.convert(player,research,{item_id=research.first.id,product_name=oldname},
+                prototyper.util.find("items","custom-technology-automation","entity"))
+            assert(research.valid and #techutil.pending(research)==0)
             assert(storage.installed_mods.factoryplanner==script.active_mods.factoryplanner)
             local district=District.init(); lib.globals.player_table(player).realm:insert(district)
             local uncommon=prototyper.util.find("qualities","uncommon")

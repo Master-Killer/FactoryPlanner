@@ -1,3 +1,4 @@
+local technology = require("util.technology")
 local Floor = require("backend.data.Floor")
 local Line = require("backend.data.Line")
 local FactoryItem = require("backend.data.FactoryItem")
@@ -74,7 +75,13 @@ end
 ---@param player LuaPlayer
 local function repair_factory(player, _, _)
     -- This function can only run is a factory is selected and invalid
-    lib.context.get(player, "Factory")--[[@as Factory]]:repair(player)
+    local factory = lib.context.get(player, "Factory")
+    if #technology.pending(factory) > 0 then
+        lib.gui.open_dialog(player, {dialog="picker", modal_data={item_category="product",
+            technology_conversion=technology.pending(factory)[1], technology_mode=true}})
+        return
+    end
+    factory:repair(player)
 
     main_dialog.toggle_districts_view(player, true)
     solver.update(player)
@@ -153,6 +160,10 @@ local function refresh_production_box(player)
 
     local invalid_factory_selected = (factory and not factory.valid) or false
     production_box_elements.repair_flow.visible = invalid_factory_selected
+    if production_box_elements.repair_button then
+        local pending = invalid_factory_selected and #technology.pending(factory) > 0
+        production_box_elements.repair_button.caption = {pending and "fp.technology_choose" or "fp.repair_factory"}
+    end
 
     if invalid_factory_selected then
         local last_modset = lib.porter.format_modset_diff(factory--[[@cast -nil]].last_valid_modset)
@@ -275,6 +286,7 @@ local function build_production_box(player)
     flow_actions.add{type="empty-widget", style="fflib_horizontal_pusher"}
     local button_repair = flow_actions.add{type="button", tags={mod="fp", on_gui_click="repair_factory"},
         caption={"fp.repair_factory"}, mouse_button_filter={"left"}}
+    main_elements.production_box.repair_button = button_repair
     button_repair.style.minimal_width = 0
     button_repair.style.right_margin = 16
     button_repair.style.height = 22

@@ -1,3 +1,4 @@
+local technology = require("util.technology")
 local FactoryItem = require("backend.data.FactoryItem")
 local structures = require("backend.calculation.structures")
 local set_picker_quality
@@ -38,6 +39,7 @@ local function apply_item_filter(player, search_term, infer_quality)
     local modal_elements = modal_data.modal_elements
     local show_unresearched = lib.globals.preferences(player).show_unresearched_items
 
+    if modal_data.technology_mode then return end
     local translations = lib.globals.player_table(player).translation_tables or {}
     local search_quality
     for _, quality in pairs(storage.prototypes.qualities) do
@@ -141,7 +143,7 @@ local function add_item_picker(parent_flow, player)
     local current_item_rows, max_item_rows = 0, 0
     local current_items_in_table_count = 0
     for _, item_proto in ipairs(SORTED_ITEMS) do
-        if not item_proto.hidden and not item_proto.ingredient_only then
+        if not item_proto.hidden and not item_proto.ingredient_only and not item_proto.technology_name then
             local group_name = item_proto.group.name
             local group_id = group_id_cache[group_name]
             local flow_subgroups  ---@type LuaGuiElement
@@ -367,7 +369,8 @@ local function set_item_proto(modal_data, item_proto)
     end
     if item_proto then
         local name = (item_proto.temperature) and item_proto.base_name or item_proto.name
-        item_choice_button.elem_tooltip = (item_proto.type ~= "entity") and {type=item_proto.type, name=name} or nil
+        item_choice_button.elem_tooltip = item_proto.type and item_proto.type ~= "entity"
+            and {type=item_proto.type, name=name} or nil
         item_choice_button.tooltip = item_proto.tooltip
     end
 
@@ -382,19 +385,80 @@ local function update_dialog_submit_button(modal_elements)
     local item_amount = lib.gui.parse_expression_field(modal_elements.item_amount_textfield, true)
 
     local message  ---@type LocalisedString
-    if modal_elements.quality_conflict then
+    if modal_elements.technology_issue then
+        message = {"fp." .. modal_elements.technology_issue}
+    elseif modal_elements.quality_conflict then
         message = {"fp.picker_already_selected", {"fp.pu_product", 1}}
     elseif item_choice_button.sprite == "" then
         message = {"fp.picker_issue_select_item"}
     elseif modal_elements.machine_count_checkbox.state then
         local machine_count = lib.gui.parse_expression_field(modal_elements.machine_count_textfield, true)
         if machine_count == nil then message = {"fp.picker_issue_enter_machine_count"} end
-    elseif item_amount == nil then
+    elseif item_amount == nil and not modal_elements.convert_line_only then
         -- The item amount will be filled even if the item is defined_by ~= "amount"
         message = {"fp.picker_issue_enter_amount"}
     end
 
     modal_dialog.set_submit_button_state(modal_elements, (message == nil), message)
+end
+
+
+local function refresh_technology_picker(player, name)
+    local data = lib.globals.modal_data(player)
+    local elements = data.modal_elements
+    local item = name and prototyper.util.find("items", "custom-technology-" .. name, "entity")
+    local recipe = name and prototyper.util.find("recipes", "impostor-technology-" .. name)
+    elements.technology_issue = nil
+    if name and not recipe then
+        elements.technology_issue = prototypes.technology[name].research_trigger
+            and "technology_trigger" or "technology_no_lab"
+        item = nil
+    end
+    set_item_proto(data, item)
+    local factory = lib.context.get(player, "Factory")
+    local existing = item and factory and factory:find{proto=item}
+    elements.quality_conflict = existing ~= nil and existing ~= data.item
+        and (not data.technology_conversion or existing.id ~= data.technology_conversion.item_id)
+    technology.details(player, name, elements.technology_details)
+    refresh_definition_controls(data)
+    update_dialog_submit_button(elements)
+end
+
+local function set_picker_mode(player, mode)
+    local data = lib.globals.modal_data(player)
+    local elements = data.modal_elements
+    data.technology_mode = mode
+    if elements.picker_content_frame then elements.picker_content_frame.visible = not mode end
+    if elements.quality_selector then elements.quality_selector.parent.visible = not mode end
+    if elements.search_textfield then
+        elements.search_textfield.visible = not mode
+        for _, child in pairs(elements.search_textfield.parent.children) do
+            if child.tags.on_gui_click == "focus_modal_searchfield" then child.visible = not mode end
+        end
+    end
+    elements.titlebar_flow.visible = not mode and not data.item_id and not data.technology_conversion
+    elements.technology_frame.visible = mode
+    elements.belt_flow.visible = not mode
+    elements.item_choice_button.visible = not mode
+    elements.technology_selector.visible = mode
+    elements.amount_label.visible = not elements.convert_line_only
+    elements.item_amount_textfield.visible = not elements.convert_line_only
+    elements.machine_flow.visible = not elements.convert_line_only
+    elements.amount_label.caption = mode and {"fp.technology_rate",
+        {"fp." .. lib.gui.timescale_as_string(data.timescale)}} or
+        {"fp.amount_per", {"fp." .. lib.gui.timescale_as_string(data.timescale)}}
+    if elements.product_mode then
+        elements.product_mode.toggled = not mode
+        elements.technology_mode.toggled = mode
+    end
+    elements.quality_conflict = false
+    elements.technology_issue = nil
+    if mode then refresh_technology_picker(player, elements.technology_selector.elem_value)
+    elseif not data.item_id then
+        set_item_proto(data, nil)
+        refresh_definition_controls(data)
+        update_dialog_submit_button(elements)
+    end
 end
 
 
@@ -474,10 +538,15 @@ local function add_item_pane(parent_flow, modal_data, item)
     item_choice_button.style.size = 40
     item_choice_button.style.right_margin = 12
     modal_elements["item_choice_button"] = item_choice_button
+    modal_elements.technology_selector = flow_amount.add{type="choose-elem-button", elem_type="technology",
+        elem_filters={{filter="hidden", invert=true}}, style="fp_sprite-button_inset", visible=false,
+        tooltip={"fp.technology_choose"}, tags={mod="fp", on_gui_elem_changed="picker_choose_technology"}}
+    modal_elements.technology_selector.style.size = 40
+    modal_elements.technology_selector.style.right_margin = 12
 
 
     local timescale_string = {"fp." .. lib.gui.timescale_as_string(modal_data.timescale)}
-    flow_amount.add{type="label", caption={"fp.amount_per", timescale_string}}
+    modal_elements.amount_label = flow_amount.add{type="label", caption={"fp.amount_per", timescale_string}}
 
     local item_amount = ""
     if item and item.definition.type == "amount" then
@@ -501,6 +570,7 @@ local function add_item_pane(parent_flow, modal_data, item)
 
 
     local flow_belts = create_flow()
+    modal_elements.belt_flow = flow_belts
     local belts_or_lanes = {"fp.pl_" .. modal_data.belts_or_lanes:sub(1, -2), 1}
     flow_belts.add{type="label", caption={"fp.amount_by", belts_or_lanes}}
 
@@ -534,6 +604,7 @@ local function add_item_pane(parent_flow, modal_data, item)
     parent_flow.add{type="line", direction="horizontal"}.style.bottom_margin = 6
 
     local flow_machines = create_flow()
+    modal_elements.machine_flow = flow_machines
     flow_machines.style.horizontal_spacing = 12
     modal_elements["machine_count_checkbox"] = flow_machines.add{type="checkbox", state=(defined_by == "machines"),
         tags={mod="fp", on_gui_checked_state_changed="picker_toggle_machines"},
@@ -557,7 +628,7 @@ local function add_item_pane(parent_flow, modal_data, item)
     refresh_definition_controls(modal_data)
 
     if (item) then set_appropriate_focus(modal_data)
-    else modal_elements.search_textfield.focus() end
+    elseif modal_elements.search_textfield then modal_elements.search_textfield.focus() end
     update_dialog_submit_button(modal_elements)
 end
 
@@ -618,16 +689,28 @@ local function open_picker_dialog(player, modal_data)
         local definition = modal_data.item.definition
         if definition.type == "belts" then modal_data.belt_stack = definition.belt_stack end
     end
+    if modal_data.technology_conversion and modal_data.technology_conversion.item_id then
+        modal_data.item = OBJECT_INDEX[modal_data.technology_conversion.item_id]
+    end
+    modal_data.modal_elements.convert_line_only = modal_data.technology_conversion
+        and not modal_data.technology_conversion.item_id
     modal_data.quality_name = modal_data.item and modal_data.item.quality_proto
         and modal_data.item.quality_proto.name or modal_data.quality_name or "normal"
 
     local content_frame = modal_data.modal_elements.content_frame
     content_frame.style.minimal_width = 325
     content_frame.style.bottom_padding = 6
+    if not modal_data.item_id and not modal_data.technology_conversion then
+        local modes = content_frame.add{type="flow", direction="horizontal"}
+        modal_data.modal_elements.product_mode = modes.add{type="button", caption={"fp.pu_product",2},
+            style="fp_button_push", tags={mod="fp", on_gui_click="picker_mode", technology=false}}
+        modal_data.modal_elements.technology_mode = modes.add{type="button", caption={"fp.technologies"},
+            style="fp_button_push", tags={mod="fp", on_gui_click="picker_mode", technology=true}}
+    end
     add_item_pane(content_frame, modal_data, modal_data.item)
 
     -- The item picker only needs to show when adding a new item
-    if modal_data.item_id == nil then
+    if modal_data.item_id == nil and not modal_data.technology_conversion then
         local titlebar_flow = modal_data.modal_elements.titlebar_flow
         titlebar_flow.visible = true
         titlebar_flow.add{type="sprite-button", sprite="utility/tip_icon", style="fp_button_frame",
@@ -642,7 +725,19 @@ local function open_picker_dialog(player, modal_data)
         apply_item_filter(player, "")
         modal_data.modal_elements.search_textfield.tooltip={"fp.picker_quality_search_tt"}
     end
+    local elements = modal_data.modal_elements
+    local frame = elements.auxiliary_flow.add{type="frame", direction="vertical", style="inside_shallow_frame"}
+    frame.style.padding = 12
+    frame.style.width = 420
+    elements.technology_frame = frame
+    elements.technology_details = frame.add{type="flow", direction="vertical"}
+    if modal_data.technology_conversion then
+        frame.add{type="label", caption={"fp.technology_convert"}}.style.single_line = false
+    end
+    local selected = modal_data.item and technology.name(modal_data.item.proto)
+    if selected and prototypes.technology[selected] then elements.technology_selector.elem_value = selected end
     add_quality_bar(modal_data)
+    set_picker_mode(player, modal_data.technology_mode or selected ~= nil)
 end
 
 ---@param player LuaPlayer
@@ -683,7 +778,14 @@ local function close_picker_dialog(player, action)
             }
         end
 
-        if modal_data.item ~= nil then  -- ie. this is an edit
+        if modal_data.technology_conversion then
+            technology.convert(player, factory, modal_data.technology_conversion, modal_data.item_proto)
+            if modal_data.item then modal_data.item.definition = definition end
+        elseif modal_data.item ~= nil then  -- ie. this is an edit
+            if technology.name(modal_data.item.proto) and modal_data.item.proto.name ~= modal_data.item_proto.name then
+                technology.convert(player, factory, {item_id=modal_data.item.id,
+                    product_name=modal_data.item.proto.name}, modal_data.item_proto)
+            end
             modal_data.item.definition = definition
             modal_data.item.quality_proto = modal_data.item.proto.type == "item"
                 and prototyper.util.find("qualities", modal_data.quality_name) or nil
@@ -746,6 +848,10 @@ listeners.gui = {
         }
     },
     on_gui_click = {
+        {name="picker_mode", handler=function(player, tags) set_picker_mode(player, tags.technology) end},
+        {name="picker_view_technology", handler=function(player, tags)
+            player.open_technology_gui(tags.technology_name)
+        end},
         {
             name = "picker_select_quality",
             handler = function(player, tags, _)
@@ -795,6 +901,9 @@ listeners.gui = {
         }
     },
     on_gui_elem_changed = {
+        {name="picker_choose_technology", handler=function(player, _, event)
+            refresh_technology_picker(player, event.element.elem_value)
+        end},
         {
             name = "picker_choose_quality",
             handler = function(player, _, event)
@@ -859,7 +968,7 @@ listeners.dialog = {
         local action = (modal_data.item_id) and {"fp.edit"} or {"fp.add"}
         return {
             caption = {"", action, " ", {"fp.pl_" .. modal_data.item_category, 1}},
-            search_handler_name = (not modal_data.item_id) and "apply_item_filter" or nil,
+            search_handler_name = (not modal_data.item_id and not modal_data.technology_conversion) and "apply_item_filter" or nil,
             disable_scroll_pane = true,
             show_submit_button = true,
             show_delete_button = (modal_data.item_id ~= nil)
@@ -867,6 +976,26 @@ listeners.dialog = {
     end,
     open = open_picker_dialog,
     close = close_picker_dialog
+}
+
+local function refresh_technology_state(event)
+    for _, player in pairs(game.players) do
+        if (not event.research or event.research.force == player.force)
+                and (not event.player_index or event.player_index == player.index) then
+            local data = lib.globals.modal_data(player)
+            if data and data.technology_mode and data.modal_elements.technology_selector then
+                refresh_technology_picker(player, data.modal_elements.technology_selector.elem_value)
+            end
+        end
+    end
+end
+
+listeners.game = {
+    on_research_started = refresh_technology_state,
+    on_research_finished = refresh_technology_state,
+    on_research_reversed = refresh_technology_state,
+    on_player_changed_force = refresh_technology_state,
+    on_forces_merged = refresh_technology_state
 }
 
 listeners.global = {

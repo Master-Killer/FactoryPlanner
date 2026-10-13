@@ -14,6 +14,7 @@ return {{name="normal", ticks=600, cases={
     testQualityConsumptionInterface=require("suite.consumption-interface"),
     testQualityActions=require("suite.actions"),
     testQualityResearch=require("suite.research"),
+    testTechnologySelector=require("suite.technology"),
     testQualityExchanges=require("suite.exchanges"),
     testQualitySatisfaction=require("suite.satisfaction"),
     testQualityFuels=require("suite.fuels"),
