@@ -861,9 +861,9 @@ factory_listeners.gui = {
             name = "act_on_compact_ingredient",
             actions_table = {
                 filter_entity = {enable=lib.actions.can_filter_entity},
-                pipette = {shortcut="left", input="pipette", core=true, enable=lib.actions.can_pipette},
-                put_into_combinator = {input="put_into_combinator", enable=lib.actions.can_put_into_combinator},
-                factoriopedia = {shortcut="alt-left", enable=lib.actions.can_open_factoriopedia}
+                pipette = {shortcut="left", input="pipette", core=true, show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
+                put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_ingredient_click
         },
@@ -871,7 +871,7 @@ factory_listeners.gui = {
             name = "act_on_compact_recipe",
             actions_table = {
                 open_subfloor = {shortcut="left", show=has_subfloor},
-                factoriopedia = {shortcut="alt-left", enable=lib.actions.can_open_factoriopedia}
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_recipe_click
         },
@@ -886,7 +886,7 @@ factory_listeners.gui = {
         {
             name = "act_on_compact_machine",
             actions_table = {
-                pipette = {shortcut="left", input="pipette", core=true, enable=lib.actions.can_pipette},
+                pipette = {shortcut="left", input="pipette", core=true, show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 factoriopedia = {shortcut="alt-left"}
             },
             handler = handle_machine_click
@@ -894,7 +894,7 @@ factory_listeners.gui = {
         {
             name = "act_on_compact_beacon",
             actions_table = {
-                pipette = {shortcut="left", input="pipette", core=true, enable=lib.actions.can_pipette},
+                pipette = {shortcut="left", input="pipette", core=true, show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 factoriopedia = {shortcut="alt-left"}
             },
             handler = handle_beacon_click
@@ -903,9 +903,9 @@ factory_listeners.gui = {
             name = "act_on_compact_item",
             actions_table = {
                 filter_entity = {enable=lib.actions.can_filter_entity},
-                pipette = {shortcut="left", input="pipette", core=true, enable=lib.actions.can_pipette},
-                put_into_combinator = {input="put_into_combinator", enable=lib.actions.can_put_into_combinator},
-                factoriopedia = {shortcut="alt-left", enable=lib.actions.can_open_factoriopedia}
+                pipette = {shortcut="left", input="pipette", core=true, show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
+                put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_item_click
         }

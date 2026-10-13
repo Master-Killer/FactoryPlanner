@@ -433,9 +433,9 @@ listeners.gui = {
             actions_table = {
                 create_factory = {shortcut="left", core=true, show=is_ingredient, enable=lib.actions.can_add_recipe},
                 copy = {shortcut="shift-right"},
-                pipette = {input="pipette", enable=lib.actions.can_pipette},
-                put_into_combinator = {input="put_into_combinator", enable=lib.actions.can_put_into_combinator},
-                factoriopedia = {shortcut="alt-left", enable=lib.actions.can_open_factoriopedia}
+                pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
+                put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_item_button_click
         }

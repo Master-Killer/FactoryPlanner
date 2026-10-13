@@ -458,7 +458,7 @@ listeners.gui = {
                 cut = {shortcut="control-right", enable=can_cut_recipe},
                 toggle = {shortcut="control-left", enable=lib.actions.can_edit_factory},
                 delete = {input="delete", enable=can_delete_recipe},
-                factoriopedia = {shortcut="alt-left", enable=lib.actions.can_open_factoriopedia}
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_line_recipe_click
         },
@@ -469,7 +469,7 @@ listeners.gui = {
                 edit = {shortcut="left", core=true, enable=lib.actions.can_edit_factory},
                 copy = {shortcut="shift-right"},
                 paste = {shortcut="shift-left", enable=lib.actions.can_edit_factory},
-                pipette = {input="pipette", enable=lib.actions.can_pipette},
+                pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 factoriopedia = {shortcut="alt-left"}
             },
             handler = handle_machine_click
@@ -486,7 +486,7 @@ listeners.gui = {
                 paste = {shortcut="shift-left", enable=lib.actions.can_edit_factory},
                 cut = {shortcut="control-right", enable=lib.actions.can_edit_factory},
                 delete = {input="delete", enable=lib.actions.can_edit_factory},
-                pipette = {input="pipette", enable=lib.actions.can_pipette},
+                pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 factoriopedia = {shortcut="alt-left"}
             },
             handler = handle_beacon_click
@@ -517,9 +517,9 @@ listeners.gui = {
                 prioritize = {shortcut="control-right", show=show_prioritize_item, enable=can_prioritize},
                 copy = {shortcut="shift-right"},
                 paste = {show=show_item_temperature, enable=lib.actions.can_edit_temperature},
-                pipette = {input="pipette", enable=lib.actions.can_pipette},
-                put_into_combinator = {input="put_into_combinator", enable=lib.actions.can_put_into_combinator},
-                factoriopedia = {shortcut="alt-left", enable=lib.actions.can_open_factoriopedia}
+                pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
+                put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_item_click
         },
@@ -532,8 +532,8 @@ listeners.gui = {
                 edit_fuel = {enable=lib.actions.can_edit_factory},
                 copy = {shortcut="shift-right"},
                 paste = {shortcut="shift-left", enable=lib.actions.can_edit_factory},
-                pipette = {input="pipette", enable=lib.actions.can_pipette},
-                put_into_combinator = {input="put_into_combinator", enable=lib.actions.can_put_into_combinator},
+                pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
+                put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
                 factoriopedia = {shortcut="alt-left"}
             },
             handler = handle_fuel_click

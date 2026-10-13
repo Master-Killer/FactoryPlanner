@@ -6,6 +6,13 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.13
+Date: 13. 10. 2026
+  Changes:
+    - Hide Pipette, Put into combinator, and Open in Factoriopedia when the selected object has no applicable target, in both views and district menus.
+    - Keep these actions and their shortcuts available for supported objects.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.12
 Date: 13. 10. 2026
   Features:

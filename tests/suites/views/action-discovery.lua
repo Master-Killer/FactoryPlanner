@@ -6,7 +6,9 @@ local function menu(player, handler, flags)
     modal_dialog.open_context_menu(player,{mod="fp",on_gui_click=handler,flags=flags},
         handler,GUI_HANDLERS[handler].actions,{x=100,y=100})
     local result = {}
-    for _, button in pairs(lib.globals.ui_state(player).context_menu.children[1].children) do
+    local context_menu = lib.globals.ui_state(player).context_menu
+    if not context_menu then return result end
+    for _, button in pairs(context_menu.children[1].children) do
         result[button.tags.action] = button.enabled
     end
     modal_dialog.close_context_menu(player)
@@ -35,6 +37,23 @@ return {
                     "Prioritize must be hidden for solvers that cannot run it")
                 local tooltip=lib.actions.generate_tooltip(GUI_HANDLERS.act_on_line_item.actions,flags,true)
                 assert(contains(tooltip,"prioritize")== (solver_name=="sequential"))
+            end
+            for name, handler in pairs(GUI_HANDLERS) do
+                if handler.actions then
+                    for _, action in pairs(handler.actions) do
+                        if action.enable==lib.actions.can_pipette or action.enable==lib.actions.can_put_into_combinator
+                                or action.enable==lib.actions.can_open_factoriopedia then
+                            local absent={cursor=false,factoriopedia=false}
+                            local available={cursor=true,factoriopedia=true}
+                            assert(not lib.actions.is_visible(action,absent),name..": unavailable action must be hidden")
+                            assert(lib.actions.is_visible(action,available),name..": available action must remain visible")
+                            local hidden=menu(player,name,absent)
+                            local shown=menu(player,name,available)
+                            assert(hidden[action.name]==nil and shown[action.name]==true,
+                                name..": target-dependent menu actions must match availability")
+                        end
+                    end
+                end
             end
             local choices=menu(player,"act_on_item_box",{top_level=true,move_left=false,move_right=true})
             assert(choices.move_left==false and choices.move_right==true,
