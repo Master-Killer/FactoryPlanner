@@ -6,6 +6,15 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.3
+Date: 13. 10. 2026
+  Changes:
+    - Show configured items before items from the last recipe, without duplicates.
+    - Use item labels in the Simplex footer.
+  Bugfixes:
+    - Include the machine fuel and its quality among items from the last recipe.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.2
 Date: 13. 10. 2026
   Features:
