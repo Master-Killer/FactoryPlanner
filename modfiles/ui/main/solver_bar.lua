@@ -59,6 +59,73 @@ local function flow_title(item)
     return item.proto and lib.format.quality_title(item.proto, item.quality) or item.key
 end
 
+local flow_filters = {"all", "input", "output", "configured"}
+
+local function browser_state(player, factory)
+    local state = lib.globals.ui_state(player)
+    local browser = state.simplex_flow_browser
+    if not browser or browser.factory_id ~= factory.id then
+        browser = {factory_id=factory.id, open=false, search="", filter=1}
+        state.simplex_flow_browser = browser
+    end
+    return browser
+end
+
+local function external_balance(factory, key)
+    local input, output = 0, 0
+    for _, item in pairs(factory.top_floor.ingredients) do
+        if structures.pack_item(item) == key then input=input+item.amount end
+    end
+    for _, item in pairs(factory.top_floor.byproducts) do
+        if structures.pack_item(item) == key then output=output+item.amount end
+    end
+    return input, output
+end
+
+local function add_flow_button(parent, item, policies)
+    local mode = policies[item.key] or "default"
+    local tooltip = {"", flow_title(item), "\n", {"fp.flow_mode_" .. mode}, "\n",
+        {"fp.flow_mode_" .. mode .. "_tt"}, "\n", {"fp.flow_click_tt"}}
+    if not item.active then tooltip[#tooltip+1] = {"fp.flow_inactive_tt"} end
+    local button = parent.add{type="sprite-button", sprite=item.proto and item.proto.sprite or "utility/questionmark",
+        tooltip=tooltip, style="fflib_slot_button_" .. flow_colors[mode], mouse_button_filter={"left-and-right"},
+        tags={mod="fp", on_gui_click="switch_simplex_flow", item_key=item.key}}
+    button.quality = item.quality and item.quality.name or nil
+    return button
+end
+
+local function refresh_flow_browser(player, factory, floor)
+    local elements = lib.globals.main_elements(player).solver_bar
+    local container = elements.browser_items
+    if not container or not container.valid then return end
+    container.clear()
+    local state = browser_state(player, factory)
+    local filter = flow_filters[state.filter]
+    local term = helpers.multilingual_to_lower(state.search)
+    local translations = lib.globals.player_table(player).translation_tables or {}
+    local policies = factory.simplex_flow_constraints or {}
+    local inputs, outputs = {}, {}
+    for _, item in pairs(factory.top_floor.ingredients) do structures.map.add(inputs,item) end
+    for _, item in pairs(factory.top_floor.byproducts) do structures.map.add(outputs,item) end
+    local count = 0
+    for _, item in ipairs(get_flow_items(factory, floor)) do
+        local proto = item.proto
+        local name = proto and proto.name or item.key
+        local translated = proto and translations[proto.type] and translations[proto.type][name] or name
+        local quality_name = structures.unpack_item(item.key).quality or ""
+        local translated_quality = translations.quality and translations.quality[quality_name] or quality_name
+        local search = helpers.multilingual_to_lower(translated .. " " .. name .. " " .. translated_quality .. " " .. quality_name)
+        local input, output = inputs[item.key] or 0, outputs[item.key] or 0
+        local matches_filter = filter == "all" or filter == "configured" and policies[item.key]
+            or not factory.top_floor.solver_error and (filter == "input" and input > 0 or filter == "output" and output > 0)
+        if matches_filter and string.find(search, term, 1, true) then
+            add_flow_button(container, item, policies)
+            count=count+1
+        end
+    end
+    elements.browser_empty.visible = count == 0
+end
+
 local function refresh_simplex_flows(player, factory, floor, parent)
     local ui_state = lib.globals.ui_state(player)
     local selected = ui_state.simplex_flow_selection
@@ -69,28 +136,29 @@ local function refresh_simplex_flows(player, factory, floor, parent)
     local row = parent.add{type="flow", direction="horizontal"}
     row.style.vertical_align = "center"
     row.add{type="label", caption={"fp.flow_choices"}, tooltip={"fp.flow_choices_tt"}, style="bold_label"}
+    local browser = browser_state(player, factory)
+    row.add{type="button", caption={"fp.flow_browse"}, tooltip={"fp.flow_browse_tt"}, style="fp_button_push",
+        toggled=browser.open, tags={mod="fp", on_gui_click="toggle_flow_browser"}, mouse_button_filter={"left"}}
+
     local selected_item
     local function group(caption, predicate)
         local added = false
         for _, item in ipairs(items) do
             if predicate(item) then
                 if not added then row.add{type="label", caption={caption}}; added=true end
-                local mode = policies[item.key] or "default"
-                local title = flow_title(item)
-                local tooltip = {"", title, "\n", {"fp.flow_mode_" .. mode}, "\n", {"fp.flow_click_tt"}}
-                if not item.active then tooltip[#tooltip+1] = {"fp.flow_inactive_tt"} end
-                local button = row.add{type="sprite-button", sprite=item.proto and item.proto.sprite or "utility/questionmark",
-                    tooltip=tooltip, style="fflib_slot_button_" .. flow_colors[mode],
-                    mouse_button_filter={"left-and-right"},
-                    tags={mod="fp", on_gui_click="switch_simplex_flow", item_key=item.key}}
-                button.quality = item.quality and item.quality.name or nil
+                add_flow_button(row, item, policies)
                 if selected and selected.item_key == item.key then selected_item = item end
             end
         end
     end
     group("fp.flow_recent", function(item) return item.recent and item.active end)
     group("fp.flow_selected", function(item) return (not item.recent or not item.active) and policies[item.key] end)
-    group("fp.flow_other", function(item) return not item.recent and item.active and not policies[item.key] end)
+    local others_shown = 0
+    group("fp.flow_other", function(item)
+        if item.recent or not item.active or policies[item.key] then return false end
+        others_shown=others_shown+1
+        return others_shown <= 8
+    end)
     if selected_item then
         local editor = parent.add{type="flow", direction="horizontal"}
         editor.style.vertical_align = "center"
@@ -104,6 +172,41 @@ local function refresh_simplex_flows(player, factory, floor, parent)
             tooltip={"fp.flow_direction_tt"},
             tags={mod="fp", on_gui_selection_state_changed="choose_simplex_flow_mode", item_key=selected_item.key}}
         if not selected_item.active then editor.add{type="label", caption={"fp.flow_inactive"}} end
+        local caption
+        if not selected_item.active then caption={"fp.flow_inactive_tt"}
+        elseif factory.top_floor.solver_error then caption={"fp.flow_result_unavailable"}
+        else
+            local input, output = external_balance(factory, selected_item.key)
+            if input > 0 or output > 0 then
+                local _, amount = item_views.process_item(player, selected_item.proto, math.max(input,output), nil, " · ")
+                caption={input > 0 and "fp.flow_result_input" or "fp.flow_result_output", amount}
+            else caption={"fp.flow_result_balanced"} end
+        end
+        editor.add{type="label", caption=caption, tags={flow_balance=true}}
+
+    end
+    local elements = lib.globals.main_elements(player).solver_bar
+    elements.browser_items = nil
+    if browser.open then
+        local toolbar = parent.add{type="flow", direction="horizontal"}
+        toolbar.style.vertical_align = "center"
+        local search = toolbar.add{type="textfield", text=browser.search, tooltip={"fp.flow_search_tt"},
+            tags={mod="fp", on_gui_text_changed="search_flow_objects"}}
+        search.style.width = 180
+        local labels = {}
+        for index, filter in ipairs(flow_filters) do labels[index]={"fp.flow_filter_" .. filter} end
+        toolbar.add{type="drop-down", items=labels, selected_index=browser.filter,
+            tags={mod="fp", on_gui_selection_state_changed="filter_flow_objects"}}
+        local pane = parent.add{type="scroll-pane", style="naked_scroll_pane",
+            horizontal_scroll_policy="never", vertical_scroll_policy="auto"}
+        pane.style.maximal_height = 120
+        local width = lib.globals.main_elements(player).flows.right_vertical.style.minimal_width
+        local columns = math.max(1, math.floor((width-40)/40))
+        local grid = pane.add{type="table", column_count=columns}
+        grid.style.horizontal_spacing=0; grid.style.vertical_spacing=0
+        elements.browser_items = grid
+        elements.browser_empty = parent.add{type="label", caption={"fp.flow_no_matches"}}
+        refresh_flow_browser(player, factory, floor)
     end
 end
 
@@ -258,7 +361,27 @@ end
 local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
+    on_gui_text_changed = {
+        {
+            name = "search_flow_objects",
+            handler = function(player, _, event)
+                local factory = lib.context.get(player, "Factory")
+                if not factory then return end
+                browser_state(player, factory).search = event.element.text
+                refresh_flow_browser(player, factory, lib.context.get(player, "Floor"))
+            end
+        }
+    },
     on_gui_selection_state_changed = {
+        {
+            name = "filter_flow_objects",
+            handler = function(player, _, event)
+                local factory = lib.context.get(player, "Factory")
+                if not factory then return end
+                browser_state(player, factory).filter = event.element.selected_index
+                refresh_flow_browser(player, factory, lib.context.get(player, "Floor"))
+            end
+        },
         {
             name = "choose_simplex_flow_mode",
             handler = function(player, tags, event)
@@ -268,6 +391,16 @@ listeners.gui = {
         }
     },
     on_gui_click = {
+        {
+            name = "toggle_flow_browser",
+            handler = function(player)
+                local factory = lib.context.get(player, "Factory")
+                if not factory then return end
+                local browser = browser_state(player, factory)
+                browser.open = not browser.open
+                lib.gui.run_refresh(player, "solver_bar")
+            end
+        },
         {
             name = "switch_simplex_flow",
             handler = function(player, tags, event)

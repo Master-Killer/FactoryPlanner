@@ -35,6 +35,17 @@ else
   printf '[path]\nread-data=%s\nwrite-data=%s\n' "$READ_DATA" "$INSTANCE" > "$CONFIG"
 fi
 
+# Keep native achievement notifications out of GUI captures in this isolated instance.
+if [ "${FP_TEST_GRAPHICS:-0}" = "1" ]; then
+  awk '
+    /^[[:space:];]*hide-achievement-popups=/ { next }
+    /^\[other\]$/ { found=1; print; print "hide-achievement-popups=true"; next }
+    { print }
+    END { if (!found) print "[other]\nhide-achievement-popups=true" }
+  ' "$CONFIG" > "$CONFIG.graphics"
+  mv "$CONFIG.graphics" "$CONFIG"
+fi
+
 if [ "${FACTORIO_GUI_LAUNCH:-0}" = "1" ]; then
   FACTORIO_APP=${FACTORIO%/Contents/MacOS/factorio}
   exec /usr/bin/open -W -n -a "$FACTORIO_APP" --args -c "$CONFIG" "$@"

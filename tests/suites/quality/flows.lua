@@ -107,7 +107,8 @@ return {
         local root=lib.globals.main_elements(player).main_frame
         local function find(action,key,parent)
             for _,child in pairs((parent or root).children) do
-                if (child.tags.on_gui_click==action or child.tags.on_gui_selection_state_changed==action)
+                if (child.tags.on_gui_click==action or child.tags.on_gui_selection_state_changed==action
+                    or child.tags.on_gui_text_changed==action)
                     and (not key or child.tags.item_key==key) then return child end
                 local found=find(action,key,child); if found then return found end
             end
@@ -153,6 +154,77 @@ return {
         assert(factory.simplex_flow_constraints[inactive]==nil)
         assert(not find("choose_simplex_flow_mode",inactive), "The inactive setting disappears only after explicit reset")
 
+        dispatch(find("toggle_flow_browser"),defines.events.on_gui_click)
+        local elements=lib.globals.main_elements(player).solver_bar
+        local search=find("search_flow_objects")
+        local filter=find("filter_flow_objects")
+        local machines=producer.machine.amount
+        search.text="copper"
+        dispatch(search,defines.events.on_gui_text_changed)
+        assert(search.valid and helpers.approx(producer.machine.amount,machines),
+            "Searching must keep the text field alive and must not recalculate production")
+        assert(#elements.browser_items.children>0)
+        for _,button in pairs(elements.browser_items.children) do
+            assert(string.find(button.tags.item_key,"copper",1,true), "Search must filter the list")
+        end
+        filter.selected_index=2; dispatch(filter,defines.events.on_gui_selection_state_changed)
+        assert(#elements.browser_items.children==1 and elements.browser_items.children[1].tags.item_key==copper,
+            "The external-input filter must show the actual qualified copper deficit")
+        filter.selected_index=3; dispatch(filter,defines.events.on_gui_selection_state_changed)
+        assert(elements.browser_empty.visible and find("switch_simplex_flow",iron),
+            "An empty result must not hide existing choices")
+        search.text=""; dispatch(search,defines.events.on_gui_text_changed)
+        filter.selected_index=4; dispatch(filter,defines.events.on_gui_selection_state_changed)
+        assert(#elements.browser_items.children==2, "The configured filter must retain both explicit choices")
+        local player_table=lib.globals.player_table(player)
+        local original_translations=player_table.translation_tables
+        player_table.translation_tables={item={["copper-plate"]="Cuivre traduit"},quality={rare="Qualité spéciale"}}
+        search.text="CUIVRE"; dispatch(search,defines.events.on_gui_text_changed)
+        assert(#elements.browser_items.children==1, "Search must use translated object names without case sensitivity")
+        search.text="spéciale"; dispatch(search,defines.events.on_gui_text_changed)
+        assert(#elements.browser_items.children==2, "Search must distinguish qualities by translated names")
+        player_table.translation_tables=original_translations
+        search.text=""; dispatch(search,defines.events.on_gui_text_changed)
+        filter.selected_index=1; dispatch(filter,defines.events.on_gui_selection_state_changed)
+        click(copper,defines.mouse_button_type.right)
+        if not find("choose_simplex_flow_mode",copper) then click(copper,defines.mouse_button_type.right) end
+        local balance_label
+        for _,child in pairs(lib.globals.main_elements(player).solver_bar.flow.children) do
+            for _,element in pairs(child.children) do
+                if element.tags.flow_balance then balance_label=element end
+            end
+        end
+        assert(balance_label and balance_label.caption[1]=="fp.flow_result_input", "The selected flow must display its actual balance")
+        factory:set_flow_constraint(copper,"output"); solver.update(player,factory); lib.gui.run_refresh(player,"production")
+        for _,child in pairs(lib.globals.main_elements(player).solver_bar.flow.children) do
+            for _,element in pairs(child.children) do
+                if element.tags.flow_balance then
+                    assert(element.caption[1]=="fp.flow_result_unavailable", "An impossible plan must not display a zero balance")
+                end
+            end
+        end
+        factory:set_flow_constraint(copper,"free"); solver.update(player,factory); lib.gui.run_refresh(player,"production")
+        assert(lib.globals.ui_state(player).simplex_flow_browser.open,
+            "Recalculating must preserve the open list and its filters")
+        dispatch(find("toggle_flow_browser"),defines.events.on_gui_click)
+
+        local extra_count=0
+        for _,proto in pairs(prototyper.util.find("items",nil,"item").members) do
+            local extra=c.FactoryItem.init(proto)
+            extra.definition.amount=0; factory:insert(extra)
+            extra_count=extra_count+1
+            if extra_count==60 then break end
+        end
+        assert(extra_count==60, "The large-list fixture needs sixty distinct ordinary objects")
+        solver.update(player,factory); lib.gui.run_refresh(player,"production")
+        assert(helpers.approx(target.amount,1), "Opening a larger catalogue must not alter the qualified balance")
+        dispatch(find("toggle_flow_browser"),defines.events.on_gui_click)
+        local grid=lib.globals.main_elements(player).solver_bar.browser_items
+        assert(#grid.children>=60 and #grid.children>grid.column_count,
+            "A large list must wrap into multiple rows instead of a single horizontal strip")
+        assert(grid.parent.style.maximal_height==120)
+        dispatch(find("toggle_flow_browser"),defines.events.on_gui_click)
+
         if options.screenshots and options.filter~="" then
             lib.globals.ui_state(player).simplex_flow_selection=nil
             lib.gui.run_refresh(player,"production")
@@ -171,6 +243,15 @@ return {
                 script.on_nth_tick(606,nil)
                 game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
                     path="quality-ui/flow-direction.png"}
+            end)
+            script.on_nth_tick(608,function()
+                script.on_nth_tick(608,nil)
+                dispatch(find("toggle_flow_browser"),defines.events.on_gui_click)
+            end)
+            script.on_nth_tick(610,function()
+                script.on_nth_tick(610,nil)
+                game.take_screenshot{player=player,show_gui=true,force_render=true,resolution=resolution,
+                    path="quality-ui/flow-browser.png"}
             end)
         end
 

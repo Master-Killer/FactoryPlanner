@@ -242,6 +242,11 @@ function prototyper.util.build_translation_dictionaries()
         end
     end
 
+    lib.translator.new("quality")
+    for _, proto in pairs(storage.prototypes.qualities) do
+        lib.translator.add("quality", proto.name, proto.localised_name)
+    end
+
     lib.translator.new("recipe")
     for _, proto in pairs(storage.prototypes.recipes) do
         lib.translator.add("recipe", proto.name, proto.localised_name)
