@@ -98,11 +98,10 @@ end
 ---@return LocalisedString
 local function format_effect(value, color)
     if value == nil then return "" end
-    local epsilon = (value < 0) and -1e-4 or 1e-4
     -- Turn value into percentage, and divide out precision multiplier
-    local percentage = value * 100 / MAGIC_NUMBERS.effect_precision + epsilon
-    -- Show leading sign, two decimals, and remove trailing zeros
-    local effect = ("%+.2f"):format(percentage):gsub("%.?0+$", "")
+    local percentage = value * 100 / MAGIC_NUMBERS.effect_precision
+    -- Keep the explicit sign and the shared display precision.
+    local effect = (percentage >= 0 and "+" or "") .. lib.format.decimal(percentage)
     return {"fp.effect_value", color, effect}
 end
 

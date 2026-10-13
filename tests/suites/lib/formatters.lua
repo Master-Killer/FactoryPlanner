@@ -123,130 +123,51 @@ return {
         end
     },
 
-    special_amount = {
-        check = function()
-            local c = helpers.collector()
-            for _, name in ipairs{
-                "custom-electric-power", "custom-heat-power", "custom-heating-power", "custom-pollution"
+    special_amount = {check=function()
+        for _, name in ipairs{"custom-electric-power", "custom-heat-power", "custom-heating-power", "custom-pollution"} do
+            for _, case in ipairs{
+                {32.00001, "32.00 ", ""}, {32.04e6, "32.04 ", "fp.prefix_mega"},
+                {0.00001, "0.00 ", ""}, {999.994, "999.99 ", ""},
+                {999.995, "1.00 ", "fp.prefix_kilo"}, {-1500, "-1.50 ", "fp.prefix_kilo"}
             } do
-                for _, case in ipairs{
-                    {32.00001, 32, "32 ", ""},
-                    {32.00001e6, 32e6, "32 ", "fp.prefix_mega"},
-                    {32.04e6, 33e6, "32.04 ", "fp.prefix_mega"},
-                    {0.00001, 0.1, "≤0.0001 ", ""}
-                } do
-                    local button, tooltip = lib.format.special_amount(name, case[1])
-                    local prefix = type(tooltip[3]) == "table" and tooltip[3][1] or tooltip[3]
-                    c.check(button == case[2] and tooltip[2] == case[3] and prefix == case[4],
-                        name .. ": button and tooltip for " .. case[1])
-                end
+                local button, tooltip = lib.format.special_amount(name, case[1])
+                local prefix = type(tooltip[3]) == "table" and tooltip[3][1] or tooltip[3]
+                assert(button == case[1] and tooltip[2] == case[2] and prefix == case[3])
             end
-
-            c.done()
         end
-    },
-
-    machine_amount = {
-        check = function()
-            local c = helpers.collector()
-            local function run(amount, ceil_number, expected_button, expected_tooltip, expected_plural, label)
-                local button, tooltip = lib.format.machine_amount(amount, ceil_number)
-                c.check(button == expected_button, label .. ": button count")
-                c.check(tooltip[3] == expected_tooltip, label .. ": tooltip count")
-                if expected_plural then
-                    c.check(tooltip[5][2] == expected_plural, label .. ": plural count")
-                end
-            end
-
-            run(0, false, nil, nil, nil, "zero")
-            run(32, false, 32, "32", 2, "integer")
-            run(32.00001, false, 32, "32", 2, "issue 908")
-            run(32.004, false, 32, "32", 2, "fraction below tooltip precision")
-            run(32.006, false, 32.1, "32.01", 2, "fraction above tooltip precision")
-            run(32.04, false, 32.1, "32.04", 2, "meaningful fraction")
-            run(1.00001, false, 1, "1", 1, "rounded singular")
-            run(0.00001, false, 0.1, "≤0.0001", 2, "tiny amount")
-            run(32.00001, true, 32, "32", 2, "compact near integer")
-            run(32.04, true, 33, "32.04", 2, "compact fraction")
-            run(0.00001, true, 1, "≤0.0001", 2, "compact tiny amount")
-
-            c.done()
+    end},
+    machine_amount = {check=function()
+        for _, case in ipairs{
+            {32, "32", 2}, {32.006, "32.01", 2}, {32.04, "32.04", 2},
+            {1.00001, "1.00", 1}, {0.00001, "0.00", 2}
+        } do
+            local button, tooltip = lib.format.machine_amount(case[1])
+            assert(button == case[1] and tooltip[3] == case[2] and tooltip[5][2] == case[3])
         end
-    },
-
-    button_number = {
-        check = function()
-            local c = helpers.collector()
-            local function run(input, expected, label)
-                local result = lib.format.button_number(input)
-                local success = math.abs(result - expected) <= 1e-9 * math.max(1, math.abs(expected))
-                c.check(success, string.format("[%s]: %.10g -> expected %.10g, got %.10g",
-                    label, input, expected, result))
-            end
-
-            -- Spec examples
-            run(0.0234567891,  0.1,     "spec -2")
-            run(0.2345678912,  0.3,     "spec -1")
-            run(2.345678912,   2.4,     "spec 0")
-            run(23.45678912,   23.5,    "spec 1")
-            run(234.5678912,   235,     "spec 2")
-            run(2345.678912,   2400,    "spec 3")
-            run(23456.78912,   24000,   "spec 4")
-            run(234567.8912,   235000,  "spec 5")
-            run(2345678.912,   2.4e6,   "spec 6")
-            run(23456789.12,   24e6,    "spec 7")
-            run(234567891.2,   235e6,   "spec 8")
-
-            -- Zero and very small (all collapse to 0.1)
-            run(0,      0,    "zero")
-            run(0.001,  0.1,  "tiny")
-            run(0.05,   0.1,  "< 0.1")
-            run(0.099,  0.1,  "near 0.1")
-
-            -- Exact clean values (must not bump up)
-            run(0.1,   0.1,   "exact 0.1")
-            run(2.3,   2.3,   "exact 2.3")
-            run(10.0,  10.0,  "exact 10")
-            run(23.5,  23.5,  "exact 23.5")
-            run(235,   235,   "exact 235")
-            run(2400,  2400,  "exact 2.4k")
-
-            -- No-suffix threshold (100): below uses 1 decimal, above uses 0
-            run(99.9,   99.9,  "99.9 exact")
-            run(99.91,  100,   "99.91 -> 100")
-            run(100,    100,   "100 exact")
-            run(100.1,  101,   "100.1 -> 101")
-
-            -- k-scale boundary crossings
-            run(999,     999,     "999")
-            run(999.5,   1000,    "999.5 -> 1.0k")
-            run(1000,    1000,    "1k exact")
-            run(1001,    1100,    "1001 -> 1.1k")
-            run(9999,    10000,   "9.999k -> 10k")
-            run(10000,   10000,   "10k exact")
-            run(10001,   11000,   "10.001k -> 11k")
-            run(99999,   100000,  "99.999k -> 100k")
-            run(100000,  100000,  "100k exact")
-            run(999999,  1e6,     "999.999k -> 1M")
-
-            -- M-scale
-            run(1e6,      1e6,    "1M exact")
-            run(1.001e6,  1.1e6,  "1.001M -> 1.1M")
-            run(9.999e6,  10e6,   "9.999M -> 10M")
-            run(99.9e6,   100e6,  "99.9M -> 100M")
-            run(999.9e6,  1e9,    "999.9M -> 1G")
-
-            -- Extended SI: G, T, P, E
-            run(2.345e9,   2.4e9,   "G 1-dec")
-            run(23.45e9,   24e9,    "G 0-dec")
-            run(234.5e9,   235e9,   "G 0-dec b")
-            run(2.345e12,  2.4e12,  "T 1-dec")
-            run(23.45e12,  24e12,   "T 0-dec")
-            run(2.345e15,  2.4e15,  "P 1-dec")
-            run(2.345e18,  2.4e18,  "E 1-dec")
-            run(234.5e18,  235e18,  "E 0-dec")
-
-            c.done()
+        local button = lib.format.machine_amount(0)
+        assert(button == nil)
+    end},
+    button_number = {check=function()
+        for _, case in ipairs{
+            {0, "0"}, {1, "1"}, {0.701, "0.70"}, {0.705, "0.71"},
+            {1.005, "1.01"}, {-1.005, "-1.01"}, {0.004, "0.00"}, {0.005, "0.01"}, {23.456, "23.46"}, {234.561, "234.56"},
+            {999.994, "999.99"}, {999.995, "1.00k"}, {1001, "1.00k"},
+            {999994, "999.99k"}, {999995, "1.00M"}, {32.04e6, "32.04M"},
+            {2.345e9, "2.35G"}, {-0.705, "-0.71"}, {-0.001, "0.00"}
+        } do
+            assert(lib.format.button_caption(case[1]) == case[2],
+                tostring(case[1]) .. ": " .. lib.format.button_caption(case[1]))
+            assert(lib.format.amount(case[1]) == case[1])
         end
-    }
+        -- Both overlays must keep their order and allow clicks to reach the button.
+        local player = game.players[1]
+        local button = lib.gui.add_amount_button(player.gui.screen,
+            {type="sprite-button", sprite="item/iron-plate", style="fflib_slot_button_default",
+                number=0.701, secondary_number=32.04e6})
+        assert(button.number == nil and button.secondary_number == nil)
+        local labels = button.children[1].children
+        assert(labels[1].caption == "32.04M" and labels[2].caption == "0.70")
+        assert(labels[1].ignored_by_interaction and labels[2].ignored_by_interaction)
+        button.destroy()
+    end}
 }

@@ -65,43 +65,44 @@ function _format.SI_value(value, unit, precision)
 end
 
 
--- Factorio truncates (rather than rounds) numbers on item buttons to fit the available space,
--- so a value like 1.09 displays as "1.0" instead of "1.1". To compensate, we pre-ceil the number
--- at the same precision Factorio will use, so that truncation produces the correct rounded result.
---
--- Factorio fits each number into ~4 characters including any SI suffix (k, M, G, T, P, E, ...).
--- This means:
---   no suffix:   1 decimal for values under 100 (e.g. "23.4"), 0 decimals from 100-999 (e.g. "234")
---   with suffix: 1 decimal for values under 10  (e.g. "2.3k"), 0 decimals from 10 up   (e.g. "23k")
--- The no-suffix range gets a wider threshold (100 vs 10) because the absent suffix character
--- leaves room for an extra digit before decimals have to be dropped.
---
--- The 1e-9 epsilon prevents float representation noise (e.g. 2.3 stored as 2.2999...99) from
--- spuriously bumping a clean value up to the next display increment.
+-- Exact integers have no decimals; fractional values round half away from zero.
 ---@param value number
----@return number
-function _format.button_number(value)
-    if value <= 0 then return value end
-
-    local tier = math.max(0, math.floor(math.log(value, 10) / 3))
-    local scale = 10 ^ (3 * tier)
-    local scaled = value / scale
-    local threshold = (tier == 0) and 100 or 10
-    local factor = (scaled < threshold) and 10 or 1
-    return math.ceil(scaled * factor - 1e-9) / factor * scale
+---@return string
+function _format.decimal(value)
+    if value == math.floor(value) then return ("%.0f"):format(value) end
+    local magnitude = math.abs(value)
+    if magnitude < 1e13 then
+        local scaled = magnitude * 100
+        -- Absorb representation noise at decimal half-way values such as 1.005.
+        magnitude = math.floor(scaled + 0.5 + scaled * 2 ^ -51) / 100
+    end
+    local sign = value < 0 and magnitude ~= 0 and "-" or ""
+    return sign .. ("%.2f"):format(magnitude)
 end
 
+-- Keep the raw amount until the display scale is chosen to avoid double rounding.
+---@param value number
+---@return string
+function _format.button_caption(value)
+    local suffixes = {"", "k", "M", "G", "T", "P", "E", "Z", "Y"}
+    local tier = 0
+    while math.abs(value) >= 1000 and tier < #suffixes - 1 do
+        value = value / 1000
+        tier = tier + 1
+    end
+    if tonumber(_format.decimal(math.abs(value))) >= 1000 and tier < #suffixes - 1 then
+        value = value / 1000
+        tier = tier + 1
+    end
+    return _format.decimal(value) .. suffixes[tier + 1]
+end
 
 ---@param value number
 ---@return number button_number
 ---@return string tooltip_number
 function _format.amount(value)
-    local tooltip_number = _format.number(value, MAGIC_NUMBERS.formatting_precision)
-    -- Tiny values formatted with ≤ fall back to the raw amount
-    local display_amount = tonumber(tooltip_number) or value
-    return _format.button_number(display_amount), tooltip_number
+    return value, _format.decimal(value)
 end
-
 
 ---@param name string
 ---@param amount number
@@ -109,22 +110,29 @@ end
 ---@return LocalisedString tooltip_line
 function _format.special_amount(name, amount)
     local unit = lib.is_special_power_item(name) and "W" or "E/m"
-    local tooltip, display_amount = _format.SI_value(amount, unit, MAGIC_NUMBERS.formatting_precision)
-    return _format.button_number(display_amount), tooltip
+    local magnitude, tier = math.abs(amount), 0
+    while magnitude >= 1000 and tier < #prefixes - 1 do
+        magnitude = magnitude / 1000
+        tier = tier + 1
+    end
+    if tonumber(_format.decimal(magnitude)) >= 1000 and tier < #prefixes - 1 then
+        magnitude = magnitude / 1000
+        tier = tier + 1
+    end
+    local prefix = tier == 0 and "" or {"fp.prefix_" .. prefixes[tier + 1]}
+    return amount, {"", _format.decimal(amount < 0 and -magnitude or magnitude) .. " ", prefix, units[unit]}
 end
 
 
 ---@param amount number
----@param ceil_number boolean
 ---@return number? button_number
 ---@return LocalisedString tooltip_line
-function _format.machine_amount(amount, ceil_number)
+function _format.machine_amount(amount)
     if amount == 0 then return nil, {""} end
 
     local button_number, tooltip_number = _format.amount(amount)
-    if ceil_number then button_number = math.ceil(button_number) end
 
-    local plural_parameter = (tooltip_number == "1") and 1 or 2
+    local plural_parameter = (tonumber(tooltip_number) == 1) and 1 or 2
     local tooltip_line = {"", "\n", tooltip_number, " ", {"fp.pl_machine", plural_parameter}}
 
     return button_number, tooltip_line

@@ -113,11 +113,11 @@ local function update_effectivity_label(modal_data)
     local quality_level = beacon.quality_proto--[[@as FPQualityPrototype]].level
     local distribution_effectivity = (proto.effectivity
         + proto.distribution_effectivity_bonus_per_quality_level * quality_level) * 100
-    local effectivity = ("%.2f"):format(beacon:overall_effectivity() * 100):gsub("%.?0+$", "")
+    local effectivity = lib.format.decimal(beacon:overall_effectivity() * 100)
     local label = modal_data.modal_elements.effectivity_label
     label.caption = effectivity .. "%"
     label.tooltip = {"fp.beacon_effectivity_tt", beacon.amount, beacon:profile_multiplier(),
-        ("%.2f"):format(distribution_effectivity):gsub("%.?0+$", ""), effectivity}
+        lib.format.decimal(distribution_effectivity), effectivity}
 end
 
 ---@param modal_data BeaconDialogModalData

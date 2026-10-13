@@ -245,3 +245,21 @@ styles["fp_label_frame_title"] = {
     parent = "frame_title",
     top_margin = -3
 }
+
+-- Amount overlays keep the existing slot size and leave room for the quality badge.
+styles["fp_amount_label"] = {
+    type = "label_style",
+    parent = "count_label",
+    font = "fp_amount_font",
+    font_color = {1, 1, 1},
+    width = 40,
+    horizontal_align = "right",
+    single_line = true,
+    right_padding = 2,
+    bottom_padding = 1
+}
+
+data:extend{
+    {type="font", name="fp_amount_font", from="default-bold", size=11, border=true, border_color={}},
+    {type="font", name="fp_amount_font_compact", from="default-bold", size=9, border=true, border_color={}}
+}

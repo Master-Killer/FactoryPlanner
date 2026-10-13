@@ -176,7 +176,7 @@ local function add_modules_flow(parent_flow, line, module_set, metadata)
         local quality_proto = module.quality_proto
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", module.proto.localised_name}
             or {"fp.tt_title_with_note", module.proto.localised_name, quality_proto.rich_text}
-        local number_line = {"", "\n", module.amount, " ", {"fp.pl_module", module.amount}}
+        local number_line = {"", "\n", lib.format.decimal(module.amount), " ", {"fp.pl_module", module.amount}}
         local tooltip = {"", title_line, number_line}
         local style = (line.done) and "fflib_slot_button_default_grayscale" or "fflib_slot_button_default"
 
@@ -185,9 +185,9 @@ local function add_modules_flow(parent_flow, line, module_set, metadata)
         ---@field context "compact_dialog"
         local tags = {mod="fp", on_gui_click="act_on_compact_module", module_id=module.id,
             on_gui_hover="set_tooltip", context="compact_dialog"}
-        local button = parent_flow.add{type="sprite-button", tags=tags, sprite=module.proto.sprite, style=style,
+        local button = lib.gui.add_amount_button(parent_flow, {type="sprite-button", tags=tags, sprite=module.proto.sprite, style=style,
             quality=quality_proto.name, number=module.amount, mouse_button_filter={"left-and-right"},
-            raise_hover_events=true}
+            raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
     end
 end
@@ -203,12 +203,12 @@ local function add_machine_flow(parent_flow, line, metadata)
 
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", machine_proto.localised_name}
             or {"fp.tt_title_with_note", machine_proto.localised_name, quality_proto.rich_text}
-        local amount, tooltip_line = lib.format.machine_amount(machine.amount, true)
+        local amount, tooltip_line = lib.format.machine_amount(machine.amount)
         local color = "default"
         if line.machine_requirement then
             color = "blue"
             local count = line.machine_requirement.count
-            tooltip_line = {"", "\n", {"fp.machine_requirement", lib.format.number(count, 4), {"fp.pl_machine", count}}}
+            tooltip_line = {"", "\n", {"fp.machine_requirement", lib.format.decimal(count), {"fp.pl_machine", count}}}
         end
         local tooltip = {"", title_line, tooltip_line}
         local style = "fflib_slot_button_" .. color .. ((line.done) and "_grayscale" or "")
@@ -220,8 +220,8 @@ local function add_machine_flow(parent_flow, line, metadata)
         ---@field flags GUIActionFlags
         local tags = {mod="fp", on_gui_click="act_on_compact_machine", line_id=line.id,
             on_gui_hover="set_tooltip", context="compact_dialog", flags=flags}
-        local button = machine_flow.add{type="sprite-button", tags=tags, sprite=machine_proto.sprite, number=amount,
-            style=style, quality=quality_proto.name, mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+        local button = lib.gui.add_amount_button(machine_flow, {type="sprite-button", tags=tags, sprite=machine_proto.sprite, number=amount,
+            style=style, quality=quality_proto.name, mouse_button_filter={"left-and-right"}, raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
 
         add_modules_flow(machine_flow, line, machine.module_set, metadata)
@@ -250,9 +250,9 @@ local function add_beacon_flow(parent_flow, line, metadata)
         ---@field flags GUIActionFlags
         local tags = {mod="fp", on_gui_click="act_on_compact_beacon", line_id=line.id,
             on_gui_hover="set_tooltip", context="compact_dialog", flags=flags}
-        local button = beacon_flow.add{type="sprite-button", tags=tags, sprite=beacon_proto.sprite, style=style,
+        local button = lib.gui.add_amount_button(beacon_flow, {type="sprite-button", tags=tags, sprite=beacon_proto.sprite, style=style,
             number=beacon.amount, quality=quality_proto.name, mouse_button_filter={"left-and-right"},
-            raise_hover_events=true}
+            raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
 
         add_modules_flow(beacon_flow, line, beacon.module_set, metadata)
@@ -327,9 +327,9 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
         local tooltip = {"", name_line, temperature_line, number_line}
         local style = "fflib_slot_button_" .. button_color
 
-        local button = item_table.add{type="sprite-button", tags=tags, sprite=proto.sprite, quality=item.quality_proto and item.quality_proto.name, number=amount,
+        local button = lib.gui.add_amount_button(item_table, {type="sprite-button", tags=tags, sprite=proto.sprite, quality=item.quality_proto and item.quality_proto.name, number=amount,
             secondary_number=secondary_amount, style=style, mouse_button_filter={"left-and-right"},
-            raise_hover_events=true}
+            raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
 
         local name = (line.class == "Line") and line.recipe:get_name_with_temperature(proto) or proto.name
@@ -375,9 +375,9 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
             local style = "fflib_slot_button_blue"
 
             -- Slots in ahead of the special items, which stay at the end alongside the fuel
-            local button = item_table.add{type="sprite-button", sprite=proto.sprite, quality=item.quality_proto and item.quality_proto.name, number=amount,
+            local button = lib.gui.add_amount_button(item_table, {type="sprite-button", sprite=proto.sprite, quality=item.quality_proto and item.quality_proto.name, number=amount,
                 secondary_number=secondary_amount, tags=tags, style=style, index=first_special_index,
-                mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+                mouse_button_filter={"left-and-right"}, raise_hover_events=true})
             metadata.tooltips[button.index] = {"", name_line, temperature_line, number_line}
             if first_special_index then first_special_index = first_special_index + 1 end
 
@@ -423,10 +423,10 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
         local tags = {mod="fp", on_gui_click="act_on_compact_item", fuel_id=fuel.id, on_gui_hover="hover_compact_item",
             on_gui_leave="leave_compact_item", context="compact_dialog", flags=flags}
 
-        local button = item_table.add{type="sprite-button", tags=tags, sprite=fuel.proto.sprite, style=style,
+        local button = lib.gui.add_amount_button(item_table, {type="sprite-button", tags=tags, sprite=fuel.proto.sprite, style=style,
             quality=fuel.quality_proto and fuel.quality_proto.name,
             number=amount, secondary_number=secondary_amount, mouse_button_filter={"left-and-right"},
-            raise_hover_events=true, index=first_special_index}
+            raise_hover_events=true, index=first_special_index})
         metadata.tooltips[button.index] = tooltip
 
         local type, name = fuel.proto.type, fuel:get_name_with_temperature()
@@ -504,9 +504,9 @@ local function refresh_compact_header(player, factory)
         local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""  ---@type LocalisedString
         local tooltip = {"", lib.format.quality_title(proto, ingredient.quality_proto), number_line}
 
-        local button = table_items.add{type="sprite-button", tags=tags, sprite=proto.sprite, quality=ingredient.quality_proto and ingredient.quality_proto.name, number=amount,
+        local button = lib.gui.add_amount_button(table_items, {type="sprite-button", tags=tags, sprite=proto.sprite, quality=ingredient.quality_proto and ingredient.quality_proto.name, number=amount,
             secondary_number=secondary_amount, style=style, mouse_button_filter={"left-and-right"},
-            raise_hover_events=true}
+            raise_hover_events=true})
         tooltips[button.index] = tooltip
 
         local type, name = proto.type, proto.name

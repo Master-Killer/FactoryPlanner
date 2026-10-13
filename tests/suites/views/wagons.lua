@@ -43,7 +43,7 @@ local function check_selection(player, cargo_available, fluid_available)
                 and proto.get_inventory_size(defines.inventory.cargo_wagon, default.quality.name) * 100
                 or proto.get_fluid_capacity(default.quality.name)
             amount = item_views.process_item(player, {type=entry[2], stack_size=100}, capacity / 60)
-            assert(amount == 1, "Available wagons must still produce wagon counts")
+            assert(math.abs(amount - 1) < 1e-9, "Available wagons must still produce wagon counts")
         end
     end
     lib.gui.open_dialog(player, {dialog="preferences"})

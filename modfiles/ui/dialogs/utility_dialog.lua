@@ -174,10 +174,10 @@ function utility_structures.components(player, modal_data)
                 ---@field required_amount integer
                 local tags = {mod="fp", on_gui_click="utility_craft_items", item_name=proto.name,
                     quality=quality_proto.name, required_amount=required_amount}
-                table_components.add{type="sprite-button", tags=tags, sprite=("item/" .. proto.name),
+                lib.gui.add_amount_button(table_components, {type="sprite-button", tags=tags, sprite=("item/" .. proto.name),
                     number=required_amount, secondary_number=amount_in_inventory,
                     tooltip=tooltip, quality=quality_proto.name, style=button_style,
-                    mouse_button_filter={"left-and-right"}}
+                    mouse_button_filter={"left-and-right"}})
             end
         end
 
@@ -377,7 +377,7 @@ local function handle_item_combinator(player, tags, event)
                 or "[" .. proto.type .. "=" .. (proto.base_name or proto.name) .. "]"
             local temperature = proto.temperature and " (" .. proto.temperature .. "°C)" or ""
             table.insert(description, direction .. " " .. icon .. temperature .. " "
-                .. lib.format.number(amount, MAGIC_NUMBERS.formatting_precision) .. unit)
+                .. lib.format.decimal(amount) .. unit)
         end
 
         local icons = {}  ---@type BlueprintSignalIcon[]

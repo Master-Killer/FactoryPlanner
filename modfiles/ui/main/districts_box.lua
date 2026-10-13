@@ -141,9 +141,9 @@ local function build_items_flow(player, parent, district)
         local total_line = {"fp.item_amount_total", total_tooltip}
         local tooltip = {"", title_line, diff_line, total_line}
 
-        local button = relevant_table.add{type="sprite-button", number=diff_number, secondary_number=secondary_number,
+        local button = lib.gui.add_amount_button(relevant_table, {type="sprite-button", number=diff_number, secondary_number=secondary_number,
             style=style, sprite=item.proto.sprite, quality=item.quality_proto and item.quality_proto.name, tags=tags, raise_hover_events=true,
-            mouse_button_filter={"left-and-right"}}
+            mouse_button_filter={"left-and-right"}})
         tooltips.districts_box[button.index] = tooltip
     end
 

@@ -4,6 +4,7 @@ local numerical=require("suite.numerical")
 return {{name="normal", ticks=600, cases={
     testQualityOracle=require("suite.oracle"),
     testQualityModels=require("suite.models"),
+    testQualityNumberFormatting=require("suite.number-formatting"),
     testQualityMining=require("suite.mining"),
     testQualityCoefficients=require("suite.coefficients"),
     testQualityChains=require("suite.chains"),

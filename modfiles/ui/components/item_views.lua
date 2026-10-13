@@ -23,7 +23,7 @@ item_views = {}
 ---@return LocalisedString tooltip
 local function format_amount(amount, unit_name, suffix)
     local button_number, tooltip_number = lib.format.amount(amount)
-    local plural_parameter = (tooltip_number == "1") and 1 or 2
+    local plural_parameter = (tonumber(tooltip_number) == 1) and 1 or 2
     local unit = (unit_name == "fluid") and {"fp.l_fluid"} or {"fp.pl_" .. unit_name, plural_parameter}
     return button_number, {"", tooltip_number, " ", unit, suffix or ""}
 end

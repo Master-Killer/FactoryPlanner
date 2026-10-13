@@ -189,7 +189,7 @@ local function add_module_flow(parent_flow, module_set, metadata)
         local quality_proto = module.quality_proto
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", module.proto.localised_name}
             or {"fp.tt_title_with_note", module.proto.localised_name, quality_proto.rich_text}
-        local number_line = {"", "\n", module.amount, " ", {"fp.pl_module", module.amount}}
+        local number_line = {"", "\n", lib.format.decimal(module.amount), " ", {"fp.pl_module", module.amount}}
         local tooltip = {"", title_line, number_line, format_effects_tooltip(module.effects_tooltip)}
 
         local flags = {archived=metadata.archive_open}
@@ -199,9 +199,9 @@ local function add_module_flow(parent_flow, module_set, metadata)
         ---@field flags GUIActionFlags
         local tags = {mod="fp", on_gui_click="act_on_line_module", module_id=module.id, on_gui_hover="set_tooltip",
             context="production_table", flags=flags}
-        local button = module_flow.add{type="sprite-button", tags=tags, sprite=module.proto.sprite,
+        local button = lib.gui.add_amount_button(module_flow, {type="sprite-button", tags=tags, sprite=module.proto.sprite,
             number=module.amount, quality=quality_proto.name, style="fflib_slot_button_default",
-            mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+            mouse_button_filter={"left-and-right"}, raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
     end
 
@@ -227,19 +227,19 @@ function builders.machine(line, parent_flow, metadata)
     if line.class == "Floor" then  -- add a button that shows the total of all machines on the subfloor
         -- Machine count doesn't need any special formatting in this case because it'll always be an integer
         local machine_amount = line.machine_amount
-        local tooltip = {"fp.subfloor_machine_amount", machine_amount, {"fp.pl_machine", machine_amount}}
-        parent_flow.add{type="sprite-button", sprite="fp_generic_assembler", style="fflib_slot_button_disabled",
-            number=machine_amount, tooltip=tooltip--[[@as LocalisedString]]}
+        local tooltip = {"fp.subfloor_machine_amount", lib.format.decimal(machine_amount), {"fp.pl_machine", machine_amount}}
+        lib.gui.add_amount_button(parent_flow, {type="sprite-button", sprite="fp_generic_assembler", style="fflib_slot_button_disabled",
+            number=machine_amount, tooltip=tooltip--[[@as LocalisedString]]})
     else  ---@cast line Line
         local machine = line.machine
         local machine_proto, quality_proto = machine.proto, machine.quality_proto
-        local amount, tooltip_line = lib.format.machine_amount(machine.amount, false)
+        local amount, tooltip_line = lib.format.machine_amount(machine.amount)
 
         local style = "fflib_slot_button_default"
         if line.machine_requirement then
             style = "fflib_slot_button_blue"
             local count = line.machine_requirement.count
-            tooltip_line = {"", "\n", {"fp.machine_requirement", lib.format.number(count, 4), {"fp.pl_machine", count}}}
+            tooltip_line = {"", "\n", {"fp.machine_requirement", lib.format.decimal(count), {"fp.pl_machine", count}}}
         end
 
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", machine_proto.localised_name}
@@ -256,8 +256,8 @@ function builders.machine(line, parent_flow, metadata)
         ---@field flags GUIActionFlags
         local tags = {mod="fp", on_gui_click="act_on_line_machine", machine_id=machine.id, on_gui_hover="set_tooltip",
             context="production_table", flags=flags}
-        local button = parent_flow.add{type="sprite-button", tags=tags, sprite=machine_proto.sprite, number=amount,
-            quality=quality_proto.name, style=style, mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+        local button = lib.gui.add_amount_button(parent_flow, {type="sprite-button", tags=tags, sprite=machine_proto.sprite, number=amount,
+            quality=quality_proto.name, style=style, mouse_button_filter={"left-and-right"}, raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
 
         if machine:uses_effects() then
@@ -287,15 +287,15 @@ function builders.beacon(line, parent_flow, metadata)
         local quality_proto = beacon.quality_proto
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", beacon.proto.localised_name}
             or {"fp.tt_title_with_note", beacon.proto.localised_name, quality_proto.rich_text}
-        local coverage_line = {"", "\n", {"fp.beacon_coverage", beacon.amount, {"fp.pl_beacon", beacon.amount}}}
-        local effectivity = ("%.2f"):format(beacon:overall_effectivity() * 100):gsub("%.?0+$", "")
+        local coverage_line = {"", "\n", {"fp.beacon_coverage", lib.format.decimal(beacon.amount), {"fp.pl_beacon", beacon.amount}}}
+        local effectivity = lib.format.decimal(beacon:overall_effectivity() * 100)
         local effectivity_line = {"", "\n", {"fp.transmission_percentage", effectivity}}
         local tooltip = {"", title_line, coverage_line, effectivity_line}
         local style = "fflib_slot_button_default"
         if beacon.amount_per_machine ~= nil then
             style = "fflib_slot_button_blue"
             table.insert(tooltip, {"", "\n", {"fp.beacon_build_ratio",
-                lib.format.number(beacon.amount_per_machine, 4)}})
+                lib.format.decimal(beacon.amount_per_machine)}})
         end
         table.insert(tooltip, format_effects_tooltip(beacon.effects_tooltip))
 
@@ -309,9 +309,9 @@ function builders.beacon(line, parent_flow, metadata)
         ---@field flags GUIActionFlags
         local tags = {mod="fp", on_gui_click="act_on_line_beacon", beacon_id=beacon.id, on_gui_hover="set_tooltip",
             context="production_table", flags=flags}
-        local button_beacon = parent_flow.add{type="sprite-button", tags=tags, sprite=beacon.proto.sprite,
+        local button_beacon = lib.gui.add_amount_button(parent_flow, {type="sprite-button", tags=tags, sprite=beacon.proto.sprite,
             number=beacon.amount, quality=quality_proto.name, style=style,
-            mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+            mouse_button_filter={"left-and-right"}, raise_hover_events=true})
         metadata.tooltips[button_beacon.index] = tooltip
 
         add_module_flow(parent_flow, beacon.module_set, metadata)
@@ -401,9 +401,9 @@ local function add_catalysts(line, parent_flow, category, metadata)
         local tooltip = {"", name_line, temperature_line, number_line}
         local tags = item_action_tags(line, proto, item_category, index, metadata, true)
 
-        local button = parent_flow.add{type="sprite-button", sprite=proto.sprite, tags=tags,
+        local button = lib.gui.add_amount_button(parent_flow, {type="sprite-button", sprite=proto.sprite, tags=tags,
             number=amount, secondary_number=secondary_amount, style="fflib_slot_button_blue",
-            mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+            mouse_button_filter={"left-and-right"}, raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
     end
 end
@@ -448,9 +448,9 @@ function builders.products(line, parent_flow, metadata)
         local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""
         local tooltip = {"", name_line, priority_line, number_line}
 
-        local button = relevant_flow.add{type="sprite-button", sprite=proto.sprite, quality=product.quality_proto and product.quality_proto.name, style=style,
+        local button = lib.gui.add_amount_button(relevant_flow, {type="sprite-button", sprite=proto.sprite, quality=product.quality_proto and product.quality_proto.name, style=style,
             tags=tags, number=amount, secondary_number=secondary_amount,
-            mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+            mouse_button_filter={"left-and-right"}, raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
 
         ::skip_product::
@@ -493,9 +493,9 @@ function builders.byproducts(line, parent_flow, metadata)
         local tooltip = {"", lib.format.quality_title(proto, byproduct.quality_proto), number_line}
 
         local tags = item_action_tags(line, proto, "byproduct", index, metadata)
-        local button = relevant_flow.add{type="sprite-button", tags=tags, sprite=proto.sprite, quality=byproduct.quality_proto and byproduct.quality_proto.name,
+        local button = lib.gui.add_amount_button(relevant_flow, {type="sprite-button", tags=tags, sprite=proto.sprite, quality=byproduct.quality_proto and byproduct.quality_proto.name,
             number=amount, secondary_number=secondary_amount, style="fflib_slot_button_red",
-            mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+            mouse_button_filter={"left-and-right"}, raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
 
         ::skip_byproduct::
@@ -564,10 +564,10 @@ local function add_fuel(line, parent_flow, metadata)
     local tags = {mod="fp", on_gui_click="act_on_line_fuel", fuel_id=fuel.id, on_gui_hover="set_tooltip",
         context="production_table", flags=flags}
     -- Insert this before special ingredients, ie. index 1
-    local button = parent_flow.add{type="sprite-button", tags=tags, sprite=fuel.proto.sprite, style=style,
+    local button = lib.gui.add_amount_button(parent_flow, {type="sprite-button", tags=tags, sprite=fuel.proto.sprite, style=style,
         quality=fuel.quality_proto and fuel.quality_proto.name,
         number=amount, secondary_number=secondary_amount, mouse_button_filter={"left-and-right"},
-        raise_hover_events=true, index=1}
+        raise_hover_events=true, index=1})
     metadata.tooltips[button.index] = tooltip
 end
 
@@ -587,8 +587,8 @@ local function add_special_ingredient(line, parent_flow, metadata, item, index)
     local tooltip = {"", {"fp.tt_title", item.proto.localised_name}, number_line, satisfaction_line}
 
     local tags = item_action_tags(line, item.proto, "ingredient", index, metadata)
-    local button = parent_flow.add{type="sprite-button", tags=tags, sprite=item.proto.sprite, number=button_number,
-        style="fflib_slot_button_cyan", mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+    local button = lib.gui.add_amount_button(parent_flow, {type="sprite-button", tags=tags, sprite=item.proto.sprite, number=button_number,
+        style="fflib_slot_button_cyan", mouse_button_filter={"left-and-right"}, raise_hover_events=true})
     metadata.tooltips[button.index] = tooltip
 end
 
@@ -657,9 +657,9 @@ function builders.ingredients(line, parent_flow, metadata)
         local tooltip = {"", name_line, temperature_line, priority_line, number_line, satisfaction_line}
         local tags = item_action_tags(line, proto, "ingredient", index, metadata)
 
-        local button = items_flow.add{type="sprite-button", sprite=proto.sprite, quality=ingredient.quality_proto and ingredient.quality_proto.name, style=style,
+        local button = lib.gui.add_amount_button(items_flow, {type="sprite-button", sprite=proto.sprite, quality=ingredient.quality_proto and ingredient.quality_proto.name, style=style,
             tags=tags, number=amount, secondary_number=secondary_amount,
-            mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+            mouse_button_filter={"left-and-right"}, raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
 
         ::skip_ingredient::

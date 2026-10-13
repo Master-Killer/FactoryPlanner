@@ -2,6 +2,33 @@ local mod_gui = require("mod-gui")
 
 local _gui = { switch = {}, mod = {} }
 
+-- Use text overlays because native sprite-button numbers do not preserve fixed decimals.
+---@param parent LuaGuiElement
+---@param definition table
+---@return LuaGuiElement
+function _gui.add_amount_button(parent, definition)
+    local amount, secondary = definition.number, definition.secondary_number
+    definition.number, definition.secondary_number = nil, nil
+    local button = parent.add(definition)
+    if amount == nil and secondary == nil then return button end
+    local flow = button.add{type="flow", direction="vertical", ignored_by_interaction=true}
+    flow.style.width = MAGIC_NUMBERS.item_button_size
+    flow.style.height = MAGIC_NUMBERS.item_button_size
+    flow.style.vertical_align = "top"
+    flow.style.horizontal_align = "right"
+    flow.style.vertical_spacing = 0
+    local function add(value)
+        if value == nil then return end
+        local caption = lib.format.button_caption(value)
+        local label = flow.add{type="label", caption=caption,
+            style="fp_amount_label", ignored_by_interaction=true}
+        if #caption >= 7 then label.style.font = "fp_amount_font_compact" end
+    end
+    add(secondary)
+    add(amount)
+    return button
+end
+
 -- Adds an on/off-switch including a label with tooltip to the given flow
 -- Automatically converts boolean state to the appropriate switch_state
 ---@param parent_flow LuaGuiElement
@@ -209,7 +236,7 @@ end
 ---@return string percentage_string
 function _gui.calculate_satisfaction(satisfied_amount, actual_amount)
     local satisfied_percentage = (satisfied_amount / actual_amount) * 100
-    local percentage_string = lib.format.number(satisfied_percentage, 3)
+    local percentage_string = lib.format.decimal(satisfied_percentage)
     local satisfaction_line = {"", "\n", {"fp.bold_label", (percentage_string .. "%")}, " ", {"fp.satisfied"}}
     return satisfaction_line, percentage_string
 end

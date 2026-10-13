@@ -108,15 +108,15 @@ local function refresh_item_box(player, factory, item_category, tooltips)
             if product.definition.type == "machines" then
                 local count = product.definition.machine_count
                 table.insert(tooltip, {"", "\n", {"fp.item_defined_by_machines",
-                    lib.format.number(count, 4), {"fp.pl_machine", count}}})
+                    lib.format.decimal(count), {"fp.pl_machine", count}}})
             end
 
             ---@type HandleItemBoxClickTags
             local tags = {mod="fp", on_gui_click="act_on_item_box", item_category=item_category, item_id=product.id,
                 on_gui_hover="set_tooltip", context="item_boxes", flags=flags}
-            local button = table_items.add{type="sprite-button", tags=tags--[[@as Tags]], number=amount,
+            local button = lib.gui.add_amount_button(table_items, {type="sprite-button", tags=tags--[[@as Tags]], number=amount,
                 secondary_number=secondary_amount, style=style, sprite=product.proto.sprite, quality=product.quality_proto and product.quality_proto.name,
-                mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+                mouse_button_filter={"left-and-right"}, raise_hover_events=true})
             tooltips.item_boxes[button.index] = tooltip
             table_item_count = table_item_count + 1
 
@@ -162,9 +162,9 @@ local function refresh_item_box(player, factory, item_category, tooltips)
             ---@type HandleItemBoxClickTags
             local tags = {mod="fp", on_gui_click="act_on_item_box", item_category=item_category, item_id=item.id,
                 item_index=index, on_gui_hover="set_tooltip", context="item_boxes", flags=flags}
-            local button = table_items.add{type="sprite-button", tags=tags--[[@as Tags]], number=amount,
+            local button = lib.gui.add_amount_button(table_items, {type="sprite-button", tags=tags--[[@as Tags]], number=amount,
                 secondary_number=secondary_amount, style=style, sprite=item.proto.sprite, quality=item.quality_proto and item.quality_proto.name,
-                mouse_button_filter={"left-and-right"}, raise_hover_events=true}
+                mouse_button_filter={"left-and-right"}, raise_hover_events=true})
             tooltips.item_boxes[button.index] = tooltip
             table_item_count = table_item_count + 1
 
