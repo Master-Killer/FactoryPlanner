@@ -176,7 +176,9 @@ end
 ---@return FPPackedPrototype
 function prototyper.util.simplify_prototype(prototype, category_designation)
     return {name = prototype.name, category = prototype[category_designation],
-        data_type = prototype.data_type, simplified = true}
+        data_type = prototype.data_type, simplified = true,
+        research_product = prototype.research_product or (prototype.name:find("^impostor%-research%-")
+            and prototype.products and prototype.products[1] and prototype.products[1].name) or nil}
 end
 
 ---@param prototypes AnyPrototype[]

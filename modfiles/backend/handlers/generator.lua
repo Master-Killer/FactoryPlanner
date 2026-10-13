@@ -547,53 +547,21 @@ function generator.recipes.generate(context)
             order = science_subgroup.order .. "-b", valid = true}
     } or nil
 
-    -- Sorted so the first lab of an input set is the one picturing its recipes
-    table.sort(lab_sets, function(a, b)
-        if a.order < b.order then return true
-        elseif a.order > b.order then return false
-        elseif a.name < b.name then return true
-        elseif a.name > b.name then return false end
-        return false
-    end)
-
-    for _, lab_set in pairs(lab_sets) do
-        local pack_names = {}
-        for pack_name, _ in pairs(lab_set.inputs) do table.insert(pack_names, pack_name) end
-        table.sort(pack_names)  -- keeps category name stable even if display order changes
-        local category = "research-" .. table.concat(pack_names, "-")
-
-        if #pack_names > 0 and context.research_sets[category] == nil then
-            context.research_sets[category] = {category = category, pack_set = lab_set.inputs,
-                pack_count = #pack_names, lab_name = lab_set.name, costs = {}}
-        end
-    end
-
-    -- Technologies accumulate into a bucket of every set that accepts their packs;
-    -- sets no technology matches are dropped along with their machine category
-    for _, tech_proto in pairs(prototypes.get_technology_filtered({{filter="hidden", invert=true}})) do
-        local cost = generator.util.research_cost(tech_proto)
-        if cost ~= nil then
-            for _, set in pairs(context.research_sets) do
-                local accepted = true
-                for pack_name, _ in pairs(cost.amounts) do
-                    if not set.pack_set[pack_name] then accepted = false; break end
-                end
-
-                if accepted then
-                    local bucket = set.costs[cost.key]
-                    if bucket == nil then
-                        bucket = {ticks = cost.ticks, suffix = cost.suffix, amounts = {}}
-                        set.costs[cost.key] = bucket
-                    end
-                    for pack_name, amount in pairs(cost.amounts) do
-                        bucket.amounts[pack_name] = amount
-                    end
-                end
+    -- Each technology retains its own cost and output. Categories only share lab compatibility.
+    for _, tech in pairs(prototypes.get_technology_filtered({{filter="hidden", invert=true}})) do
+        local cost = generator.util.research_cost(tech)
+        if cost then
+            local category = "research-" .. cost.key
+            local set = context.research_sets[category]
+            if not set then
+                local packs = {}
+                for name in pairs(cost.amounts) do packs[name] = true end
+                set = {category=category, pack_set=packs, costs={}}
+                context.research_sets[category] = set
             end
+            cost.technology_name = tech.name
+            set.costs[tech.name] = cost
         end
-    end
-    for category, set in pairs(context.research_sets) do
-        if next(set.costs) == nil then context.research_sets[category] = nil end
     end
 
     for _, set in pairs(context.research_sets) do
@@ -611,23 +579,22 @@ function generator.recipes.generate(context)
 
             local value, unit = generator.util.research_time(cost.ticks)
             local recipe = custom_recipe()
-            recipe.name = "impostor-" .. set.category .. "-" .. cost.ticks .. cost.suffix
+            recipe.name = "impostor-technology-" .. cost.technology_name
+            recipe.technology_name = cost.technology_name
+            local technology = prototypes.technology[cost.technology_name]
             recipe.quality_kind = "research"
             recipe.can_set_quality = true
             recipe.additional_unlock_requirements = unlock_requirements
-            recipe.localised_name = {"fp.research_recipe", #ingredients, value, unit}
-            recipe.sprite = "entity/" .. set.lab_name  ---@type SpritePath
-            if not helpers.is_valid_sprite_path(recipe.sprite) then recipe.sprite = "fp_research" end
-            -- Smaller sets first, then by ascending research time
-            recipe.order = string.format("%02d-%s-%08d", set.pack_count, set.category, cost.ticks)
-                .. cost.suffix
+            recipe.localised_name = technology.localised_name
+            recipe.sprite = "technology/" .. technology.name
+            recipe.order = technology.order .. "-" .. technology.name
             recipe.categories = {[set.category] = true}
             recipe.allowed_effects = {speed=true, productivity=true, quality=true,
                 consumption=true, pollution=true}
-            recipe.productivity_recipe = (any_lab_productivity) and "custom-research" or nil
+            recipe.productivity_recipe = "custom-research"
             recipe.energy = cost.ticks / 60  -- research_unit_energy is given in ticks
 
-            local products = {{type="entity", name="custom-research-" .. cost.ticks, amount=1}--[[@as Product]]}
+            local products = {{type="entity", name="custom-technology-" .. cost.technology_name, amount=1}--[[@as Product]]}
             generator.util.format_recipe(recipe, products, products[1], ingredients)
             if context.research_groups then
                 recipe.group = context.research_groups.group
@@ -807,30 +774,24 @@ function generator.items.generate(context)
     }
     generator.util.add_default_groups(custom_items["custom-heating-power"])
 
-    -- One research item per observed time, so a production goal names the time it's for
-    local research_times = {}  ---@type table<double, boolean>
+    -- Technology outputs represent credited research units, independently of their duration.
     for _, set in pairs(context.research_sets) do
-        for _, cost in pairs(set.costs) do research_times[cost.ticks] = true end
-    end
-
-    for ticks, _ in pairs(research_times) do
-        local value, unit = generator.util.research_time(ticks)
-        local item = {
-            name = "custom-research-" .. ticks,
-            localised_name = {"fp.research_product", value, unit},
-            -- Composed at data stage, absent if techs are changed in final-fixes
-            sprite = "fp_research_" .. ticks,  ---@type SpritePath
-            hidden = false,
-            order = "z-d-" .. string.format("%08d", ticks)
-        }
-        if not helpers.is_valid_sprite_path(item.sprite) then item.sprite = "fp_research" end
-        if context.research_groups then
-            item.group = context.research_groups.group
-            item.subgroup = context.research_groups.subgroup
-        else
-            generator.util.add_default_groups(item)
+        for _, cost in pairs(set.costs) do
+            local technology = prototypes.technology[cost.technology_name]
+            local item = {
+                name = "custom-technology-" .. technology.name,
+                technology_name = technology.name,
+                localised_name = technology.localised_name,
+                sprite = "technology/" .. technology.name,
+                hidden = false,
+                order = technology.order .. "-" .. technology.name
+            }
+            if context.research_groups then
+                item.group = context.research_groups.group
+                item.subgroup = context.research_groups.subgroup
+            else generator.util.add_default_groups(item) end
+            custom_items[item.name] = item
         end
-        custom_items[item.name] = item
     end
 
     local relevant_items = {item={}, fluid={}, entity={}}
@@ -933,6 +894,7 @@ function generator.items.generate(context)
             }
 
             if type == "entity" then
+                item.technology_name = proto.technology_name
                 item.factoriopedia_id = proto.factoriopedia_id
                 item.sprite = proto.sprite
                 item.group = proto.group

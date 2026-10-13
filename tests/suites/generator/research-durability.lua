@@ -36,10 +36,7 @@ return {
 
     check = function()
         local c = helpers.collector()
-        -- Bucketing and recipe identity still use the technology's original amounts
-        local recipe = prototyper.util.find("recipes", "impostor-research-"
-            .. "test-durability-basic-test-durability-dense-test-durability-tool"
-            .. "-1020-test-durability-tool-2")
+        local recipe = prototyper.util.find("recipes", "impostor-technology-test-durability-tech")
         c.check(recipe ~= nil, "durability: research recipe missing or renamed")
         if recipe then
             local expected = {

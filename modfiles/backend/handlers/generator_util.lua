@@ -185,28 +185,22 @@ function _util.research_time(ticks)
     return seconds, {"fp.unit_second"}
 end
 
--- The cost a research recipe models, or nil if the technology isn't researched in a
--- lab with science packs. Its key merges costs unless an amount above 1 differs,
--- which is what would tell them apart once padded with 1s across a lab's inputs.
+-- Exact ingredient names define lab compatibility; amounts and time belong to the technology.
 ---@param tech_proto LuaTechnologyPrototype
----@return { key: string, ticks: double, suffix: string, amounts: table<string, uint> }?
+---@return table?
 function _util.research_cost(tech_proto)
     local ingredients = tech_proto.research_unit_ingredients
     local ticks = tech_proto.research_unit_energy
     if tech_proto.research_trigger ~= nil or #ingredients == 0 or ticks <= 0 then return nil end
-
-    local amounts, above_one = {}, {}
+    local amounts, names = {}, {}
     for _, ingredient in pairs(ingredients) do
         amounts[ingredient.name] = ingredient.amount
-        if ingredient.amount ~= 1 then table.insert(above_one, ingredient.name) end
+        names[#names + 1] = ingredient.name
     end
-
-    table.sort(above_one)
-    local suffix = ""
-    for _, pack_name in ipairs(above_one) do
-        suffix = suffix .. "-" .. pack_name .. "-" .. amounts[pack_name]
-    end
-    return {key = ticks .. suffix, ticks = ticks, suffix = suffix, amounts = amounts}
+    table.sort(names)
+    local parts = {}
+    for _, name in ipairs(names) do parts[#parts + 1] = #name .. ":" .. name end
+    return {key=table.concat(parts), ticks=ticks, amounts=amounts}
 end
 
 ---@param normal_quality_value number?

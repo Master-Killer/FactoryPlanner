@@ -1,36 +1,6 @@
 ---@diagnostic disable
 
--- Covers the research pseudo-recipes: setup defines science packs, labs and
--- technologies, check asserts what the generator made of them.
---
--- Each lab input set buckets the technologies it can research (their packs a subset
--- of the inputs) by time and amount profile: costs merge when they only differ in
--- which amount-1 packs they use, distinct above-1 amounts stay apart. A recipe takes
--- the packs its bucket's technologies actually use, at their real amounts, and
--- produces the research item of its time. Sets no technology matches don't exist,
--- and neither do items for times only they observe. Machine categories are keyed on
--- the input set, so all buckets of one set share machines and defaults, and a lab
--- joins every category whose set is a subset of its inputs. Recipes show their
--- set's first lab by entity order as their icon; the items get the time-badged
--- flask.
---
--- Times are chosen so no base technology shares one: base uses 5/10/15/30/35/45/60s,
--- these use 17/19/23/31/47/150s. That keeps the absence assertions meaningful even
--- though all cases load into the same game.
---
--- Coverage:
---   tech-a       17s, packs 1+2+3      merges with tech-b: all amounts are 1
---   tech-b       17s, pack 1           same time through a subset technology
---   tech-amount2 17s, pack 1 amount 2  distinct amount profile, its own recipe
---   tech-c       31s, pack 1           second time, reaching both sets via subset
---   tech-union12 23s, packs 1+2        with tech-union13, neither set containing the
---   tech-union13 23s, packs 1+3        other: the bucket's ingredients are the union
---   tech-hidden  19s, pack 1           hidden technology, skipped
---   tech-none    47s, hidden-lab pack  only a hidden lab takes it: no set, and its
---                                      time doesn't exist for any set
---   tech-minutes 150s, pack 1          minute formatting and icon path
---   tech-trigger trigger-based         no science units at all, skipped
-
+-- Exact technologies must stay distinct, even with the same duration or pack set.
 local helpers = require("helpers")
 
 return {
@@ -136,186 +106,33 @@ return {
         local c = helpers.collector()
         local find = prototyper.util.find
 
-        local single_set = "test-research-pack-1"
-        local pair_set = "test-research-pack-1-test-research-pack-2"
-        local multi_set = "test-research-pack-1-test-research-pack-2-test-research-pack-3"
-        local unused_set = "test-research-pack-unused"
-        local single_category = "research-" .. single_set
-        local pair_category = "research-" .. pair_set
-        local multi_category = "research-" .. multi_set
-
-        -- One recipe per lab input set and observed cost bucket
-        local function check_recipe(signature, ticks, category)
-            local name = "impostor-research-" .. signature .. "-" .. ticks
-            local proto = find("recipes", name)
-            if not proto then
-                c.check(false, name .. ": missing")
-                return nil
-            end
-            c.check(proto.categories[category] ~= nil, name .. ": missing category " .. category)
-            return proto
+        local function recipe(name)
+            return find("recipes", "impostor-technology-test-research-tech-" .. name)
         end
-
-        local multi = check_recipe(multi_set, 1020, multi_category)
-        local single = check_recipe(single_set, 1020, single_category)
-        local slow = check_recipe(single_set, 1860, single_category)
-        -- Subset technologies reach bigger sets: 31s comes from a pack-1-only tech
-        local multi_slow = check_recipe(multi_set, 1860, multi_category)
-        -- The amount-2 technology is its own bucket in both sets
-        local amount2 = check_recipe(single_set, "1020-test-research-pack-1-2", single_category)
-        local multi_amount2 = check_recipe(multi_set, "1020-test-research-pack-1-2", multi_category)
-
-        -- Same time, two technologies whose packs contain neither the other
-        local union_multi = check_recipe(multi_set, 1380, multi_category)
-        local union_pair = check_recipe(pair_set, 1380, pair_category)
-        local minutes = check_recipe(single_set, 9000, single_category)
-        local multi_minutes = check_recipe(multi_set, 9000, multi_category)
-
-        -- Base's 15s only comes from technologies using none of the test packs
-        c.check(find("recipes", "impostor-research-" .. single_set .. "-900") == nil,
-            "single: time generated from a base technology matching no test pack")
-        -- Neither 23s technology fits the single-pack set, so it has no such bucket
-        c.check(find("recipes", "impostor-research-" .. single_set .. "-1380") == nil,
-            "single: 23s offered despite accepting neither union technology")
-        c.check(find("recipes", "impostor-research-" .. single_set .. "-1140") == nil,
-            "single: hidden technology was offered")
-        c.check(find("recipes", "impostor-research-" .. unused_set .. "-9000") == nil,
-            "unused: recipe generated for a set matching no technologies")
-
-        if multi then
-            -- research_unit_energy is given in ticks: a 17s tech must yield 17, not 1020
-            c.check(multi.energy == 17, "multi: expected energy 17, got " .. multi.energy)
-            -- Labs a and b tie on entity order, so the name decides the recipe icon
-            c.check(multi.sprite == "entity/test-research-lab-a",
-                "multi: expected lab-a's entity icon, got " .. multi.sprite)
-            -- tech-a's three packs merged with tech-b's one, all at amount 1
-            c.check(#multi.ingredients == 3, "multi: expected the bucket's three packs")
-            -- Ingredients follow item order (1, 3, 2), not name order
-            c.check(multi.ingredients[2].name == "test-research-pack-3"
-                and multi.ingredients[3].name == "test-research-pack-2",
-                "multi: expected ingredients sorted by item order")
-            -- The name counts the recipe's own packs, not the whole lab input set
-            c.check(multi.localised_name[2] == 3, "multi: expected a pack count of 3 in the name")
-            c.check(multi.localised_name[3] == 17 and multi.localised_name[4][1] == "fp.unit_second",
-                "multi: expected a 17-second localised name")
-            c.check(multi.allowed_effects.productivity and multi.allowed_effects.speed,
-                "multi: modules must be allowed, gated by the lab entity instead")
-            c.check(multi.productivity_recipe == "custom-research",
-                "multi: missing the force-wide research productivity key")
-        end
-        if single then
-            -- The amount-2 technology sits in its own bucket, not here
-            c.check(single.ingredients[1].amount == 1, "single: expected ingredient amount 1")
-            c.check(single.sprite == "entity/test-research-lab-restricted",
-                "single: expected the restricted lab's entity icon, got " .. single.sprite)
-        end
-        if amount2 then
-            c.check(#amount2.ingredients == 1 and amount2.ingredients[1].amount == 2,
-                "amount2: expected the single pack at amount 2")
-        end
-        if multi_amount2 then
-            -- Buckets take only the packs their technologies use, so this one matches
-            -- the amount-2 cost exactly despite living in the full set's category
-            c.check(#multi_amount2.ingredients == 1
-                and multi_amount2.ingredients[1].name == "test-research-pack-1"
-                and multi_amount2.ingredients[1].amount == 2,
-                "multi-amount2: expected only the single pack at amount 2")
-            c.check(multi_amount2.localised_name[2] == 1,
-                "multi-amount2: expected a pack count of 1 in the name")
-        end
-        if union_multi then
-            -- Packs 1+2 and 1+3 at one time merge into a single bucket taking all three
-            c.check(#union_multi.ingredients == 3,
-                "union-multi: expected the union of both technologies' packs")
-        end
-        if union_pair then
-            -- The same time in a set that accepts only one of the two technologies
-            c.check(#union_pair.ingredients == 2
-                and union_pair.ingredients[1].name == "test-research-pack-1"
-                and union_pair.ingredients[2].name == "test-research-pack-2",
-                "union-pair: expected only the packs this set accepts")
-            -- pair-z sorts last by name but first by entity order, which is what counts
-            c.check(union_pair.sprite == "entity/test-research-lab-pair-z",
-                "union-pair: expected the lower-ordered lab's icon, got " .. union_pair.sprite)
-        end
-        if multi_slow then
-            c.check(#multi_slow.ingredients == 1 and multi_slow.ingredients[1].amount == 1,
-                "multi-slow: expected only the 31s technology's single pack")
-        end
-        if minutes then
-            c.check(minutes.localised_name[3] == "2.5"
-                    and minutes.localised_name[4][1] == "fp.unit_minute",
-                "minutes: expected a 2.5-minute localised name")
-        end
-        if single and slow then
-            c.check(single.order < slow.order, "single: recipes must order by ascending time")
-        end
-        if single and multi then
-            c.check(single.order < multi.order, "single: smaller pack set must order first")
-        end
-
-        -- Every research recipe produces the research item of its time
-        for _, pair in ipairs({{multi, 1020}, {single, 1020}, {slow, 1860},
-                {multi_slow, 1860}, {amount2, 1020}, {multi_amount2, 1020},
-                {union_multi, 1380}, {union_pair, 1380}, {minutes, 9000},
-                {multi_minutes, 9000}}) do
-            local recipe, ticks = pair[1], pair[2]
-            if recipe then
-                c.check(recipe.products[1].name == "custom-research-" .. ticks
-                    and recipe.products[1].amount == 1,
-                    recipe.name .. ": expected 1 custom-research-" .. ticks .. " as product")
-            end
-        end
-
-        -- The hidden lab creates no set, and its 47s doesn't exist for any set.
-        -- Trigger technologies have no science units, which would show up as an
-        -- ingredient-less recipe (and crash the solver's minimum_energy handling as a
-        -- free product).
-        for _, recipe_proto in pairs(storage.prototypes.recipes) do
-            local name = recipe_proto.name
-            if name:find("^impostor%-research%-") then
-                c.check(not name:find("test%-research%-pack%-none"),
-                    "hidden lab's set offered anyway: " .. name)
-                c.check(not name:find("%-2820$"), "hidden lab's time offered anyway: " .. name)
-                c.check(not name:find("%-1140$"), "hidden technology's time offered anyway: " .. name)
-                c.check(not name:find("test%-research%-pack%-unused"),
-                    "unused lab's set offered anyway: " .. name)
-                c.check(#recipe_proto.ingredients > 0, "research recipe without ingredients: " .. name)
-            end
-        end
-
-        -- One research item per observed time, living in the dedicated research
-        -- group; the pack sets exist only as recipes
-        for _, ticks in ipairs({1020, 1380, 1860, 9000}) do
-            local item = find("items", "custom-research-" .. ticks, "entity")
-            if item then
-                c.check(item.type == "entity" and item.hidden == false
-                    and item.fixed_unit == nil and item.ingredient_only == false,
-                    "item: expected a visible entity item without a fixed unit")
-                c.check(item.group.name == prototypes.item_subgroup["science-pack"].group.name
-                    and item.subgroup.name == "fp_research",
-                    "item: expected the science packs' group and the fake fp_research subgroup")
-                c.check(item.sprite == "fp_research_" .. ticks,
-                    "item: expected the composed time icon, got " .. item.sprite)
-            else
-                c.check(false, "item: missing the research item for " .. ticks)
-            end
-        end
-        c.check(find("items", "custom-research", "entity") == nil,
-            "item: time-less item created despite the per-time model")
-        c.check(find("items", "custom-research-" .. single_set, "entity") == nil,
-            "item: per-set item created despite the per-time model")
-        -- The hidden lab's 47s is observed by no usable set, so its item doesn't exist
-        c.check(find("items", "custom-research-2820", "entity") == nil,
-            "item: hidden lab's time got an item anyway")
-        c.check(find("items", "custom-research-1140", "entity") == nil,
-            "item: hidden technology's time got an item anyway")
-
-        local minute_item = find("items", "custom-research-9000", "entity")
-        if minute_item then
-            c.check(minute_item.localised_name[2] == "2.5"
-                    and minute_item.localised_name[3][1] == "fp.unit_minute",
-                "item: expected a 2.5-minute localised name")
+        local single, multi = recipe("b"), recipe("a")
+        local single_category = next(single.categories)
+        local multi_category = next(multi.categories)
+        local pair = recipe("union12")
+        local union13 = recipe("union13")
+        c.check(single.name ~= multi.name and single.products[1].name ~= multi.products[1].name,
+            "Different technologies must never share their credited output")
+        c.check(#single.ingredients == 1 and #multi.ingredients == 3,
+            "A compatible lab must not add extra science packs")
+        c.check(#pair.ingredients == 2 and #union13.ingredients == 2,
+            "Two technologies with overlapping packs must not become their union")
+        c.check(pair.products[1].name ~= union13.products[1].name,
+            "Same-time technologies must remain distinct")
+        c.check(recipe("amount2").ingredients[1].amount == 2, "Keep each technology's quantity")
+        c.check(multi.energy == 17 and recipe("c").energy == 31 and recipe("minutes").energy == 150,
+            "Keep each technology's exact duration in seconds")
+        c.check(multi.sprite == "technology/test-research-tech-a", "Use the technology icon")
+        c.check(recipe("hidden") == nil and recipe("trigger") == nil and recipe("none") == nil,
+            "Do not create usable research recipes for hidden, trigger or incompatible technologies")
+        for _, suffix in ipairs{"a", "b", "amount2", "c", "union12", "union13", "minutes"} do
+            local result = recipe(suffix)
+            local item = find("items", result.products[1].name, "entity")
+            c.check(item and item.technology_name == "test-research-tech-" .. suffix,
+                "Technology output needs a stable identity")
         end
 
         -- Labs join every category whose pack set is a subset of their inputs
