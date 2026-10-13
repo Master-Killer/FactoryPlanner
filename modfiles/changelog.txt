@@ -6,6 +6,16 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.12
+Date: 13. 10. 2026
+  Features:
+    - Select product quality from a persistent bar below the item grid, with direct quality buttons.
+    - Search item and quality names together, including translated names and multiword quality names.
+  Changes:
+    - Show the selected quality badge on item choices and preserve exact-quality duplicate checks.
+    - Keep quality controls available when a search has no matching items.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.11
 Date: 13. 10. 2026
   Features:
