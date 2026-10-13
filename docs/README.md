@@ -12,6 +12,7 @@ Documents de travail établis le **12 octobre 2026**, à partir de Factory Plann
 - [Brouillon local pour une discussion amont](09-proposition-amont.md)
 - [Mesures de résolution et de construction des vues](10-mesures-performance.md)
 - [Choix explicites des flux et propositions d’interface](11-contraintes-de-flux-et-interface.md)
+- [Validation et livraison des choix de flux Simplex](12-validation-flux-simplex.md)
 
 Le besoin couvert est le calcul de chaines où des modules de qualité peuvent produire des sorties de plusieurs qualités à chaque étape compatible, et où ces sorties peuvent être réutilisées pour équilibrer la production. Un affichage informatif seul ne suffit pas.
 
@@ -19,4 +20,4 @@ Le périmètre initial proposé est **Simplex seul pour les flux de qualité**, 
 
 La copie dédiée est `/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality`, sur la branche `feature/quality`, créée depuis `v2.1.18` (`f4cc3fea9fd6badd1b073214bc7d0ba7a0723461`). `origin` reste le fork personnel `Master-Killer/FactoryPlanner` ; `upstream` désigne `ClaudeMetz/FactoryPlanner`. Les branches de référence `reference/implement_quality` et `reference/matrix_simple_free_items` ont été téléchargées pour examen uniquement, sans fusion.
 
-La conception est suivie d’une implémentation progressive sur cette branche. Les règles natives, modèles, calculs Simplex, interactions et captures graphiques déjà vérifiés sont consignés dans le [journal de validation](05-implementation-et-validation.md), avec leurs limites. Aucune publication ni installation dans une partie personnelle n’est annoncée.
+La conception est suivie d’une implémentation progressive sur cette branche. Les règles natives, modèles, calculs Simplex, interactions et captures graphiques déjà vérifiés sont consignés dans le [journal de validation](05-implementation-et-validation.md), avec leurs limites. L’archive d’essai est reliée au dossier des mods Factorio 2.1 par le lien symbolique demandé par l’utilisateur ; aucune publication n’est effectuée.

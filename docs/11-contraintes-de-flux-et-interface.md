@@ -1,6 +1,6 @@
 # Choix explicites des flux dans Simplex
 
-Proposition de conception, sans modification du moteur ni de l'interface. L'objectif est de permettre un besoin extérieur de cuivre rare tout en imposant un bilan nul du fer rare, sans perdre les améliorations de sélection présentes dans le fork local.
+Fonctionnement implémenté dans la branche qualité ; les propositions initiales sont conservées ci-dessous avec le choix retenu. L'objectif est de permettre un besoin extérieur de cuivre rare tout en imposant un bilan nul du fer rare, sans perdre les améliorations de sélection présentes dans le fork local.
 
 ## Référence locale vérifiée
 
@@ -11,7 +11,7 @@ Deux contributions complémentaires sont vérifiées dans le fork local :
 
 Ces principes doivent être conservés : contexte récent, accès aux autres objets, maintien des sélections lorsque le calcul ne peut plus aboutir et correction des choix depuis cet état. Simplex ne reprend pas nécessairement le même diagnostic de dépendance linéaire ; l’exigence commune est de ne jamais effacer les réglages pour masquer un problème.
 
-La branche qualité actuelle utilise une interface différente, `modfiles/ui/main/solver_bar.lua`. Ses choix gaussiens ne conservent que le type et le nom d'objet. Simplex ferme les apports extérieurs des intermédiaires des plans qualité dans `modfiles/backend/calculation/simplex_engine.lua`. Aucune de ces interfaces ne permet aujourd'hui de sélectionner une politique par qualité.
+La branche qualité actuelle utilise une interface différente, `modfiles/ui/main/solver_bar.lua`. Ses choix gaussiens ne conservent que le type et le nom d'objet. Simplex ferme les apports extérieurs des intermédiaires des plans qualité dans `modfiles/backend/calculation/simplex_engine.lua`. Le bas de page Simplex permet maintenant de sélectionner une politique par objet et qualité ; le Gaussien reste inchangé.
 
 ## Sémantique proposée
 
@@ -34,9 +34,9 @@ Sans choix explicite, les règles actuelles restent inchangées. Le retour à la
 
 ### A — Sélection dans le bas de page existant, recommandée
 
-La sélection reste dans le bas de page du plan, comme dans le fork local. La zone « Flux » affiche toujours le nombre de réglages explicites, même lorsque le calcul réussit. Un objet sélectionné ouvre son réglage compact dans cette même zone. On conserve le contexte de production et les bilans visibles ; une nouvelle fenêtre n’est pas nécessaire.
+La sélection reste dans le bas de page du plan, comme dans le fork local. La zone « Flux » reste accessible lorsque le calcul réussit. Le clic gauche bascule entre contraint et libre ; le clic droit ouvre le réglage de sens dans cette même zone. On conserve le contexte de production et les bilans visibles ; une nouvelle fenêtre n’est pas nécessaire.
 
-Les objets déjà réglés restent accessibles. Les suggestions de la dernière recette ajoutée ou modifiée sont présentées en priorité, puis les autres objets. Les autres flux restent accessibles par recherche et filtres : Tous, Besoins, Surplus, Réglés. Un objet regroupe ses qualités ; chaque qualité possède son propre choix. Les identités et l'ordre restent stables après recalcul, même si un flux tombe à zéro.
+Les objets déjà réglés restent accessibles. Les suggestions de la dernière recette ajoutée ou modifiée sont présentées en priorité, puis les autres objets. Les autres flux restent accessibles par recherche et filtres : Tous, Besoins, Surplus, Réglés. Un objet regroupe ses qualités ; chaque qualité possède son propre choix. Les identités restent stables après recalcul, même si un flux tombe à zéro ; les réglages explicites sont présentés avant les autres candidats, après la dernière recette.
 
 Présentation indicative, sans débits inventés :
 
@@ -47,7 +47,7 @@ Présentation indicative, sans débits inventés :
 
 Les icônes utilisent les badges de qualité existants. Les libellés et infobulles expliquent les états ; la couleur ne suffit jamais à les distinguer. Un sélecteur compact propose les quatre choix, sans passage obligatoire par un cycle de clics. Le retour à la règle par défaut est accessible sur chaque ligne.
 
-Les réglages sont préparés puis appliqués ensemble : un seul recalcul et une action « Annuler la dernière modification ». Le plan et sa sélection restent à la même position. Le bilan obtenu est affiché avec son sens et son unité ; les anciens résultats ne sont pas présentés comme actuels en cas d'échec.
+Chaque clic et changement de sens recalcule immédiatement, sans bouton de validation. La règle par défaut est rétablie depuis le réglage secondaire ; un échec conserve tous les choix. Le bilan obtenu est affiché avec son sens et son unité ; les anciens résultats ne sont pas présentés comme actuels en cas d'échec.
 
 ### B — Fenêtre dédiée de réglage des flux
 
@@ -62,7 +62,7 @@ Même contenu et mêmes règles, dans une fenêtre plus large, adaptée aux trè
 - Le diagnostic distingue l'impossibilité des contraintes d'un objectif de production non satisfait. Identifier exactement les contraintes responsables demande un travail de diagnostic dédié : le dernier choix modifié ne suffit pas à prouver la cause.
 - Autoriser un apport ne doit pas encourager un apport et un surplus artificiels du même objet. La fonction d'optimisation et la présentation du bilan net doivent être contrôlées ensemble.
 
-## Étapes avant implémentation
+## Étapes de la conception initiale
 
 1. Valider la sémantique des quatre choix et choisir entre les interfaces A et B.
 2. Calculer sur l'export utilisateur des variantes cuivre rare libre/autorisé et fer rare équilibré, avec un état de recherche explicitement défini ; présenter les bilans réels ou l'impossibilité.
@@ -75,3 +75,7 @@ Ces choix explicites ne remplacent pas la révision de la fonction d'optimisatio
 ## Comparaison visuelle
 
 Deux maquettes interactives ont été produites le 13 octobre 2026 : sélection dans le bas de page existant et fenêtre dédiée superposée au plan. Elles utilisent les icônes natives et des flux d’exemple sans débits inventés. La sélection d’un objet, le changement de politique, l’annulation et la recherche ont été contrôlés dans le navigateur. Aucun calcul Factorio n’est exécuté par ces maquettes ; elles ne valident pas encore le rendu de l’interface du mod. La disposition du bas de page reste recommandée pour préserver l’usage local.
+
+## Livraison de la première version
+
+Le fonctionnement retenu est le bas de page à clic direct, avec une ligne secondaire sur clic droit. La conservation après échec, le bilan fer équilibré/cuivre importé, l’export, la duplication, le sous-étage proportionnel et quatre phases de sauvegarde réelle sont vérifiés. Les captures Factorio et les limites figurent dans le [bilan de livraison](12-validation-flux-simplex.md). Les maquettes précédentes comportaient une validation groupée ; elle a été retirée conformément au choix utilisateur.
