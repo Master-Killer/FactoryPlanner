@@ -6,6 +6,7 @@ local function with_player(check)
     local old_preferences, old_ui, old_context = player_table.preferences, player_table.ui_state, player_table.context
     player_table.preferences = lib.flib.deep_copy(old_preferences)
     player_table.preferences.item_views = item_views.default_preferences()
+    player_table.preferences.simultaneous_item_views = true
     player_table.ui_state = lib.flib.deep_copy(old_ui)
     player_table.ui_state.main_elements, player_table.ui_state.compact_elements = {}, {}
     player_table.context = lib.flib.deep_copy(old_context)
@@ -190,6 +191,44 @@ return {
                 dispatch(elements.views_flow.table_views.children[3], defines.events.on_gui_click)
                 assert_selection("items_per_timescale")
             end
+            lib.gui.open_dialog(player, {dialog="preferences"})
+            local option = find_element(lib.globals.modal_elements(player).modal_frame,
+                "toggle_preference", "simultaneous_item_views")
+            assert(option and option.state, "The option must be exposed in preferences")
+            option.state = false
+            dispatch(option, defines.events.on_gui_checked_state_changed)
+            assert(player_table.preferences.simultaneous_item_views == false)
+            lib.gui.close_dialog(player, "cancel")
+            assert_selection("items_per_timescale")
+            for _, compact in ipairs{false, true} do
+                ui.compact_view = compact
+                local elements = compact and ui.compact_elements or ui.main_elements
+                dispatch(elements.views_flow.table_views.children[3], defines.events.on_gui_click)
+                assert_selection("items_per_second_per_machine")
+                assert(elements.views_flow.table_views.children[1].enabled)
+                dispatch(elements.views_flow.table_views.children[1], defines.events.on_gui_click)
+                assert_selection("items_per_timescale")
+            end
+            prefs.selected.secondary = "throughput"
+            local _, _, second = item_views.process_item(player, {type="item"}, 100, 1)
+            assert(second == nil, "Single mode must suppress a stored secondary value")
+            item_views.rebuild_data(player)
+            assert_selection("items_per_timescale")
+            local exported = lib.preferences.export(player)
+            player_table.preferences.simultaneous_item_views = true
+            assert(lib.preferences.import(player, exported) == nil)
+            assert(player_table.preferences.simultaneous_item_views == false)
+            local old_export = lib.porter.unpack_export_string(exported)
+            old_export.version, old_export.simultaneous_item_views = 5, nil
+            player_table.preferences.simultaneous_item_views = true
+            assert(lib.preferences.import(player, lib.porter.pack_export_string(old_export)) == nil)
+            assert(player_table.preferences.simultaneous_item_views == false, "Older exports restore single mode")
+            player_table.preferences.simultaneous_item_views = nil
+            lib.preferences.reload(player_table)
+            assert(player_table.preferences.simultaneous_item_views == false, "Missing preferences default to single mode")
+            player_table.preferences.simultaneous_item_views = true
+            lib.preferences.reload(player_table)
+            assert(player_table.preferences.simultaneous_item_views == true, "Reload preserves explicit opt-in")
             player_table.realm:remove(district)
         end)
     end}

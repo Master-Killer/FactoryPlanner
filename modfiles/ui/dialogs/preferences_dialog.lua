@@ -192,6 +192,10 @@ end
 local function add_views_box(player, content_frame, modal_elements)
     local preference_box = add_preference_box(content_frame, "views", true)
 
+    preference_box.add{type="checkbox", state=lib.globals.preferences(player).simultaneous_item_views,
+        caption={"fp.preference_simultaneous_item_views"}, tooltip={"fp.preference_simultaneous_item_views_tt"},
+        tags={mod="fp", on_gui_checked_state_changed="toggle_preference", name="simultaneous_item_views"}}
+
     local label = preference_box.add{type="label", caption={"fp.preference_pick_views"}}
     label.style.bottom_margin = 4
 
@@ -315,7 +319,11 @@ local function handle_checkbox_preference_change(player, tags, event)
     local preference_name = tags.name
     lib.globals.preferences(player)[preference_name] = event.element.state
 
-    if preference_name == "show_gui_button" then
+    if preference_name == "simultaneous_item_views" then
+        lib.preferences.refresh_after_change(player, "edit_views")
+        lib.gui.run_refresh(player, "compact_factory")
+
+    elseif preference_name == "show_gui_button" then
         lib.preferences.refresh_after_change(player, "mod_gui")
 
     elseif preference_name == "skip_factory_naming" or preference_name == "attach_factory_products" then

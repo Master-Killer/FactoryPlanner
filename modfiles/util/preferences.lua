@@ -37,6 +37,7 @@ end
 ---@field per_floor_solver boolean
 ---@field done_column boolean
 ---@field line_comment_column boolean
+---@field simultaneous_item_views boolean
 ---@field item_views ItemViewPreferences
 ---@field belts_or_lanes BeltsOrLanes
 ---@field belt_stack integer
@@ -95,6 +96,7 @@ function _preferences.reload(player_table)
     reload("done_column", false)
     reload("line_comment_column", false)
 
+    reload("simultaneous_item_views", false)
     reload("item_views", item_views.default_preferences())
 
     reload("belts_or_lanes", "belts")
@@ -111,10 +113,11 @@ end
 
 
 -- Version, incremented each time the format of exported preferences changes in any way
--- The mod prevents importing non-matching preferences versions to avoid needing migrations
-_preferences.current_version = 5
+-- Older exports are accepted only when an explicit migration is available.
+_preferences.current_version = 6
 
 ---@class PreferencesExportTable
+---@field simultaneous_item_views boolean
 ---@field version integer
 ---@field timescale Timescale
 ---@field pause_on_interface boolean
@@ -145,6 +148,7 @@ function _preferences.export(player)
     local export_table = {
         version = _preferences.current_version,
 
+        simultaneous_item_views = prefs.simultaneous_item_views,
         timescale = prefs.timescale,
         pause_on_interface = prefs.pause_on_interface,
         compact_ingredients = prefs.compact_ingredients,
@@ -200,10 +204,15 @@ function _preferences.import(player, export_string)
     end) then return "decoding_failure" end
     ---@cast export_table PreferencesExportTable
 
-    if export_table.version ~= _preferences.current_version then return "version_mismatch" end
+    if export_table.version == 5 then
+        export_table.simultaneous_item_views = false
+    elseif export_table.version ~= _preferences.current_version then
+        return "version_mismatch"
+    end
 
     if not pcall(function()
         local et = export_table
+        assert(type(et.simultaneous_item_views) == "boolean")
         assert(verify_option(et.timescale, {1, 60}))
         assert(type(et.pause_on_interface) == "boolean")
         assert(type(et.compact_ingredients) == "boolean")

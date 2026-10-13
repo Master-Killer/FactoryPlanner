@@ -309,7 +309,9 @@ function item_views.process_item(player, proto, item_amount, machine_amount, too
         local selected = lib.globals.preferences(player).item_views.selected
         local first_number, first_tooltip = process_view(views_data, selected.primary,
             proto, item_amount, machine_amount)
-        if not selected.secondary then return first_number, first_tooltip end
+        if not lib.globals.preferences(player).simultaneous_item_views or not selected.secondary then
+            return first_number, first_tooltip
+        end
 
         local second_number, second_tooltip = process_view(views_data, selected.secondary,
             proto, item_amount, machine_amount)
@@ -345,7 +347,7 @@ local function reconcile_preferences(player)
         first_enabled = "items_per_timescale"
     end
     preferences.selected.primary = selected[1] or first_enabled
-    preferences.selected.secondary = selected[2]
+    preferences.selected.secondary = lib.globals.preferences(player).simultaneous_item_views and selected[2] or nil
 end
 
 ---@param player LuaPlayer
@@ -457,8 +459,9 @@ function item_views.refresh_interface(player)
             local name = view_button.tags--[[@as ChangeViewTags]].view_name
             local preference = find_preference(view_preferences, name)
             view_button.toggled = (view_preferences.selected.primary == name
-                or view_preferences.selected.secondary == name)
-            view_button.enabled = view_button.toggled or view_preferences.selected.secondary == nil
+                or (lib.globals.preferences(player).simultaneous_item_views and view_preferences.selected.secondary == name))
+            view_button.enabled = not lib.globals.preferences(player).simultaneous_item_views
+                or view_button.toggled or view_preferences.selected.secondary == nil
             view_button.visible = preference--[[@cast -nil]].enabled
         end
     end
@@ -474,7 +477,9 @@ local function toggle_view(player, name)
     local preference = find_preference(view_preferences, name)
     if not preference or not preference.enabled then return end
     local selected = view_preferences.selected
-    if selected.primary == name then
+    if not lib.globals.preferences(player).simultaneous_item_views then
+        selected.primary, selected.secondary = name, nil
+    elseif selected.primary == name then
         if not selected.secondary then return end
         selected.primary, selected.secondary = selected.secondary, nil
     elseif selected.secondary == name then
