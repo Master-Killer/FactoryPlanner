@@ -6,6 +6,14 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.9
+Date: 13. 10. 2026
+  Features:
+    - Restore per-hour rates and add compact /s, /min and /h selectors to both views.
+  Changes:
+    - Synchronize the selected period between the main and compact views and preserve it in preferences.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.8
 Date: 13. 10. 2026
   Bugfixes:
