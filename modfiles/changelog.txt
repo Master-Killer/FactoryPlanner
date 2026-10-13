@@ -6,6 +6,14 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.2
+Date: 13. 10. 2026
+  Features:
+    - Add a full window height option to the main interface height preferences.
+  Changes:
+    - Resize the full height interface when the display resolution or UI scale changes.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.1
 Date: 13. 10. 2026
   Features:

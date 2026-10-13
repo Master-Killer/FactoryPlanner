@@ -3,7 +3,8 @@ if helpers.stage ~= "runtime" then return {} end
 local _preferences = {}
 
 _preferences.products_per_row_options = {5, 6, 7, 8, 9, 10}
-_preferences.factory_list_rows_options = {20, 22, 24, 26, 28, 30, 32}
+-- Zero selects the full window height instead of a fixed number of factory rows.
+_preferences.factory_list_rows_options = {20, 22, 24, 26, 28, 30, 32, 0}
 _preferences.compact_width_percentages = {8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36}
 
 _preferences.belt_stack_options = {}

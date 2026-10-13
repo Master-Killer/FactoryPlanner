@@ -285,9 +285,9 @@ local function build_factory_list(player)
 
     local parent_flow = main_elements.flows.left_vertical
     local frame_vertical = parent_flow.add{type="frame", direction="vertical", style="inside_deep_frame"}
-    local row_count = lib.globals.preferences(player).factory_list_rows
-    frame_vertical.style.height = (row_count * MAGIC_NUMBERS.list_element_height) +
-        MAGIC_NUMBERS.subheader_height
+    main_elements.factory_list.frame = frame_vertical
+    frame_vertical.style.height = lib.globals.ui_state(player).main_dialog_dimensions.height
+        - MAGIC_NUMBERS.title_bar_height - MAGIC_NUMBERS.district_info_height - (3 * MAGIC_NUMBERS.frame_spacing)
 
     local subheader = frame_vertical.add{type="frame", direction="horizontal", style="subheader_frame"}
 

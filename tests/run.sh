@@ -106,6 +106,7 @@ run_configuration() {
   local quality_enabled=false benchmark_ticks=1
   local benchmark_option=--benchmark graphics_options=() screenshots=false
   if [ "$suite" = "quality" ]; then quality_enabled=true; benchmark_ticks=650; fi
+  if [ "$suite" = "dimensions" ]; then benchmark_ticks=10; fi
   if [ "${FP_TEST_GRAPHICS:-0}" = "1" ]; then
     benchmark_option=--benchmark-graphics
     graphics_options=(--disable-audio --window-size 1920x1080)
@@ -191,6 +192,14 @@ EOF
         break
       fi
     done
+  fi
+
+  if [ -z "$reason" ] && [ "$suite" = "dimensions" ] && [ "$screenshots" = "true" ]; then
+    local instance
+    instance=$("$RUN" --instance)
+    if [ ! "$instance/script-output/quality-ui/full-height.png" -nt "$graphics_start" ]; then
+      reason="missing or stale screenshot: full-height"
+    fi
   fi
 
   sed "s/✓/${GREEN}✓${RESET}/; s/✗/${RED}✗${RESET}/" "$report"

@@ -1,6 +1,6 @@
 main_dialog = {}
 
--- Accepts custom width and height parameters so dimensions can be tried out without changing actual preferences
+-- Calculates the main dimensions from preferences and the current display.
 ---@param player LuaPlayer
 ---@return DisplayResolution
 local function determine_main_dimensions(player)
@@ -17,6 +17,9 @@ local function determine_main_dimensions(player)
         + MAGIC_NUMBERS.subheader_height
     local height = MAGIC_NUMBERS.title_bar_height + MAGIC_NUMBERS.district_info_height +
         factory_list_height + (3 * frame_spacing)
+    if preferences.factory_list_rows == 0 then
+        height = math.floor(player.display_resolution.height / player.display_scale)
+    end
 
     return {width = width, height = height}  ---@as DisplayResolution
 end
@@ -153,6 +156,30 @@ function main_dialog.center(player)
     main_frame.location = {x_offset, y_offset}
 end
 
+-- Resize existing elements so an open preferences dialog keeps its controls.
+---@param player LuaPlayer
+function main_dialog.resize(player)
+    local ui_state = lib.globals.ui_state(player)
+    local main_elements = ui_state.main_elements
+    local main_frame = main_elements.main_frame
+    if not main_frame or not main_frame.valid then return end
+
+    if lib.globals.preferences(player).factory_list_rows == 0 then
+        local dimensions = determine_main_dimensions(player)
+        ui_state.main_dialog_dimensions = dimensions
+        main_frame.style.size = {dimensions.width, dimensions.height}
+        main_elements.factory_list.frame.style.height = dimensions.height - MAGIC_NUMBERS.title_bar_height
+            - MAGIC_NUMBERS.district_info_height - (3 * MAGIC_NUMBERS.frame_spacing)
+    end
+    main_dialog.center(player)
+    local modal_elements = ui_state.modal_data and ui_state.modal_data.modal_elements
+    local dimmer = modal_elements and modal_elements.interface_dimmer
+    if dimmer and dimmer.valid then
+        dimmer.style.size = ui_state.main_dialog_dimensions
+        dimmer.location = main_frame.location
+    end
+end
+
 
 -- Returns true when the main dialog is open while no modal dialogs are
 ---@param player LuaPlayer
@@ -257,8 +284,8 @@ listeners.player = {
         end
     end,
 
-    on_player_display_resolution_changed = main_dialog.center,
-    on_player_display_scale_changed = main_dialog.center,
+    on_player_display_resolution_changed = main_dialog.resize,
+    on_player_display_scale_changed = main_dialog.resize,
 
     fp_toggle_interface = function(player, _)
         if not lib.globals.ui_state(player).compact_view then main_dialog.toggle(player) end

@@ -171,7 +171,8 @@ local function add_dimensions_box(preferences, content_frame)
 
     local height_items, height_index = {}, nil  ---@type LocalisedString[], integer?
     for index, value in pairs(lib.preferences.factory_list_rows_options) do
-        height_items[index] = {"", value .. " ", {"fp.pl_factory", 2}}
+        height_items[index] = (value == 0) and {"fp.preference_height_full_window"}
+            or {"", value .. " ", {"fp.pl_factory", 2}}
         if value == preferences.factory_list_rows then height_index = index end
     end
     add_dropdown(dimensions_box, "factory_list_rows", height_items, height_index--[[@cast -nil]])
