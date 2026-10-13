@@ -324,7 +324,9 @@ local function handle_checkbox_preference_change(player, tags, event)
 
     if preference_name == "simultaneous_item_views" then
         lib.preferences.refresh_after_change(player, "edit_views")
-        lib.gui.run_refresh(player, "compact_factory")
+        if compact_dialog.is_in_focus(player) then
+            lib.gui.run_refresh(player, "compact_factory")
+        end
 
     elseif preference_name == "show_gui_button" then
         lib.preferences.refresh_after_change(player, "mod_gui")

@@ -15,7 +15,8 @@ return {
             testThroughputViews = throughput.case(true),
             testDefaultsLookup = defaults_cases.lookup,
             testWagonViews = wagons.case(true, true),
-            testItemViewsSelection = items.selection
+            testItemViewsSelection = items.selection,
+            testSimultaneousUnitsWithoutCompact = require("suite.simultaneous")
         }
     },
     {name="no-cargo-wagons", cases={testWagonViews=wagons.case(false, true)}},
