@@ -1,5 +1,6 @@
 local FactoryItem = require("backend.data.FactoryItem")
 local structures = require("backend.calculation.structures")
+local set_picker_quality
 
 ---@alias ItemCategory "product" | "byproduct" | "ingredient"
 
@@ -32,10 +33,28 @@ end
 
 ---@param player LuaPlayer
 ---@param search_term string
-local function apply_item_filter(player, search_term)
+local function apply_item_filter(player, search_term, infer_quality)
     local modal_data = lib.globals.modal_data(player)  ---@as PickerDialogModalData
     local modal_elements = modal_data.modal_elements
     local show_unresearched = lib.globals.preferences(player).show_unresearched_items
+
+    local translations = lib.globals.player_table(player).translation_tables or {}
+    local search_quality
+    for _, quality in pairs(storage.prototypes.qualities) do
+        local translated = translations.quality and translations.quality[quality.name] or quality.name
+        local query = " " .. search_term .. " "
+        if string.find(query, " " .. helpers.multilingual_to_lower(translated) .. " ", 1, true)
+            or string.find(query, " " .. quality.name .. " ", 1, true) then
+            if search_quality and search_quality ~= quality.name then search_quality=false; break end
+            search_quality=quality.name
+        end
+    end
+    if infer_quality ~= false and search_quality and search_quality ~= modal_data.quality_name then
+        set_picker_quality(player, search_quality, true)
+    end
+    local translated_quality = translations.quality and translations.quality[modal_data.quality_name]
+        or modal_data.quality_name
+    local quality_terms = helpers.multilingual_to_lower(translated_quality .. " " .. modal_data.quality_name)
 
     -- Groups are indexed continuously, so using ipairs here is fine
     local first_visible_group_id = nil
@@ -44,8 +63,12 @@ local function apply_item_filter(player, search_term)
 
         for _, subgroup_table in pairs(group.subgroup_tables) do
             for item_data, element in pairs(subgroup_table) do
-                local matches_search = (search_term == item_data.name)
-                    or (string.find(item_data.translated_name, search_term, 1, true) ~= nil)
+                local text = item_data.translated_name .. " " .. item_data.name
+                if item_data.type == "item" then text = text .. " " .. quality_terms end
+                local matches_search = not search_quality or item_data.type == "item"
+                for term in string.gmatch(search_term, "%S+") do
+                    if not string.find(text, term, 1, true) then matches_search=false; break end
+                end
                 local visible = matches_search and (show_unresearched or item_data.unlocked)
 
                 element.visible = visible
@@ -219,6 +242,7 @@ local function add_item_picker(parent_flow, player)
             local button_item = table_subgroup.add{type="sprite-button", tags=tags, sprite=item_proto.sprite,
                 style=button_style, elem_tooltip=elem_tooltip, mouse_button_filter={"left"}}
             button_item.tooltip = tooltip
+            button_item.quality = item_proto.type == "item" and modal_data.quality_name or nil
 
             -- Figure out the translated name here so search doesn't have to repeat the work for every character
             local translated_name = (translations) and translations[item_proto.type][item_name] or nil
@@ -228,7 +252,7 @@ local function add_item_picker(parent_flow, player)
             ---@field name string
             ---@field translated_name string
             ---@field unlocked boolean
-            local subgroup_key = {name=item_name, translated_name=translated_name, unlocked=unlocked}
+            local subgroup_key = {name=item_name, translated_name=translated_name, unlocked=unlocked, type=item_proto.type}
             subgroup_table[subgroup_key] = button_item
         end
     end
@@ -337,7 +361,9 @@ local function set_item_proto(modal_data, item_proto)
     item_choice_button.sprite = (item_proto) and item_proto.sprite or nil
     item_choice_button.quality = item_proto and item_proto.type == "item" and modal_data.quality_name or nil
     if modal_elements.quality_selector then
-        modal_elements.quality_selector.enabled = item_proto == nil or item_proto.type == "item"
+        local enabled = item_proto == nil or item_proto.type == "item"
+        modal_elements.quality_selector.enabled = enabled
+        for _, button in pairs(modal_elements.quality_buttons or {}) do button.enabled=enabled end
     end
     if item_proto then
         local name = (item_proto.temperature) and item_proto.base_name or item_proto.name
@@ -372,6 +398,60 @@ local function update_dialog_submit_button(modal_elements)
 end
 
 
+set_picker_quality = function(player, quality_name, skip_filter)
+    local modal_data = lib.globals.modal_data(player)
+    local elements = modal_data.modal_elements
+    modal_data.quality_name = quality_name
+    if elements.quality_selector then elements.quality_selector.elem_value=quality_name end
+    for name, button in pairs(elements.quality_buttons or {}) do button.toggled=name==quality_name end
+    elements.quality_conflict = false
+    if modal_data.item_proto then
+        local factory = lib.context.get(player, "Factory")
+        local quality = modal_data.item_proto.type == "item" and prototyper.util.find("qualities", quality_name) or nil
+        local existing = factory and factory:find{proto=modal_data.item_proto, quality_proto=quality}
+        elements.quality_conflict = existing ~= nil and existing ~= modal_data.item
+        set_item_proto(modal_data, modal_data.item_proto)
+    end
+    if elements.picker_content_frame then
+        elements.picker_content_frame.clear()
+        add_item_picker(elements.picker_content_frame, player)
+        if not skip_filter then
+            apply_item_filter(player, helpers.multilingual_to_lower(elements.search_textfield.text), false)
+        end
+    end
+    update_dialog_submit_button(elements)
+end
+
+local function add_quality_bar(modal_data)
+    if #storage.prototypes.qualities <= 1 then return end
+    local elements = modal_data.modal_elements
+    local frame = elements.auxiliary_flow.add{type="frame", direction="horizontal", style="inside_shallow_frame"}
+    frame.style.horizontally_stretchable=true
+    frame.style.padding=8
+    frame.style.vertical_align="center"
+    local selector = frame.add{type="choose-elem-button", elem_type="quality", style="fp_sprite-button_inset",
+        tooltip={"fp.quality_product_tt"}, tags={mod="fp", on_gui_elem_changed="picker_choose_quality"}}
+    selector.style.size=40
+    selector.elem_value=modal_data.quality_name
+    selector.enabled=not modal_data.item_proto or modal_data.item_proto.type=="item"
+    elements.quality_selector=selector
+    local qualities={}
+    for _, quality in pairs(storage.prototypes.qualities) do qualities[#qualities+1]=quality end
+    table.sort(qualities,function(a,b) return a.level==b.level and a.name<b.name or a.level<b.level end)
+    local grid=frame.add{type="table", column_count=MAGIC_NUMBERS.items_per_row}
+    grid.style.horizontal_spacing=0;grid.style.vertical_spacing=0
+    elements.quality_buttons={}
+    for _, quality in ipairs(qualities) do
+        local button=grid.add{type="sprite-button", sprite=quality.sprite, style="fp_button_push",
+            tooltip=quality.localised_name, toggled=quality.name==modal_data.quality_name,
+            enabled=selector.enabled, mouse_button_filter={"left"},
+            tags={mod="fp", on_gui_click="picker_select_quality", quality_name=quality.name}}
+        button.style.size=40
+        button.style.padding=0
+        elements.quality_buttons[quality.name]=button
+    end
+end
+
 ---@param parent_flow LuaGuiElement
 ---@param modal_data PickerDialogModalData
 ---@param item FactoryItem?
@@ -394,13 +474,7 @@ local function add_item_pane(parent_flow, modal_data, item)
     item_choice_button.style.size = 40
     item_choice_button.style.right_margin = 12
     modal_elements["item_choice_button"] = item_choice_button
-    if #storage.prototypes.qualities > 1 then
-        modal_elements.quality_selector = flow_amount.add{type="choose-elem-button", elem_type="quality",
-            elem_value=modal_data.quality_name, style="fp_sprite-button_inset",
-            tooltip={"fp.quality_product_tt"}, tags={mod="fp", on_gui_elem_changed="picker_choose_quality"}}
-        modal_elements.quality_selector.style.size = 24
-        modal_elements.quality_selector.elem_value = modal_data.quality_name
-    end
+
 
     local timescale_string = {"fp." .. lib.gui.timescale_as_string(modal_data.timescale)}
     flow_amount.add{type="label", caption={"fp.amount_per", timescale_string}}
@@ -566,7 +640,9 @@ local function open_picker_dialog(player, modal_data)
         picker_content_frame.style.top_margin = 8
         add_item_picker(picker_content_frame, player)
         apply_item_filter(player, "")
+        modal_data.modal_elements.search_textfield.tooltip={"fp.picker_quality_search_tt"}
     end
+    add_quality_bar(modal_data)
 end
 
 ---@param player LuaPlayer
@@ -671,6 +747,12 @@ listeners.gui = {
     },
     on_gui_click = {
         {
+            name = "picker_select_quality",
+            handler = function(player, tags, _)
+                set_picker_quality(player, tags.quality_name)
+            end
+        },
+        {
             name = "toggle_picker_unresearched",
             handler = function(player, _, event)
                 ---@cast event EventData.on_gui_click
@@ -716,24 +798,7 @@ listeners.gui = {
         {
             name = "picker_choose_quality",
             handler = function(player, _, event)
-                local modal_data = lib.globals.modal_data(player)
-                modal_data.quality_name = event.element.elem_value or "normal"
-                event.element.elem_value = modal_data.quality_name
-                local elements = modal_data.modal_elements
-                elements.quality_conflict = false
-                if modal_data.item_proto then
-                    local factory = lib.context.get(player, "Factory")
-                    local proto = prototyper.util.find("qualities", modal_data.quality_name)
-                    local existing = factory and factory:find{proto=modal_data.item_proto, quality_proto=proto}
-                    elements.quality_conflict = existing ~= nil and existing ~= modal_data.item
-                    set_item_proto(modal_data, modal_data.item_proto)
-                end
-                if elements.picker_content_frame then
-                    elements.picker_content_frame.clear()
-                    add_item_picker(elements.picker_content_frame, player)
-                    apply_item_filter(player, helpers.multilingual_to_lower(elements.search_textfield.text))
-                end
-                update_dialog_submit_button(elements)
+                set_picker_quality(player, event.element.elem_value or "normal")
             end
         },
         {
