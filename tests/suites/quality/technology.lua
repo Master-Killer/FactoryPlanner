@@ -83,6 +83,70 @@ return {
                 assert(helpers.approx(ingredient.amount,ratios[ingredient.proto.name]))
             end
         end
+        -- Factory-specific research speed replaces the force bonus, independently of productivity.
+        force.laboratory_speed_modifier=0.5
+        lib.gui.open_dialog(player,{dialog="utility"})
+        local utility=lib.globals.modal_elements(player)
+        local function set_speed(text)
+            utility.laboratory_speed_field.text=text
+            script.get_event_handler(defines.events.on_gui_text_changed){name=defines.events.on_gui_text_changed,
+                tick=game.tick,player_index=player.index,element=utility.laboratory_speed_field}
+            solver.update(player,factory)
+        end
+        assert(utility.laboratory_speed_field.text=="")
+        set_speed("100")
+        assert(factory.laboratory_speed_bonus==10000 and helpers.approx(line.machine.amount,15),
+            "A +100% custom research bonus replaces +50% force speed instead of adding to it")
+        local with_speed=c.Factory.unpack(factory:pack(false))
+        assert(with_speed.laboratory_speed_bonus==10000 and with_speed:get_laboratory_speed_modifier(force)==1)
+        set_speed("0")
+        assert(helpers.approx(line.machine.amount,30),"An explicit zero must override the force bonus")
+        set_speed("")
+        assert(factory.laboratory_speed_bonus==nil and helpers.approx(line.machine.amount,20),
+            "Clearing the override must restore the current force speed")
+        lib.gui.close_dialog(player,"cancel")
+        force.laboratory_speed_modifier=0
+        solver.update(player,factory)
+        lib.gui.run_refresh(player,"production")
+        local function find(parent, handler)
+            for _, child in pairs(parent.children) do
+                if child.tags.on_gui_click==handler and child.tags.flags and child.tags.flags.technology then return child end
+                local result=find(child,handler)
+                if result then return result end
+            end
+        end
+        local root=lib.globals.main_elements(player).main_frame
+        for _, handler in ipairs{"act_on_line_recipe","act_on_line_item","act_on_item_box"} do
+            local button=find(root,handler)
+            assert(button,"Technology action flags must be carried by " .. handler)
+            modal_dialog.open_context_menu(player,button.tags,handler,GUI_HANDLERS[handler].actions,{x=100,y=100})
+            local menu=lib.globals.ui_state(player).context_menu
+            local technology_button
+            for _, child in pairs(menu.children[1].children) do
+                if child.tags.action=="open_technology" then technology_button=child end
+            end
+            assert(technology_button and technology_button.enabled,"The technology tree must be reachable from " .. handler)
+            if not options.screenshots then click(technology_button) end
+            modal_dialog.close_context_menu(player)
+            player.opened=nil
+            game.tick_paused=false
+        end
+        compact_dialog.rebuild(player,false)
+        local compact=lib.globals.ui_state(player).compact_elements.compact_frame
+        for _,handler in ipairs{"act_on_compact_recipe","act_on_compact_item"} do
+            local button=find(compact,handler)
+            assert(button,"Compact technology action flags must be carried by " .. handler)
+            modal_dialog.open_context_menu(player,button.tags,handler,GUI_HANDLERS[handler].actions,{x=100,y=100})
+            local technology_button
+            for _,child in pairs(lib.globals.ui_state(player).context_menu.children[1].children) do
+                if child.tags.action=="open_technology" then technology_button=child end
+            end
+            assert(technology_button and technology_button.enabled)
+            if not options.screenshots then click(technology_button) end
+            modal_dialog.close_context_menu(player)
+            player.opened=nil;game.tick_paused=false
+        end
+        assert(not lib.actions.can_open_technology({technology=false}),"Regular items must not expose the technology action")
         force.laboratory_productivity_bonus=1
         solver.update(player,factory)
         assert(helpers.approx(line.machine.amount,15),"Productivity must reduce lab and pack needs exactly once")
@@ -138,6 +202,8 @@ return {
             tick=game.tick,player_index=player.index,element=e.item_amount_textfield}
         assert(e.dialog_submit_button.enabled,"Equal costs must not merge different technology targets")
         if options.screenshots then
+            lib.globals.preferences(player).pause_on_interface=false
+            game.tick_paused=false
             if script.active_mods["space-age"] then choose(e,"logistic-system") end
             script.on_nth_tick(610,function()
                 script.on_nth_tick(610,nil)
@@ -148,6 +214,40 @@ return {
                     resolution={player.display_resolution.width,player.display_resolution.height},
                     path=script.active_mods["space-age"] and "quality-ui/technology-selector-space-age.png"
                         or "quality-ui/technology-selector.png"}
+            end)
+            script.on_nth_tick(620,function()
+                script.on_nth_tick(620,nil)
+                lib.gui.close_dialog(player,"cancel")
+                lib.context.set(player,factory)
+                lib.gui.open_dialog(player,{dialog="utility"})
+                local controls=lib.globals.modal_elements(player)
+                controls.laboratory_speed_field.text="100"
+                script.get_event_handler(defines.events.on_gui_text_changed){name=defines.events.on_gui_text_changed,
+                    tick=game.tick,player_index=player.index,element=controls.laboratory_speed_field}
+                game.take_screenshot{player=player,show_gui=true,force_render=true,
+                    resolution={player.display_resolution.width,player.display_resolution.height},
+                    path="quality-ui/laboratory-speed.png"}
+            end)
+            script.on_nth_tick(630,function()
+                script.on_nth_tick(630,nil)
+                lib.gui.close_dialog(player,"cancel")
+                lib.gui.run_refresh(player,"production")
+                local button=find(lib.globals.main_elements(player).main_frame,"act_on_line_recipe")
+                modal_dialog.open_context_menu(player,button.tags,"act_on_line_recipe",
+                    GUI_HANDLERS.act_on_line_recipe.actions,{x=900,y=450})
+                game.take_screenshot{player=player,show_gui=true,force_render=true,
+                    resolution={player.display_resolution.width,player.display_resolution.height},
+                    path="quality-ui/technology-context-menu.png"}
+            end)
+            script.on_nth_tick(640,function()
+                script.on_nth_tick(640,nil)
+                local menu=lib.globals.ui_state(player).context_menu
+                for _,child in pairs(menu.children[1].children) do
+                    if child.tags.action=="open_technology" then click(child);break end
+                end
+                game.take_screenshot{player=player,show_gui=true,force_render=true,
+                    resolution={player.display_resolution.width,player.display_resolution.height},
+                    path="quality-ui/technology-tree.png"}
             end)
         else lib.gui.close_dialog(player,"cancel") end
     end

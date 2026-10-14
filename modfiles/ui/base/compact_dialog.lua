@@ -140,6 +140,7 @@ local function add_recipe_button(parent_flow, line, relevant_line, metadata)
     local recipe_proto = relevant_line.recipe.proto
     local flags = {
         subfloor = (line.class == "Floor"),
+        technology = recipe_proto.technology_name ~= nil,
         factoriopedia = (lib.get_factoriopedia_proto(recipe_proto) ~= nil)
     }
     local style = (flags.subfloor) and "fflib_slot_button_blue" or "fflib_slot_button_default"
@@ -277,6 +278,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
             entity = (type == "entity"),
             special = (type == "entity" and proto.special),
             cursor = (type ~= "entity"),
+            technology = proto.technology_name ~= nil,
             factoriopedia = (lib.get_factoriopedia_proto(proto) ~= nil)
         }
 
@@ -350,7 +352,8 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
             local flags = {
                 catalyst=true,
                 cursor=true,
-                factoriopedia=(lib.get_factoriopedia_proto(proto) ~= nil)
+                technology = proto.technology_name ~= nil,
+                factoriopedia = (lib.get_factoriopedia_proto(proto) ~= nil)
             }
             ---@type ActOnCompactItemTags
             local tags = {mod="fp", on_gui_click="act_on_compact_item", line_id=line.id,
@@ -415,7 +418,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
         local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""
         local tooltip = {"", name_line, temperature_line, number_line}
 
-        local flags = {cursor=true, factoriopedia=(lib.get_factoriopedia_proto(fuel.proto) ~= nil)}
+        local flags = {cursor=true, factoriopedia = (lib.get_factoriopedia_proto(fuel.proto) ~= nil)}
         ---@class ActOnCompactFuelTags
         ---@field fuel_id ObjectID
         ---@field context "compact_dialog"
@@ -482,6 +485,7 @@ local function refresh_compact_header(player, factory)
         local flags = {
             special = special,
             cursor = (proto.type ~= "entity"),
+            technology = proto.technology_name ~= nil,
             factoriopedia = (lib.get_factoriopedia_proto(proto) ~= nil)
         }
 
@@ -696,6 +700,9 @@ local function handle_ingredient_click(player, tags, action)
     elseif action == "put_into_combinator" then
         lib.cursor.put_into_combinator(player, item.proto, item.amount, item.quality_proto)
 
+    elseif action == "open_technology" then
+        player.open_technology_gui(item.proto.technology_name)
+
     elseif action == "factoriopedia" then
         player.open_factoriopedia_gui(lib.get_factoriopedia_proto(item.proto))
     end
@@ -711,6 +718,9 @@ local function handle_recipe_click(player, tags, action)
     if action == "open_subfloor" then
         lib.context.set(player, line--[[@as Floor]])
         refresh_compact_factory(player)
+    elseif action == "open_technology" then
+        player.open_technology_gui(relevant_line.recipe.proto.technology_name)
+
     elseif action == "factoriopedia" then
         local proto = relevant_line--[[@as Line]].recipe.proto  ---@as FPRecipePrototype
         player.open_factoriopedia_gui(lib.get_factoriopedia_proto(proto))
@@ -789,6 +799,9 @@ local function handle_item_click(player, tags, action)
     elseif action == "put_into_combinator" then
         lib.cursor.put_into_combinator(player, item.proto, amount, item.quality_proto)
 
+    elseif action == "open_technology" then
+        player.open_technology_gui(item.proto.technology_name)
+
     elseif action == "factoriopedia" then
         player.open_factoriopedia_gui(lib.get_factoriopedia_proto(item.proto))
     end
@@ -863,6 +876,7 @@ factory_listeners.gui = {
                 filter_entity = {enable=lib.actions.can_filter_entity},
                 pipette = {shortcut="left", input="pipette", core=true, show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
+                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_ingredient_click
@@ -871,6 +885,7 @@ factory_listeners.gui = {
             name = "act_on_compact_recipe",
             actions_table = {
                 open_subfloor = {shortcut="left", show=has_subfloor},
+                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_recipe_click
@@ -905,6 +920,7 @@ factory_listeners.gui = {
                 filter_entity = {enable=lib.actions.can_filter_entity},
                 pipette = {shortcut="left", input="pipette", core=true, show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
+                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_item_click

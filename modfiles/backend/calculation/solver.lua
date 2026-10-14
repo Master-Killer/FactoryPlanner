@@ -133,7 +133,7 @@ local function generate_line_data(player, factory, line, requirement, quality_en
 
     -- Lab speed bonus is multiplicative, not additive to effects
     if machine_proto.prototype_category == "lab" then
-        machine_speed = machine_speed * (1 + force.laboratory_speed_modifier)
+        machine_speed = machine_speed * (1 + factory:get_laboratory_speed_modifier(force))
     end
 
     -- Get boiler energy

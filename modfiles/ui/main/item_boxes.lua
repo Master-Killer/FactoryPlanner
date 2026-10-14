@@ -82,6 +82,7 @@ local function refresh_item_box(player, factory, item_category, tooltips)
                 ingredient_only = product.proto.ingredient_only,
                 move_left = (product.previous ~= nil),
                 move_right = (product.next ~= nil),
+                technology = product.proto.technology_name ~= nil,
                 factoriopedia = (lib.get_factoriopedia_proto(product.proto) ~= nil)
             }
 
@@ -148,6 +149,7 @@ local function refresh_item_box(player, factory, item_category, tooltips)
                 archived = factory.archived,
                 ingredient_only = item.proto.ingredient_only,
                 byproduct = (item_category == "byproduct"),
+                technology = item.proto.technology_name ~= nil,
                 factoriopedia = (lib.get_factoriopedia_proto(item.proto) ~= nil)
             }
 
@@ -265,6 +267,9 @@ local function handle_item_button_click(player, tags, action)
     elseif action == "put_into_combinator" then
         local amount = (item.class == "FactoryItem") and item:get_defined_amount() or item.amount
         lib.cursor.put_into_combinator(player, item.proto--[[@as FPItemPrototype]], amount, item.quality_proto)
+
+    elseif action == "open_technology" then
+        player.open_technology_gui(item.proto.technology_name)
 
     elseif action == "factoriopedia" then
         local proto = item.proto  ---@as FPItemPrototype
@@ -402,6 +407,7 @@ listeners.gui = {
                 cut = {shortcut="control-right", show=is_top_level_product, enable=lib.actions.can_edit_factory},
                 pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
+                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_item_button_click

@@ -79,6 +79,9 @@ local function handle_line_recipe_click(player, tags, action)
         solver.update(player)
         lib.gui.run_refresh(player, "production")
 
+    elseif action == "open_technology" then
+        player.open_technology_gui(relevant_line.recipe.proto.technology_name)
+
     elseif action == "factoriopedia" then
         local proto = relevant_line.recipe.proto  ---@as FPRecipePrototype
         player.open_factoriopedia_gui(lib.get_factoriopedia_proto(proto))
@@ -285,6 +288,9 @@ local function handle_item_click(player, tags, action)
     elseif action == "put_into_combinator" then
         lib.cursor.put_into_combinator(player, item.proto, amount, item.quality_proto)
 
+    elseif action == "open_technology" then
+        player.open_technology_gui(item.proto.technology_name)
+
     elseif action == "factoriopedia" then
         player.open_factoriopedia_gui(lib.get_factoriopedia_proto(item.proto))
     end
@@ -458,6 +464,7 @@ listeners.gui = {
                 cut = {shortcut="control-right", enable=can_cut_recipe},
                 toggle = {shortcut="control-left", enable=lib.actions.can_edit_factory},
                 delete = {input="delete", enable=can_delete_recipe},
+                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_line_recipe_click
@@ -519,6 +526,7 @@ listeners.gui = {
                 paste = {show=show_item_temperature, enable=lib.actions.can_edit_temperature},
                 pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
+                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_item_click

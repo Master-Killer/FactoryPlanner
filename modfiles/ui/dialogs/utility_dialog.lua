@@ -286,7 +286,7 @@ function utility_structures.productivity_boni(player, modal_data)
     local table = modal_data.modal_elements["productivity_boni_table"]
     table.clear()
 
-    table.add{type="label", caption={"fp.pu_recipe", 1}, style="bold_label"}
+    table.add{type="label", caption={"fp.bonus"}, style="bold_label"}
     table.add{type="label", caption={"fp.current"}, style="bold_label"}
     table.add{type="label", caption={"fp.custom"}, style="bold_label"}
 
@@ -320,6 +320,17 @@ function utility_structures.productivity_boni(player, modal_data)
             textfield_bonus.style.horizontal_align = "center"
         end
     end
+    table.add{type="label", caption={"fp.laboratory_speed"}, tooltip={"fp.laboratory_speed_tt"}}.style.width = 250
+    table.add{type="label", caption={"", lib.format.number(player.force.laboratory_speed_modifier * 100, 4), "%"}}
+    local speed_bonus = current_factory.laboratory_speed_bonus
+    local speed_field = table.add{type="textfield", text=speed_bonus and
+        tostring(speed_bonus * 100 / MAGIC_NUMBERS.effect_precision) or "",
+        tooltip={"fp.laboratory_speed_tt"}, tags={mod="fp", on_gui_text_changed="laboratory_speed_bonus"}}
+    lib.gui.setup_numeric_textfield(speed_field, true, false)
+    speed_field.style.width = 68
+    speed_field.style.horizontal_align = "center"
+    modal_data.modal_elements.laboratory_speed_field = speed_field
+
 end
 
 
@@ -538,6 +549,8 @@ local function import_productivity_boni(player, _, _)
 
     local import_factory = lib.context.get(player, "Factory")  ---@as Factory
     import_factory.productivity_boni = lib.flib.deep_copy(export_factory.productivity_boni)
+    import_factory.laboratory_speed_bonus = export_factory.laboratory_speed_bonus
+    import_factory:clear_solver_cache()
 
     utility_structures.productivity_boni(player, modal_data)
     modal_data.recalculate = true
@@ -610,6 +623,14 @@ listeners.gui = {
         }
     },
     on_gui_text_changed = {
+        {name="laboratory_speed_bonus", handler=function(player, _, event)
+            local factory = lib.context.get(player, "Factory")
+            local bonus = tonumber(event.element.text)
+            factory.laboratory_speed_bonus = bonus and math.max(0,
+                math.floor(bonus / 100 * MAGIC_NUMBERS.effect_precision + 1e-4)) or nil
+            factory:clear_solver_cache()
+            lib.globals.modal_data(player).recalculate = true
+        end},
         {
             name = "factory_notes",
             handler = function(player, _, event)

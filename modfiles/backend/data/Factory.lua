@@ -14,6 +14,7 @@ local FactoryItem = require("backend.data.FactoryItem")
 ---@field blueprints_inventory LuaInventory
 ---@field notes string
 ---@field productivity_boni table<string, IntegerEffectValue>
+---@field laboratory_speed_bonus IntegerEffectValue?
 ---@field simplex_flow_constraints table<SolverItemKey, FlowConstraint>?
 ---@field first FactoryItem?
 ---@field top_floor Floor
@@ -174,6 +175,16 @@ function Factory:get_productivity_bonus(force, recipe_name)
 end
 
 
+---@param force LuaForce
+---@return number modifier
+function Factory:get_laboratory_speed_modifier(force)
+    if self.laboratory_speed_bonus ~= nil then
+        return self.laboratory_speed_bonus / MAGIC_NUMBERS.effect_precision
+    end
+    return force.laboratory_speed_modifier
+end
+
+
 ---@param desired_tick MapTick
 ---@param player LuaPlayer
 function Factory:schedule_solver_update(desired_tick, player)
@@ -229,6 +240,7 @@ end
 ---@field blueprint_strings table<integer, string> sparse
 ---@field notes string
 ---@field productivity_boni table<string, IntegerEffectValue>
+---@field laboratory_speed_bonus IntegerEffectValue?
 ---@field simplex_flow_constraints table<SolverItemKey, FlowConstraint>?
 ---@field products PackedFactoryItem[]
 ---@field top_floor PackedFloor
@@ -250,6 +262,7 @@ function Factory:pack(full)
         blueprint_strings = blueprint_strings,
         notes = self.notes,
         productivity_boni = self.productivity_boni,
+        laboratory_speed_bonus = self.laboratory_speed_bonus,
         quality_future_mode = self.quality_future_mode or false,
         simplex_flow_constraints = lib.flib.shallow_copy(self.simplex_flow_constraints or {}),
         products = self:_pack(full),
@@ -269,6 +282,7 @@ local function unpack(packed_self)
 
     unpacked_self.notes = packed_self.notes
     unpacked_self.productivity_boni = packed_self.productivity_boni
+    unpacked_self.laboratory_speed_bonus = packed_self.laboratory_speed_bonus
     unpacked_self.quality_future_mode = packed_self.quality_future_mode or false
     unpacked_self.simplex_flow_constraints = lib.flib.shallow_copy(packed_self.simplex_flow_constraints or {})
 

@@ -156,6 +156,7 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
         archived = metadata.archive_open,
         subfloor = (line_object.class == "Floor"),
         consuming = (relevant_line.recipe.production_type == "consume"),
+        technology = recipe_proto.technology_name ~= nil,
         factoriopedia = (lib.get_factoriopedia_proto(recipe_proto) ~= nil)
     }
     ---@class ActOnLineObjectRecipe
@@ -365,6 +366,7 @@ local function item_action_tags(line, proto, category, index, metadata, catalyst
             byproduct = (category == "byproduct"),
             multiple_temperatures = (temperature_data ~= nil and #temperature_data.applicable_values > 1),
             cursor = (proto.type ~= "entity"),
+            technology = proto.technology_name ~= nil,
             factoriopedia = (lib.get_factoriopedia_proto(proto) ~= nil)
         }
     }

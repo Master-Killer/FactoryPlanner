@@ -56,6 +56,8 @@ local function verify_quality(player)
     local research=find_factory(player,"persistent-technology")
     if research then
         assert(research.valid and research.first.proto.name=="custom-technology-automation")
+        assert(research.laboratory_speed_bonus==10000,
+            "The per-factory laboratory speed override must survive a real save reload")
         assert(research.top_floor.first.recipe.proto.technology_name=="automation")
         assert(research.top_floor.first.comment=="Explicit technology conversion")
         assert(research.top_floor.first.machine.module_set.first.proto.name=="productivity-module")
@@ -136,6 +138,7 @@ local function check()
             techutil.convert(player,research,{item_id=research.first.id,product_name=oldname},
                 prototyper.util.find("items","custom-technology-automation","entity"))
             assert(research.valid and #techutil.pending(research)==0)
+            research.laboratory_speed_bonus=10000
             assert(storage.installed_mods.factoryplanner==script.active_mods.factoryplanner)
             local district=District.init(); lib.globals.player_table(player).realm:insert(district)
             local uncommon=prototyper.util.find("qualities","uncommon")

@@ -68,6 +68,13 @@ end
 
 ---@param flags GUIActionFlags
 ---@return boolean
+function _actions.can_open_technology(flags)
+    return flags.technology == true
+end
+
+
+---@param flags GUIActionFlags
+---@return boolean
 ---@return LocalisedString? warning
 function _actions.can_edit_temperature(flags)
     if flags.archived then return false, {"fp.factory_archived_edit"} end
