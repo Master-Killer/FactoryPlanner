@@ -6,6 +6,14 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.17
+Date: 14. 10. 2026
+  Changes:
+    - Hide direct recipe quality controls on machines that cannot improve quality through compatible modules or an active quality effect.
+    - Keep input quality editable in machine settings when the direct control is hidden.
+    - Preserve quality badges and the existing proportional calculation of subfloors.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.16
 Date: 14. 10. 2026
   Features:
