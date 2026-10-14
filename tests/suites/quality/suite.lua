@@ -18,6 +18,7 @@ return {{name="normal", ticks=600, cases={
     testQualityExchanges=require("suite.exchanges"),
     testQualitySatisfaction=require("suite.satisfaction"),
     testQualityFuels=require("suite.fuels"),
+    testQualityFurnaceInputs=require("suite.furnace-inputs"),
     testQualityCoalPower=require("suite.coal-power"),
     testQualitySynthetic=require("suite.synthetic")
 }}, {name="numerical",cases={
