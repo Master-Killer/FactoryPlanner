@@ -19,6 +19,7 @@ Documents de travail établis le **12 octobre 2026**, à partir de Factory Plann
 - [Sélecteur de produits et recherche de qualité — 2.2.12](24-selecteur-produits-qualite-2.2.12.md)
 - [Sélecteur de technologies : analyse et plan d’implémentation](25-selecteur-technologies-plan.md)
 - [Sélecteur de technologies, conversion et validation — 2.2.14](26-selecteur-technologies-2.2.14.md)
+- [Vitesse et arbre des technologies — 2.2.16](28-vitesse-et-arbre-des-technologies-2.2.16.md)
 
 Le besoin couvert est le calcul de chaines où des modules de qualité peuvent produire des sorties de plusieurs qualités à chaque étape compatible, et où ces sorties peuvent être réutilisées pour équilibrer la production. Un affichage informatif seul ne suffit pas.
 
