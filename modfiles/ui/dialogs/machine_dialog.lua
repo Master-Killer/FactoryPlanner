@@ -249,9 +249,9 @@ local function open_machine_dialog(player, modal_data)
 
     local content_frame = modal_data.modal_elements.content_frame
 
-    -- A consuming line's recipe quality is edited deliberately in this dialog.
+    -- Input quality stays editable here when its direct table control is hidden.
     local recipe = modal_data.line.recipe
-    if recipe.production_type == "consume" and recipe.proto.can_set_quality
+    if (recipe.production_type == "consume" or not modal_data.line:can_improve_quality()) and recipe.proto.can_set_quality
         and #storage.prototypes.qualities > 1 then
         local flow = content_frame.add{type="flow", direction="horizontal"}
         flow.style.vertical_align = "center"

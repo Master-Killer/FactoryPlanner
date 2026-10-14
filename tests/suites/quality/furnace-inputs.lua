@@ -50,9 +50,13 @@ return {
                     local found=find(child);if found then return found end
                 end
             end
-            local selector=find(lib.globals.main_elements(player).main_frame)
+            assert(not find(lib.globals.main_elements(player).main_frame),
+                "A module-free furnace must keep its input quality setting out of the main table")
+            lib.gui.open_dialog(player,{dialog="machine",modal_data={machine_id=line.machine.id}})
+            local selector=lib.globals.modal_elements(player).recipe_quality_selector
             assert(selector and selector.elem_value=="rare",
-                "A module-free furnace still needs the input quality selector")
+                "Rare input quality must remain editable in the machine configuration")
+            lib.gui.close_dialog(player,"cancel")
             actual.destroy()
         end
     end

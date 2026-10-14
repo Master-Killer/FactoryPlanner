@@ -222,6 +222,18 @@ function Line:uses_beacon_effects()
 end
 
 
+---@return boolean
+function Line:can_improve_quality()
+    if self.total_effects and self.total_effects.quality > 0 then return true end
+    if self.machine:get_module_limit() == 0 then return false end
+    for _, module in pairs(MODULE_NAME_MAP) do
+        if (module.effects.quality or 0) > 0 and self.machine.module_set:check_compatibility(module) then
+            return true
+        end
+    end
+    return false
+end
+
 function Line:summarize_effects()
     ---@cast self.machine.proto FPMachinePrototype
     ---@cast self.recipe.proto FPRecipePrototype
