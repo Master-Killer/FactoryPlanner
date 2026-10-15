@@ -5,6 +5,10 @@ local SimpleItem = require("backend.data.SimpleItem")
 ---@alias LineObject Line | Floor
 ---@alias LineParent Factory | Floor
 
+---@class ItemWeight
+---@field proto FPItemPrototype | FPPackedPrototype
+---@field weight integer
+
 ---@class Floor: Object, ObjectMethods
 ---@field class "Floor"
 ---@field parent LineParent
@@ -21,6 +25,7 @@ local SimpleItem = require("backend.data.SimpleItem")
 ---@field is_linearly_dependent boolean?
 ---@field gaussian_free_items (FPItemPrototype | FPPackedPrototype)[]
 ---@field linear_dependence_data LinearDependanceData?
+---@field simplex_item_weights ItemWeight[]
 ---@field simplex_basis_cache SimplexBasisCache?
 local Floor = Object.methods()
 Floor.__index = Floor
@@ -42,6 +47,7 @@ local function init(level, solver_name)
 
         linear_dependence_data = nil,
         gaussian_free_items = {},
+        simplex_item_weights = {},
         simplex_basis_cache = nil,
     }, "Floor", Floor)  ---@as Floor
     return object
@@ -211,70 +217,6 @@ function Floor:refresh_lines(player)
 end
 
 
----@param object LineObject
----@return boolean compatible
-function Floor:check_product_compatibility(object)
-    if self.level == 1 then return true end
-
-    local relevant_line = (object.class == "Floor") and object.first or object
-    local recipe = relevant_line.recipe  ---@cast recipe -nil
-    local producing = (recipe.production_type == "produce")
-
-    -- Use the recipe's net items, as the picker only offers recipes that actually net the
-    -- item in question, which the raw prototype items don't take into account
-    local relevant_items = producing and recipe.products or recipe.ingredients
-
-    ---@param type string
-    ---@param name string
-    ---@param base_name string?
-    ---@param temperature float?
-    ---@return boolean
-    local function relevant(type, name, base_name, temperature)
-        for _, item in pairs(relevant_items) do
-            local item_temperature = producing and item.temperature or recipe:get_temperature(item)
-            if item.type == type and (item.name == name or item.name == base_name or item.base_name == name)
-                    and item_temperature == temperature then
-                return true
-            end
-        end
-        return false
-    end
-
-    ---@param items SimpleItem[]
-    ---@return boolean
-    local function any_relevant(items)
-        for _, item in pairs(items) do
-            local proto = item.proto
-            if relevant(proto.type, proto.name, proto.base_name, proto.temperature) then
-                return true
-            end
-        end
-        return false
-    end
-
-    for line in self:iterator() do
-        if producing then
-            -- Check whether any line on this floor consumes something the pasted line produces
-            for _, ingredient in pairs(line.ingredients) do
-                local proto = ingredient.proto
-                -- Subfloors have no recipe to resolve a temperature with, so use the proto's directly
-                local temperature = proto.temperature
-                if line.recipe then temperature = line.recipe:get_temperature(proto) end
-                if relevant(proto.type, proto.name, nil, temperature) then return true end
-            end
-            local fuel = line.machine and line.machine.fuel
-            if fuel and relevant(fuel.proto.elem_type--[[@as string]], fuel.proto.name, nil, fuel.temperature) then
-                return true
-            end
-        else
-            -- Check whether any line on this floor produces something the pasted line consumes
-            if any_relevant(line.products) or any_relevant(line.byproducts) then return true end
-        end
-    end
-
-    return false
-end
-
 function Floor:reset_surface_compatibility()
     for line in self:iterator() do
         if line.class == "Floor" then  ---@cast line Floor
@@ -335,10 +277,6 @@ end
 ---@return string? error
 function Floor:paste(object)
     if object.class == "Line" or object.class == "Floor" then
-        if not self:check_product_compatibility(object--[[@as LineObject]]) then
-            return false, "recipe_irrelevant"  -- found no use for the recipe's products
-        end
-
         self:insert(object--[[@as LineObject]])
         return true, nil
     else
@@ -349,6 +287,10 @@ end
 
 ---@alias PackedLineObject PackedLine | PackedFloor
 
+---@class PackedItemWeight
+---@field proto FPPackedPrototype
+---@field weight integer
+
 ---@class PackedFloor: PackedObject
 ---@field class "Floor"
 ---@field level integer
@@ -358,10 +300,20 @@ end
 ---@field byproducts PackedSimpleItem[]?
 ---@field ingredients PackedSimpleItem[]?
 ---@field gaussian_free_items FPPackedPrototype[]
+---@field simplex_item_weights PackedItemWeight[]
 
 ---@param full boolean
 ---@return PackedFloor packed_self
 function Floor:pack(full)
+    local weights = {}  ---@type PackedItemWeight[]
+    for _, entry in ipairs(self.simplex_item_weights) do
+        table.insert(weights, {
+            proto = entry.proto.simplified and entry.proto--[[@as FPPackedPrototype]]
+                or prototyper.util.simplify_prototype(entry.proto, "type"),
+            weight = entry.weight
+        })
+    end
+
     return {
         class = self.class,
         level = self.level,
@@ -373,6 +325,7 @@ function Floor:pack(full)
         ingredients = (full) and SimpleItem.pack_items(self.ingredients) or nil,
 
         gaussian_free_items = prototyper.util.simplify_prototypes(self.gaussian_free_items, "type") or nil,
+        simplex_item_weights = weights,
     }
 end
 
@@ -390,6 +343,9 @@ local function unpack(packed_self)
 
     -- Matrix free items will be automatically unpacked by the validation process
     unpacked_self.gaussian_free_items = packed_self.gaussian_free_items
+    for _, entry in ipairs(packed_self.simplex_item_weights) do
+        table.insert(unpacked_self.simplex_item_weights, {proto=entry.proto, weight=entry.weight})
+    end
 
     return unpacked_self
 end
@@ -403,6 +359,11 @@ function Floor:validate(player)
     local free_items, valid = prototyper.util.validate_prototype_objects(self.gaussian_free_items, "type")
     self.gaussian_free_items = free_items
     self.valid = valid and self.valid
+
+    for _, entry in ipairs(self.simplex_item_weights) do
+        entry.proto = prototyper.util.validate_prototype_object(entry.proto, "type")  ---@as FPItemPrototype | FPPackedPrototype
+        self.valid = (not entry.proto.simplified) and self.valid
+    end
 
     return self.valid
 end
@@ -424,6 +385,11 @@ function Floor:repair(player)
         if free_items[index].simplified then
             table.remove(free_items, index)
         end
+    end
+
+    local weights = self.simplex_item_weights
+    for index = #weights, 1, -1 do
+        if weights[index].proto.simplified then table.remove(weights, index) end
     end
 
     if pivot then self:_repair(player, pivot) end

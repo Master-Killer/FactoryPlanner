@@ -14,7 +14,7 @@ import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-REFERENCE = "f4cc3fea9fd6badd1b073214bc7d0ba7a0723461"
+REFERENCE = "537e38231cd9521973dca4a319e4b355658f59e7"
 WRAPPER = ROOT / "tests/factorio.sh"
 
 
@@ -126,7 +126,7 @@ def main():
             report.write_text("# Validation des sauvegardes\n\n"
             "Quatre exécutions indépendantes dans des serveurs liés à 127.0.0.1, sans visibilité publique ni LAN. "
             "Chaque phase vérifie ses assertions, écrit une véritable sauvegarde, contrôle son archive et termine le processus.\n\n"
-            "- Référence officielle 2.1.18 : trois plans ordinaires, un par solveur.\n"
+            "- Référence officielle 2.1.19 : trois plans ordinaires, un par solveur.\n"
             f"- Migration vers {json.loads((ROOT / 'modfiles/info.json').read_text())['version']} : qualités normales et bilans conservés ; nouveaux plans qualifiés.\n"
             "- Réouverture sans changement des scripts : résultats, qualités et modules du minage conservés.\n"
             "- Retrait d’une qualité de test : référence invalidée sans conversion en normal.\n\n"

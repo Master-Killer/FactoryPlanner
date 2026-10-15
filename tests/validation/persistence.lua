@@ -95,7 +95,7 @@ local function check()
     local state=storage.fp_quality_validation
     local phase
     if options.legacy then
-        assert(script.active_mods.factoryplanner=="2.1.18" and not state)
+        assert(script.active_mods.factoryplanner=="2.1.19" and not state)
         state={ordinary={}}; storage.fp_quality_validation=state
         local district=District.init(); lib.globals.player_table(player).realm:insert(district)
         for _,engine in ipairs{"sequential","gaussian","simplex"} do

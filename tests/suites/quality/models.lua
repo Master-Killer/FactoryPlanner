@@ -42,7 +42,7 @@ return {check=function(context)
     restored=context.classes.FactoryItem.unpack(packed)
     assert(not restored:validate(player), "A missing explicit quality must not silently become normal")
 
-    local recipe=Recipe.init({},prototyper.util.find("recipes","iron-gear-wheel"),"produce",rare)
+    local recipe=Recipe.init({},prototyper.util.find("recipes","iron-gear-wheel"),rare)
     local restored_recipe=Recipe.unpack(recipe:pack(false),{})
     assert(restored_recipe:validate(player) and restored_recipe.quality_proto==rare)
     local simple=SimpleItem.init(nil,proto,11,rare)

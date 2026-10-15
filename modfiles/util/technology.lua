@@ -40,7 +40,7 @@ function technology.convert(player, factory, reference, item_proto)
                         or (line.recipe.proto.products and line.recipe.proto.products[1]
                             and line.recipe.proto.products[1].name == reference.product_name))) then
                 local quality = line.recipe.quality_proto
-                line.recipe = Recipe.init(line, recipe_proto, line.recipe.production_type, quality)
+                line.recipe = Recipe.init(line, recipe_proto, quality)
                 local machine = prototyper.util.find("machines", line.machine.proto.name, recipe_proto.combined_category)
                 if machine then line:change_machine_to_proto(player, machine)
                 else

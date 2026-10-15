@@ -19,6 +19,7 @@ Documents de travail établis le **12 octobre 2026**, à partir de Factory Plann
 - [Sélecteur de produits et recherche de qualité — 2.2.12](24-selecteur-produits-qualite-2.2.12.md)
 - [Fours et carburants qualifiés dans les sous-étages](29-fours-et-carburants-qualifies.md)
 - [Sélecteurs des machines sans amélioration de qualité — 2.2.17](30-selecteurs-machines-2.2.17.md)
+- [Fusion officielle 2.1.19 et validation — 2.2.18](31-fusion-officielle-2.1.19.md)
 - [Sélecteur de technologies : analyse et plan d’implémentation](25-selecteur-technologies-plan.md)
 - [Sélecteur de technologies, conversion et validation — 2.2.14](26-selecteur-technologies-2.2.14.md)
 - [Vitesse et arbre des technologies — 2.2.16](28-vitesse-et-arbre-des-technologies-2.2.16.md)

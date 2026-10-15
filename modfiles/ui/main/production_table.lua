@@ -1,6 +1,8 @@
 -- ** LOCAL UTIL **
 ---@class ProductionTableMetadata
 ---@field archive_open boolean
+---@field simplex boolean
+---@field floor Floor
 ---@field ingredient_satisfaction boolean
 ---@field fold_out_subfloors boolean
 ---@field player LuaPlayer
@@ -19,9 +21,12 @@ local function generate_metadata(player, factory)
     tooltips.production_table = {}
 
     local held_line = lib.gui.held_object(player, "production_table")  ---@as LineObject?
+    local floor = lib.context.get(player, "Floor")  ---@as Floor
 
     local metadata = {
         archive_open = factory.archived,
+        simplex = (floor.solver == "simplex"),
+        floor = floor,
         ingredient_satisfaction = preferences.ingredient_satisfaction,
         fold_out_subfloors = preferences.fold_out_subfloors,
         player = player,
@@ -131,8 +136,6 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
         color, note = "blue", {"fp.recipe_subfloor_attached"}
     elseif first_subfloor_line then
         note = {"fp.floor_recipe"}
-    elseif relevant_line.recipe.production_type == "consume" then
-        color, note = "yellow", {"fp.recipe_consumes_byproduct"}
     end
 
     local status = line_object:get_status()
@@ -155,7 +158,6 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
         defining_recipe = first_subfloor_line,
         archived = metadata.archive_open,
         subfloor = (line_object.class == "Floor"),
-        consuming = (relevant_line.recipe.production_type == "consume"),
         technology = recipe_proto.technology_name ~= nil,
         factoriopedia = (lib.get_factoriopedia_proto(recipe_proto) ~= nil)
     }
@@ -169,7 +171,7 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
         quality=relevant_line.recipe.quality_proto.name,
         mouse_button_filter={"left-and-right"}, raise_hover_events=true}
     metadata.tooltips[button.index] = tooltip
-    if #storage.prototypes.qualities > 1 and recipe_proto.can_set_quality and not flags.consuming
+    if #storage.prototypes.qualities > 1 and recipe_proto.can_set_quality
         and relevant_line:can_improve_quality() then
         local selector = parent_flow.add{type="choose-elem-button", elem_type="quality",
             elem_value=relevant_line.recipe.quality_proto.name, style="fp_sprite-button_inset",
@@ -358,10 +360,11 @@ local function item_action_tags(line, proto, category, index, metadata, catalyst
             entity = (proto.type == "entity"),
             fluid = (proto.type == "fluid"),
             subfloor = (line.class == "Floor"),
-            consuming = (line.class == "Line" and line--[[@as Line]].recipe.production_type == "consume"),
             catalyst = catalyst,
             archived = metadata.archive_open,
             sequential = (get_priority_solver(line) == "sequential"),
+            simplex = metadata.simplex,
+            folded_out_subfloor = (line.parent ~= metadata.floor),
             ingredient_only = (recipe_item_proto.ingredient_only
                 and not (recipe_item_proto.type == "fluid" and recipe_item_proto.temperature == nil)),
             byproduct = (category == "byproduct"),
@@ -476,6 +479,12 @@ function builders.byproducts(line, parent_flow, metadata)
         local proto = byproduct.proto
 
         local relevant_flow = nil
+        local style = "fflib_slot_button_red"
+        local priority_line = ""  ---@type LocalisedString
+        if line.class ~= "Floor" and get_priority_solver(line) == "sequential"
+                and line--[[@as Line]].recipe.priority_item == proto then
+            style, priority_line = "fflib_slot_button_pink", {"fp.item_prioritized"}
+        end
         local amount, number_tooltip, secondary_amount
 
         if proto.type == "entity" and proto.special then
@@ -493,11 +502,11 @@ function builders.byproducts(line, parent_flow, metadata)
         end
 
         local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""
-        local tooltip = {"", lib.format.quality_title(proto, byproduct.quality_proto), number_line}
+        local tooltip = {"", lib.format.quality_title(proto, byproduct.quality_proto), priority_line, number_line}
 
         local tags = item_action_tags(line, proto, "byproduct", index, metadata)
         local button = lib.gui.add_amount_button(relevant_flow, {type="sprite-button", tags=tags, sprite=proto.sprite, quality=byproduct.quality_proto and byproduct.quality_proto.name,
-            number=amount, secondary_number=secondary_amount, style="fflib_slot_button_red",
+            number=amount, secondary_number=secondary_amount, style=style,
             mouse_button_filter={"left-and-right"}, raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
 
@@ -556,6 +565,8 @@ local function add_fuel(line, parent_flow, metadata)
     local flags = {
         cursor = true,
         fluid = (fuel.proto.type == "fluid"),
+        simplex = metadata.simplex,
+        folded_out_subfloor = (line.parent ~= metadata.floor),
         archived = metadata.archive_open,
         ingredient_only = (item_proto.ingredient_only and not (item_proto.type == "fluid" and item_proto.temperature == nil)),
         multiple_temperatures = (fuel.proto.type == "fluid" and #fuel.temperature_data.applicable_values > 1)

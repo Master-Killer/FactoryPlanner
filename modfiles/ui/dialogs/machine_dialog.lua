@@ -251,7 +251,7 @@ local function open_machine_dialog(player, modal_data)
 
     -- Input quality stays editable here when its direct table control is hidden.
     local recipe = modal_data.line.recipe
-    if (recipe.production_type == "consume" or not modal_data.line:can_improve_quality()) and recipe.proto.can_set_quality
+    if not modal_data.line:can_improve_quality() and recipe.proto.can_set_quality
         and #storage.prototypes.qualities > 1 then
         local flow = content_frame.add{type="flow", direction="horizontal"}
         flow.style.vertical_align = "center"

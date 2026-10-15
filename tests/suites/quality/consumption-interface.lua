@@ -12,16 +12,15 @@ return {check=function(context)
     local normal=prototyper.util.find("qualities","normal")
     local target=c.FactoryItem.init(prototyper.util.find("items","cargo-wagon","item"),rare)
     target.definition.amount=1;factory:insert(target)
-    local function line(quality,production_type)
-        local result=c.Line.init(prototyper.util.find("recipes","cargo-wagon"),production_type)
-        result.recipe.production_type=production_type
+    local function line(quality,machine)
+        local result=c.Line.init(prototyper.util.find("recipes","cargo-wagon"))
         result.recipe.quality_proto=quality
         factory.top_floor:insert(result)
-        result:change_machine_to_proto(player,helpers.find_machine("assembling-machine-2"))
+        result:change_machine_to_proto(player,helpers.find_machine(machine))
         return result
     end
-    local producer=line(normal,"produce")
-    local consumer=line(rare,"consume")
+    local producer=line(normal,"assembling-machine-2")
+    local consumer=line(rare,"assembling-machine-1")
     solver.update(player,factory)
     main_dialog.rebuild(player,false);lib.gui.run_refresh(player,"all")
     local root=lib.globals.main_elements(player).main_frame
@@ -32,8 +31,8 @@ return {check=function(context)
             local found=find(action,id,child);if found then return found end
         end
     end
-    assert(find("choose_recipe_quality",producer.id),"Producing lines must retain the recipe quality selector")
-    assert(not find("choose_recipe_quality",consumer.id),"Consuming lines must not show a direct quality selector")
+    assert(find("choose_recipe_quality",producer.id),"Machines supporting quality modules must retain the recipe quality selector")
+    assert(not find("choose_recipe_quality",consumer.id),"Machines without quality modules must not show a direct quality selector")
     assert(find("act_on_line_recipe",consumer.id).quality.name=="rare","Consuming recipe badges must retain exact quality")
     local function open()
         lib.gui.open_dialog(player,{dialog="machine",modal_data={machine_id=consumer.machine.id}})
@@ -58,7 +57,7 @@ return {check=function(context)
     lib.gui.close_dialog(player,"submit")
     lib.gui.open_dialog(player,{dialog="machine",modal_data={machine_id=producer.machine.id}})
     assert(not lib.globals.modal_elements(player).recipe_quality_selector,
-        "Producing lines already have their table selector and need no duplicate dialog control")
+        "Machines supporting quality modules already have their table selector and need no duplicate dialog control")
     lib.gui.close_dialog(player,"cancel")
     assert(consumer.recipe.quality_proto==rare and not find("choose_recipe_quality",consumer.id))
     if options.screenshots and options.filter~="" then

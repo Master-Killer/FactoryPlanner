@@ -132,6 +132,10 @@ return {
         assert(first.machine_requirement.count == 3.5)
         -- A producing line appears in compact view; its tooltip must still show only the configured count
         first.production_ratio, first.machine.amount = 7, 7
+        for item in factory:iterator() do
+            assert(item.amount == item.amount and math.abs(item.amount) < math.huge,
+                "Zero subfloor flows must not create non-finite factory amounts")
+        end
         main_dialog.rebuild(player, false)
         compact_dialog.rebuild(player, false)
         local ui = lib.globals.ui_state(player)

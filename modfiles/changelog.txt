@@ -6,6 +6,14 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.18
+Date: 15. 10. 2026
+  Changes:
+    - Merge official Factory Planner 2.1.19, including Simplex item weights and dynamic sequential recipe roles.
+    - Preserve quality flows, explicit flow constraints, and existing interface preferences.
+    - Migrate previous development saves and require Factorio 2.1.22.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.17
 Date: 14. 10. 2026
   Changes:
@@ -129,6 +137,19 @@ Date: 13. 10. 2026
   Changes:
     - Keep recent recipe objects and existing choices available when a plan cannot be solved.
     - Package each development version as a separate immutable archive.
+
+---------------------------------------------------------------------------------------------------
+Version: 2.1.19
+Date: 15. 10. 2026
+  Features:
+    - Item weights can now be configured manually when using the Simplex solver, providing control what the factory optimizes for (#866) (Thanks vapopescu!)
+  Changes:
+    - Recipes are no longer categorized as producing or consuming, as the sequential solver now determines their role dynamically (#911) (Thanks vapopescu!)
+    - Pasting no longer guards against irrelevant recipes
+    - Bumped the required Factorio version to 2.1.22
+  Bugfixes:
+    - Fixed crashes when loading a save caused by to breaking API changes in 2.1.22 (#923)
+    - Fixed a crash with a factory's first row being an unsolved subfloor (#913)
 
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.18

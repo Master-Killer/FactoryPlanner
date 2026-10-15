@@ -1,5 +1,7 @@
 local Line = require("backend.data.Line")
 
+---@alias RecipeProductionType "produce" | "consume"
+
 ---@class RecipeDialogModalData: ModalData
 ---@field recipe_id ObjectID?
 ---@field fuel_id ObjectID?
@@ -163,7 +165,7 @@ end
 ---@return boolean success
 local function attempt_adding_line(player, recipe_id, modal_data)
     local recipe_proto = prototyper.util.find("recipes", recipe_id, nil)  ---@as FPRecipePrototype
-    local line = Line.init(recipe_proto, modal_data.production_type)
+    local line = Line.init(recipe_proto)
     local requested_quality = modal_data.quality_name or "normal"
     local selected_quality = requested_quality
     if recipe_proto.custom and not recipe_proto.can_set_quality then selected_quality="normal" end

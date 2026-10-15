@@ -94,7 +94,6 @@ end
 ---@field fuel_item SolverItem?
 ---@field priority_item SolverItem?
 ---@field machine_requirement MachineRequirement?
----@field production_type RecipeProductionType
 
 --- Applies all effects on the machine of the line and returns how many
 --- products/ingredients are produced/consumed per second by one machine
@@ -323,7 +322,6 @@ local function generate_line_data(player, factory, line, requirement, quality_en
         fuel_item = fuel_item,
         priority_item = priority_item,
         machine_requirement = requirement,
-        production_type = line.recipe.production_type,
     }  ---@type LineData
 end
 
@@ -361,7 +359,6 @@ local function generate_line_data_from_result(factory_data, floor_id, subfloor_r
         ingredients = subfloor_result.ingredients,
         priority_item = subfloor_line.priority_item,
         machine_requirement = subfloor_line.machine_requirement,
-        production_type = "produce"
     }
 end
 
@@ -373,6 +370,7 @@ end
 ---@field line_ids ObjectID[]
 ---@field gaussian_free_items FPItemPrototype[]
 ---@field simplex_basis SimplexBasisCache?
+---@field simplex_item_weights SolverMap
 
 ---@alias FloorDataMap table<ObjectID, FloorData>
 ---@alias LineDataMap table<ObjectID, LineData>
@@ -393,13 +391,19 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
         products = floor.level == 1 and factory_products(factory) or {},
         line_ids = {},
         gaussian_free_items = free_items,
-        simplex_basis = floor.simplex_basis_cache
+        simplex_basis = floor.simplex_basis_cache,
+        simplex_item_weights = {},
     }  ---@type FloorData
     floor_data.quality_enabled = quality_enabled
     floor_data.flow_constraints = floor.level == 1 and (factory.simplex_flow_constraints or {}) or {}
 
     local floor_data_map = {}  ---@type FloorDataMap
     local line_data_map = {}  ---@type LineDataMap
+
+    for _, item_weight in ipairs(floor.simplex_item_weights) do
+        ---@cast item_weight.proto FPItemPrototype
+        floor_data.simplex_item_weights[structures.pack_item(item_weight.proto)] = item_weight.weight
+    end
 
     for line in floor:iterator() do
         if line.class == "Floor" then  ---@cast line Floor
@@ -905,7 +909,9 @@ function solver.update(player, factory)
 
             if result then
                 result_map[floor_id] = result
-                generate_line_data_from_result(factory_data, floor_id, result)
+                if floor_data.level > 1 then  -- no need to do this for the top floor
+                    generate_line_data_from_result(factory_data, floor_id, result)
+                end
                 return result.cache_invalid
             end
         end
