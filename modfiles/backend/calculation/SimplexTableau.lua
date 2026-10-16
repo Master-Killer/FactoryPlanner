@@ -398,7 +398,15 @@ function SimplexTableau:solve(floor_id, basis_cache, preserve_small_values)
             end
         end
 
-        if leaving_index == 0 then return true, "unbounded" end
+        if leaving_index == 0 then
+            -- Updated LU factors can create a false improving direction through roundoff.
+            -- Confirm unboundedness using a fresh factorization of the current basis.
+            if iterations > last_factorization then
+                needs_factorization = true
+                return false, "in_progress"
+            end
+            return true, "unbounded"
+        end
 
         -- Swap the variables
         local temp = basic[leaving_index]

@@ -14,6 +14,7 @@ bash tests/run.sh suite views                   # One suite
 bash tests/run.sh suite views no-wagons          # One configuration
 bash tests/run.sh suite lib normal Clipboard    # Filter case names with a Lua pattern
 bash tests/run.sh suite quality                 # Native quality rules with actual crafters
+bash tests/run.sh suite space-age               # Vulcanus mining and Simplex numerical regression
 ```
 
 Each directory in `tests/suites/` contains a `suite.lua` manifest and its test
@@ -37,6 +38,9 @@ they modify. A setup failure stops that configuration before its runtime checks.
 The quality suite enables the quality mod and runs 650 benchmark ticks. Its
 configuration checks at tick 600; optional `prepare(context)` methods create the
 entities needed for these checks. Other suites retain their one-tick launches.
+The space-age suite enables Space Age, quality and elevated rails. It imports a
+Vulcanus plan with its acid/electricity/mining cycle, removes and restores tungsten
+mining, and checks that truly unbounded problems are still rejected.
 The native oracle uses a guaranteed single upgrade, so its assertions are
 deterministic rather than estimates of rare random outputs.
 

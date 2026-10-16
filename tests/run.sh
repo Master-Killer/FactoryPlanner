@@ -106,6 +106,7 @@ run_configuration() {
   local quality_enabled=false benchmark_ticks=1
   local benchmark_option=--benchmark graphics_options=() screenshots=false
   if [ "$suite" = "quality" ]; then quality_enabled=true; benchmark_ticks=650; fi
+  if [ "$suite" = "space-age" ]; then quality_enabled=true; fi
   if [ "$suite" = "dimensions" ]; then benchmark_ticks=10; fi
   if [ "${FP_TEST_GRAPHICS:-0}" = "1" ]; then
     benchmark_option=--benchmark-graphics
@@ -136,6 +137,7 @@ run_configuration() {
   # Pin the full mod set so runs don't depend on the installation's defaults
   local space_age=false
   [ "${FP_TEST_SPACE_AGE:-0}" != "1" ] || space_age=true
+  if [ "$suite" = "space-age" ]; then space_age=true; fi
   cat > "$mods/mod-list.json" << EOF
 {
     "mods": [
