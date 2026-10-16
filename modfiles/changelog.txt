@@ -6,6 +6,12 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.21
+Date: 16. 10. 2026
+  Bugfixes:
+    - Remove duplicate French translation keys that prevented the mod from loading in French.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.20
 Date: 16. 10. 2026
   Bugfixes:
