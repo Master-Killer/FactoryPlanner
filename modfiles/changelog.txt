@@ -6,6 +6,13 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.19
+Date: 16. 10. 2026
+  Bugfixes:
+    - Keep the complete Simplex flow list visible when a long production table fills the window.
+    - Open flow settings from the complete list even when the selected item is absent from the compact suggestions.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.18
 Date: 15. 10. 2026
   Changes:

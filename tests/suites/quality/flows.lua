@@ -239,6 +239,23 @@ return {
         assert(#grid.children>=60 and #grid.children>grid.column_count,
             "A large list must wrap into multiple rows instead of a single horizontal strip")
         assert(grid.parent.style.maximal_height==120)
+        assert(grid.parent.style.minimal_height>0,
+            "The open browser must reserve visible space when the production table fills the window")
+        local browser_only
+        for _,button in ipairs(grid.children) do
+            local key=button.tags.item_key
+            if not factory.simplex_flow_constraints[key] and find("switch_simplex_flow",key)==button then
+                browser_only=key; break
+            end
+        end
+        assert(browser_only, "The fixture must include an unconfigured flow absent from the compact row")
+        click(browser_only,defines.mouse_button_type.right)
+        assert(find("choose_simplex_flow_mode",browser_only),
+            "Right-clicking a browser-only flow must open its editor without configuring it first")
+        assert(factory.simplex_flow_constraints[browser_only]==nil,
+            "Opening the editor must not change the flow policy")
+        click(browser_only,defines.mouse_button_type.right)
+        assert(not find("choose_simplex_flow_mode",browser_only), "Right-clicking again must close the editor")
         dispatch(find("toggle_flow_browser"),defines.events.on_gui_click)
 
         if options.screenshots and options.filter~="" then

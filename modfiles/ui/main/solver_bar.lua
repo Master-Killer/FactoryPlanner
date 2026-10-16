@@ -125,6 +125,8 @@ local function refresh_flow_browser(player, factory, floor)
             count=count+1
         end
     end
+    container.parent.style.minimal_height = math.min(120,
+        math.ceil(count / container.column_count) * MAGIC_NUMBERS.item_button_size)
     elements.browser_empty.visible = count == 0
 end
 
@@ -143,13 +145,17 @@ local function refresh_simplex_flows(player, factory, floor, parent)
         toggled=browser.open, tags={mod="fp", on_gui_click="toggle_flow_browser"}, mouse_button_filter={"left"}}
 
     local selected_item
+    if selected then
+        for _, item in ipairs(items) do
+            if selected.item_key == item.key then selected_item = item; break end
+        end
+    end
     local function group(caption, predicate)
         local added = false
         for _, item in ipairs(items) do
             if predicate(item) then
                 if not added then row.add{type="label", caption={caption}}; added=true end
                 add_flow_button(row, item, policies)
-                if selected and selected.item_key == item.key then selected_item = item end
             end
         end
     end
