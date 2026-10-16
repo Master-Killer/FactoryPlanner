@@ -1,5 +1,7 @@
 # Planification de la qualité
 
+- [État des issues et PR : UX, solveurs et modélisation du jeu officiel — 16 octobre 2026](36-etat-ux-solveurs-et-modelisation-vanilla.md)
+
 Documents de travail établis le **12 octobre 2026**, à partir de Factory Planner **2.1.18** et des sources publiques disponibles à cette date.
 
 - [Analyse du code, des API et des travaux existants](01-analyse-qualite.md)
