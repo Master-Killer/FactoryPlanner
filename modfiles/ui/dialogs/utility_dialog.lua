@@ -320,8 +320,17 @@ function utility_structures.productivity_boni(player, modal_data)
             textfield_bonus.style.horizontal_align = "center"
         end
     end
-    table.add{type="label", caption={"fp.laboratory_speed"}, tooltip={"fp.laboratory_speed_tt"}}.style.width = 250
-    table.add{type="label", caption={"", lib.format.number(player.force.laboratory_speed_modifier * 100, 4), "%"}}
+    for _ = 1, 3 do
+        local separator = table.add{type="line", direction="horizontal"}
+        separator.style.horizontally_stretchable = true
+        separator.style.top_margin = 4
+        separator.style.bottom_margin = 4
+    end
+    table.add{type="label", caption={"", "[img=fp_research_speed]  ", {"fp.laboratory_speed"}},
+        tooltip={"fp.laboratory_speed_tt"}}.style.width = 250
+    local percentage = player.force.laboratory_speed_modifier * 100
+    local sign = percentage >= 0 and "+" or ""
+    table.add{type="label", caption={"", sign, lib.format.number(percentage, 4), "%"}}
     local speed_bonus = current_factory.laboratory_speed_bonus
     local speed_field = table.add{type="textfield", text=speed_bonus and
         tostring(speed_bonus * 100 / MAGIC_NUMBERS.effect_precision) or "",

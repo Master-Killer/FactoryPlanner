@@ -32,3 +32,5 @@ Le périmètre initial proposé est **Simplex seul pour les flux de qualité**, 
 La copie dédiée est `/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality`, sur la branche `feature/quality`, créée depuis `v2.1.18` (`f4cc3fea9fd6badd1b073214bc7d0ba7a0723461`). `origin` reste le fork personnel `Master-Killer/FactoryPlanner` ; `upstream` désigne `ClaudeMetz/FactoryPlanner`. Les branches de référence `reference/implement_quality` et `reference/matrix_simple_free_items` ont été téléchargées pour examen uniquement, sans fusion.
 
 La conception est suivie d’une implémentation progressive sur cette branche. Les règles natives, modèles, calculs Simplex, interactions et captures graphiques déjà vérifiés sont consignés dans le [journal de validation](05-implementation-et-validation.md), avec leurs limites. L’archive d’essai est reliée au dossier des mods Factorio 2.1 par le lien symbolique demandé par l’utilisateur ; aucune publication n’est effectuée.
+
+- [Alignement des bonus de recherche — 2.2.20](33-alignement-bonus-recherche-2.2.20.md)

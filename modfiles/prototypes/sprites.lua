@@ -56,13 +56,20 @@ data:extend{{
     size = 64, flags = {"gui-icon"}
 }}
 
--- Technology effects draw their productivity badge over the base icon
+-- Technology effects draw their effect badge over the base icon
 local utility_sprites = data.raw["utility-sprites"].default
 data:extend{{
     type = "sprite", name = "fp_mining_productivity",
     layers = {
         table.deepcopy(utility_sprites.mining_drill_productivity_bonus_modifier_icon),
         table.deepcopy(utility_sprites.mining_drill_productivity_bonus_modifier_constant)
+    }
+}, {
+    type = "sprite", name = "fp_research_speed",
+    layers = {
+        {filename = "__base__/graphics/icons/lab.png", size = 64,
+            mipmap_count = 4, flags = {"gui-icon"}},
+        table.deepcopy(utility_sprites.laboratory_speed_modifier_constant)
     }
 }, {
     type = "sprite", name = "fp_research_productivity",

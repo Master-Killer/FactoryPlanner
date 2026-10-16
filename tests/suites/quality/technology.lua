@@ -219,6 +219,8 @@ return {
                 script.on_nth_tick(620,nil)
                 lib.gui.close_dialog(player,"cancel")
                 lib.context.set(player,factory)
+                player.force.recipes["steel-plate"].enabled=true
+                player.force.recipes["plastic-bar"].enabled=true
                 lib.gui.open_dialog(player,{dialog="utility"})
                 local controls=lib.globals.modal_elements(player)
                 controls.laboratory_speed_field.text="100"
