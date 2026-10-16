@@ -34,3 +34,4 @@ La copie dédiée est `/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-q
 La conception est suivie d’une implémentation progressive sur cette branche. Les règles natives, modèles, calculs Simplex, interactions et captures graphiques déjà vérifiés sont consignés dans le [journal de validation](05-implementation-et-validation.md), avec leurs limites. L’archive d’essai est reliée au dossier des mods Factorio 2.1 par le lien symbolique demandé par l’utilisateur ; aucune publication n’est effectuée.
 
 - [Alignement des bonus de recherche — 2.2.20](33-alignement-bonus-recherche-2.2.20.md)
+- [Post mortem : blocage de la traduction française et contrôles proposés](34-post-mortem-locales-francaises.md)
