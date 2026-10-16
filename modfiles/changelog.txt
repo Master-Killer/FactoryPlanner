@@ -6,6 +6,12 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.22
+Date: 16. 10. 2026
+  Bugfixes:
+    - Refactor the Simplex basis before confirming an unbounded result, avoiding false failures when adding tungsten mining to a Vulcanus production cycle.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.21
 Date: 16. 10. 2026
   Bugfixes:

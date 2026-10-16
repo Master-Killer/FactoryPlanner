@@ -35,3 +35,5 @@ La conception est suivie d’une implémentation progressive sur cette branche. 
 
 - [Alignement des bonus de recherche — 2.2.20](33-alignement-bonus-recherche-2.2.20.md)
 - [Post mortem : blocage de la traduction française et contrôles proposés](34-post-mortem-locales-francaises.md)
+
+- [Minage du tungstène : faux diagnostic Simplex — 2.2.22](35-minage-tungstene-2.2.22.md)
