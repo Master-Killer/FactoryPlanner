@@ -308,7 +308,8 @@ function SimplexTableau:solve(floor_id, basis_cache, preserve_small_values)
     self:_normalize(basis_scalars)
 
     local lu = LUDecomposition:init(basis_scalars)
-    local x_vector = lib.flib.shallow_copy(self.solution)
+    -- Solve the scaled initial basis; its diagonal is not necessarily one.
+    local x_vector = lu:solve_right(self.solution)
     local iterations = 0
     local last_factorization = iterations
     local needs_factorization = false
@@ -436,7 +437,9 @@ function SimplexTableau:solve(floor_id, basis_cache, preserve_small_values)
     if result.cache_invalid then
         -- Find a solution
         local done = false
-        local max_iterations = 4 * #basic
+        -- Quality alternatives can require many pivots beyond the number of constraints.
+        -- Keep a finite budget so a difficult plan cannot monopolize the game indefinitely.
+        local max_iterations = math.max(1000, 20 * (#basic + #non_basic))
         local factorization_interval = math.min(#basic, MAGIC_NUMBERS.simplex_max_factorization_interval)
         repeat
             -- If the factorization is too old, we need to recreate it

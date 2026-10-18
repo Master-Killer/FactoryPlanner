@@ -71,6 +71,8 @@ def main():
                     issues.append(f"parameters: expected {sorted(expected)}, got {sorted(actual)}")
             errors.extend(f"- {path.relative_to(ROOT)}:{number}, `{'.'.join(key)}`: {issue}"
                           for issue in issues)
+    for key in english.keys() - french.keys():
+        errors.append(f"- Missing French translation `{'.'.join(key)}`")
     if not french.get(("fp", "add_module")):
         errors.append("- Missing French `fp.add_module` translation")
     print(f"Contrôle exhaustif : {len(french)} entrées françaises dans {len(paths)} fichiers.")

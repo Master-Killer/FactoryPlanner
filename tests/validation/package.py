@@ -58,8 +58,8 @@ def main():
                 "personnalisées à compléter ; exigences multiples par nombre de machines à vérifier. "
                 "Ne pas importer ces plans dans un ancien mod en supposant que leurs qualités seront conservées.\n\n"
                 "Essayer dans une instance séparée, avec une copie de sauvegarde. Ne pas revenir à une version ancienne "
-                "en écrasant l’unique copie d’un plan qualifié. Les traductions existantes sont conservées ; "
-                "les nouveaux libellés utilisent le repli anglais.\n")
+                "en écrasant l’unique copie d’un plan qualifié. Les traductions françaises sont complétées ; "
+                "les autres langues peuvent utiliser le repli anglais.\n")
         with zipfile.ZipFile(candidate) as result:
             assert result.testzip() is None
             assert json.loads(result.read(f"{prefix}/info.json"))["version"]==metadata["version"]
