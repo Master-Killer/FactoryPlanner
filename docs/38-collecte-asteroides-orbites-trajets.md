@@ -4,6 +4,14 @@ La collecte est disponible comme pseudo-recette multi-produits depuis le sélect
 
 Le débit affiché est une quantité totale de fragments à collecter. La source ne contribue ni aux totaux de machines, ni à la liste de construction, ni aux actions de placement. L’interface indique que son électricité et sa défense ne sont pas estimées.
 
+## Utilisation
+
+Dans un district de plateforme spatiale, cliquer sur un fragment nécessaire au concassage et choisir la production de cet objet. Le sélecteur propose les orbites et les trajets complets dans deux groupes. Survoler une recette donne sa composition et ses hypothèses. Une ligne unique fournit ensuite les différents fragments ; les excédents apparaissent dans les sous-produits.
+
+![Tableau de production en français](images/asteroids/table.jpg)
+
+[Voir le sélecteur](images/asteroids/picker.jpg) · [Voir la vue compacte](images/asteroids/compact.jpg)
+
 ## Calcul et limites
 
 Les données viennent des prototypes finaux chargés. Les produits récupérables sont lus dans les propriétés de minage des fragments ; les effets de destruction sont parcourus jusqu’aux fragments finaux, en tenant compte des répétitions, des positions multiples et des probabilités. Les noms des objets ne sont pas déduits de ceux des astéroïdes.
@@ -20,7 +28,7 @@ Les nouveaux contrôles couvrent le catalogue officiel complet, la fragmentation
 
 Deux processus de serveur liés uniquement à 127.0.0.1 ont vérifié une véritable sauvegarde puis son rechargement : une usine avec l’orbite de Nauvis et une avec le trajet Nauvis–Vulcanus. Les identités des sources, les débits enregistrés, les qualités des machines et les résultats recalculés sont conservés. Les archives de sauvegarde ont été contrôlées.
 
-Le sélecteur, le tableau principal et la vue compacte ont été inspectés sur des captures du rendu natif. L’affichage compact du débit a été raccourci après constat d’un débordement. Les contrôles de traduction vérifient les paramètres, les balises et l’unicité des clés ; le paquet final doit aussi être chargé avec les langues française et anglaise.
+Le sélecteur, le tableau principal et la vue compacte ont été inspectés sur des captures du rendu natif. L’affichage compact du débit a été raccourci après constat d’un débordement. Les contrôles de traduction vérifient les paramètres, les balises et l’unicité des clés ; le paquet final 2.2.27 a chargé correctement en français et en anglais, avec les trois contrôles de collecte conformes dans chaque langue.
 
 Scripts reproductibles, avec `FACTORIO` pointant vers l’exécutable local :
 
@@ -46,3 +54,9 @@ Les deux orbites produisent exclusivement du métal et de l’oxyde, avec des in
 Total : **7976 apparitions distinctes**. Les comparaisons sont conformes.
 
 Limites : les apparitions modifiées par script, les vitesses variables, les effets conditionnels, la géométrie des plateformes réelles et les rendements des collecteurs ne sont pas validés par ce contrôle.
+
+## Livraison locale
+
+Version **2.2.27**, avec les nouveautés de quantités totales de la 2.2.26 conservées. Archive et correspondance aux sources vérifiées, sans doublon dans le paquet. Le lien versionné est présent dans le répertoire des mods de Factorio 2.1 et le mod est activé ; les versions précédentes restent disponibles. Quitter complètement puis relancer Factorio pour charger cette version dans la partie habituelle. Le redémarrage de cette partie personnelle n’a pas été effectué automatiquement.
+
+SHA-256 du paquet : `a4e6a9146fefa8a2be23cc7b1d99337f0b3ed23d6f5a5fe01efd8785262085bf`.
