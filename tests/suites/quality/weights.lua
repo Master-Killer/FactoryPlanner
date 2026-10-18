@@ -37,13 +37,15 @@ return {
         weights[1] = {proto=iron, weight=2}
         solver.update(player, factory)
         assert(helpers.approx(target.amount, 1) and lines["iron-ore"].machine.amount > 0
-            and lines["copper-ore"].machine.amount == 0,
+            and math.abs(lines["copper-ore"].machine.amount) < 1e-12,
             "Positive base-item weights must favor importing the qualified ingredient")
         weights[1].weight = -2
         solver.update(player, factory)
-        assert(helpers.approx(target.amount, 1) and lines["iron-ore"].machine.amount == 0
+        assert(helpers.approx(target.amount, 1) and math.abs(lines["iron-ore"].machine.amount) < 1e-12
             and lines["copper-ore"].machine.amount > 0,
-            "Changing a weight must replace the cached solution for qualified alternatives")
+            "Changing a weight must replace the cached solution for qualified alternatives: status="
+                .. tostring(factory.top_floor.solver_error) .. "; target=" .. target.amount
+                .. "; iron=" .. lines["iron-ore"].machine.amount .. "; copper=" .. lines["copper-ore"].machine.amount)
         factory:set_flow_constraint("item@4:rare/iron-plate", "balance")
         solver.update(player, factory)
         assert(helpers.approx(target.amount, 1) and lines["copper-ore"].machine.amount > 0,

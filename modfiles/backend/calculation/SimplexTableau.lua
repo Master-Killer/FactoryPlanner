@@ -428,7 +428,11 @@ function SimplexTableau:solve(floor_id, basis_cache, preserve_small_values)
         end
 
         -- Update the decomposition
-        if not lu:update(u_vector, leaving_index) then needs_factorization = true end
+        -- Degenerate pivots change the basis without improving the solution. Rebuild
+        -- the factors instead of accumulating updates across these sensitive bases.
+        if theta <= MAGIC_NUMBERS.simplex_tolerance or not lu:update(u_vector, leaving_index) then
+            needs_factorization = true
+        end
 
         return false, "in_progress"
     end
