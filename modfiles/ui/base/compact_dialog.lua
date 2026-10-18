@@ -201,6 +201,16 @@ local function add_machine_flow(parent_flow, line, metadata)
         local machine_flow = parent_flow.add{type="flow", direction="horizontal"}
         local machine, machine_proto = line.machine, line.machine.proto
         local quality_proto = machine.quality_proto
+        if machine_proto.virtual_source then
+            if item_views.is_quantity_total and item_views.is_quantity_total(metadata.player) then return end
+            local scale = lib.globals.preferences(metadata.player).timescale
+            machine_flow.add{type="label", caption={"fp.asteroid_rate_short", lib.format.decimal(line.production_ratio * scale,
+                lib.format.precision(metadata.player)), {"fp.unit_" .. lib.gui.timescale_as_string(scale)}},
+                tooltip={"", {"fp.asteroid_flow", lib.format.decimal(line.production_ratio * scale,
+                    lib.format.precision(metadata.player)), {"fp.unit_" .. lib.gui.timescale_as_string(scale)}},
+                    "\n", {"fp.asteroid_model_" .. line.recipe.proto.asteroid_collection}}}
+            return
+        end
 
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", machine_proto.localised_name}
             or {"fp.tt_title_with_note", machine_proto.localised_name, quality_proto.rich_text}
@@ -302,7 +312,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
             first_special_index = first_special_index or index
         else
             -- items/s/machine does not make sense for lines with subfloors, show items/s instead
-            local machine_amount = (line.class == "Line") and line--[[@as Line]].machine.amount or nil
+            local machine_amount = (line.class == "Line") and not line.machine.proto.virtual_source and line--[[@as Line]].machine.amount or nil
             amount, number_tooltip, secondary_amount = item_views.process_item(metadata.player, proto,
                 item.amount, machine_amount)
             if amount == -1 then goto skip_item end  -- an amount of -1 means it was below the margin of error

@@ -237,6 +237,14 @@ function builders.machine(line, parent_flow, metadata)
     else  ---@cast line Line
         local machine = line.machine
         local machine_proto, quality_proto = machine.proto, machine.quality_proto
+        if machine_proto.virtual_source then
+            if item_views.is_quantity_total and item_views.is_quantity_total(metadata.player) then return end
+            local scale = lib.globals.preferences(metadata.player).timescale
+            parent_flow.add{type="label", caption={"fp.asteroid_flow", lib.format.decimal(line.production_ratio * scale,
+                lib.format.precision(metadata.player)), {"fp.unit_" .. lib.gui.timescale_as_string(scale)}},
+                tooltip={"fp.asteroid_model_" .. line.recipe.proto.asteroid_collection}}
+            return
+        end
         local amount, tooltip_line = lib.format.machine_amount(machine.amount, lib.format.precision(metadata.player))
 
         local style = "fflib_slot_button_default"
@@ -444,7 +452,7 @@ function builders.products(line, parent_flow, metadata)
             end
 
             -- items/s/machine does not make sense for lines with subfloors, show items/s instead
-            local machine_amount = (line.class ~= "Floor") and line.machine.amount or nil
+            local machine_amount = (line.class ~= "Floor") and not line.machine.proto.virtual_source and line.machine.amount or nil
             amount, number_tooltip, secondary_amount = item_views.process_item(metadata.player, proto,
                 product.amount, machine_amount)
             if amount == -1 then goto skip_product end  -- an amount of -1 means it was below the margin of error
@@ -495,7 +503,7 @@ function builders.byproducts(line, parent_flow, metadata)
             relevant_flow = items_flow
 
             -- items/s/machine does not make sense for lines with subfloors, show items/s instead
-            local machine_amount = (line.class ~= "Floor") and line.machine.amount or nil
+            local machine_amount = (line.class ~= "Floor") and not line.machine.proto.virtual_source and line.machine.amount or nil
             amount, number_tooltip, secondary_amount = item_views.process_item(metadata.player, proto,
                 byproduct.amount, machine_amount)
             if amount == -1 then goto skip_byproduct end  -- an amount of -1 means it was below the margin of error
@@ -622,7 +630,7 @@ function builders.ingredients(line, parent_flow, metadata)
         end
 
         -- items/s/machine does not make sense for lines with subfloors, show items/s instead
-        local machine_amount = (line.class ~= "Floor") and line.machine.amount or nil
+        local machine_amount = (line.class ~= "Floor") and not line.machine.proto.virtual_source and line.machine.amount or nil
         local amount, number_tooltip, secondary_amount = item_views.process_item(metadata.player, proto,
             ingredient.amount, machine_amount)
         if amount == -1 then goto skip_ingredient end  -- an amount of -1 means it was below the margin of error

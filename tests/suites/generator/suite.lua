@@ -10,6 +10,7 @@
 return {{
     name = "normal",
     cases = {
+        testNoAsteroidCollection = require("suite.asteroids"),
         testGeneratorPrototypes = require("suite.generators"),
         testBoilerPrototypes = require("suite.boilers"),
         testFluidEnergyPrototypes = require("suite.fluid-energy"),

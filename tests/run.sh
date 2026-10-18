@@ -113,6 +113,7 @@ run_configuration() {
     graphics_options=(--disable-audio --window-size 1920x1080)
     screenshots=true
     if [ "$suite" = "views" ]; then benchmark_ticks=10; fi
+    if [ "$suite" = "space-age" ]; then benchmark_ticks=80; fi
   fi
   RUN_PASSED=0
   RUN_CONFIGURATIONS=""

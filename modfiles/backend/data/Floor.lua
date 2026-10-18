@@ -169,7 +169,7 @@ function Floor:get_component_data(skip_done, component_table)
         if line.class == "Floor" then  ---@cast line Floor
             line:get_component_data(skip_done, components)
 
-        elseif not skip_done or not line.done then
+        elseif (not skip_done or not line.done) and not line.machine.proto.virtual_source then
             local machine = line.machine
             local ceil_machine_amount = math.ceil(machine.amount - MAGIC_NUMBERS.margin_of_error)
             add_machine(machine, ceil_machine_amount)

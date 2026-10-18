@@ -63,7 +63,8 @@ local function resolve_machine_requirements(factory)
         local line = (line_object.class == "Floor") and line_object.first or line_object  ---@cast line Line
         -- Skip over lines that are blocked or don't calculate machine counts at all
         local blocker = line:get_blocker()
-        if line.recipe.proto.energy > MAGIC_NUMBERS.minimum_energy and (not blocker or blocker == "disabled") then
+        if not line.machine.proto.virtual_source and line.recipe.proto.energy > MAGIC_NUMBERS.minimum_energy
+            and (not blocker or blocker == "disabled") then
             for _, product in pairs(line.recipe.products) do
                 local key = structures.pack_item(product)
                 first_lines[key] = first_lines[key] or line.id
@@ -663,7 +664,7 @@ local function update_line(line_id, line_data, result, scale_factor, floor_bypro
         update_object_items(line, "ingredients", ingredient_result)
     end
 
-    return machine_amount
+    return line.machine.proto.virtual_source and 0 or machine_amount
 end
 
 ---@param factory_data FactoryData
@@ -747,6 +748,7 @@ local function update_factory(factory_data, result_map)
         top_products[structures.pack_item(product)] = product
     end
 
+    local split_surplus = solver.uses_quality(factory) or solver.has_collection(factory)
     local top_floor_result = result_map[factory.top_floor.id]
     if top_floor_result then
         -- Update the products
@@ -755,7 +757,9 @@ local function update_factory(factory_data, result_map)
                 -- Update product amount
                 local target = top_products[item_key]:get_defined_amount()
                 local delivered = amount
-                if solver.uses_quality(factory) and target then delivered = math.min(amount, target) end
+                if split_surplus and target then
+                    delivered = math.min(amount, target)
+                end
                 structures.map.add(product_result, structures.unpack_item(item_key, delivered))
                 local surplus = amount - delivered
                 if surplus > 0 then
@@ -793,6 +797,19 @@ local function update_factory(factory_data, result_map)
     end
 end
 
+
+-- Collection surplus is useful even when every item has normal quality.
+function solver.has_collection(factory)
+    local function scan(floor)
+        for line in floor:iterator() do
+            if line.class == "Floor" then
+                if scan(line) then return true end
+            elseif line.active and line.recipe.proto.asteroid_collection then return true end
+        end
+        return false
+    end
+    return scan(factory.top_floor)
+end
 
 -- ** TOP LEVEL **
 function solver.uses_quality(factory)

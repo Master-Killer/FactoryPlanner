@@ -158,6 +158,8 @@ local function refresh_production_box(player)
         end
     end
 
+    production_box_elements.collection_note.visible = factory_valid and solver.has_collection(factory)
+
     local invalid_factory_selected = (factory and not factory.valid) or false
     production_box_elements.repair_flow.visible = invalid_factory_selected
     if production_box_elements.repair_button then
@@ -257,6 +259,10 @@ local function build_production_box(player)
             style="fp_button_push", mouse_button_filter={"left"}}
     end
 
+
+    local collection_note = frame_vertical.add{type="label", caption={"fp.asteroid_not_estimated"}, visible=false}
+    collection_note.style.margin = {4, 12}
+    main_elements.production_box.collection_note = collection_note
 
     -- Main scrollpane
     local scroll_pane_production = frame_vertical.add{type="scroll-pane", style="fflib_naked_scroll_pane_no_padding"}

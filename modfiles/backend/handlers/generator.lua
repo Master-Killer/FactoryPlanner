@@ -1,3 +1,4 @@
+local asteroid_profiles = require("backend.handlers.asteroid_profiles")
 local generator = {
     util = require("backend.handlers.generator_util"),
 
@@ -32,6 +33,7 @@ local generator = {
 ---@field rocket_parts table<string, boolean>
 ---@field pumped_tiles LuaTilePrototype[]
 ---@field tile_can_have_plant table<string, string[]>
+---@field asteroid_collector LuaEntityPrototype?
 ---@field research_sets table<string, ResearchSet>
 ---@field research_groups {group: ItemGroup, subgroup: ItemGroup}?
 
@@ -100,6 +102,7 @@ end
 ---@field barreling boolean
 ---@field enabling_technologies string[]?
 ---@field heat_capacity double?
+---@field asteroid_collection "orbit" | "route"?
 ---@field custom boolean
 ---@field additional_unlock_requirements UnlockableID[]?
 ---@field unlock_without_machine boolean?
@@ -613,6 +616,49 @@ function generator.recipes.generate(context)
         insert_prototype(recipes, electricity_recipe, nil)
     end
 
+    -- Collection sources describe a composition; their scale is a flow, not a machine count.
+    local collectors = prototypes.get_entity_filtered{{filter="type", type="asteroid-collector"}}
+    context.asteroid_collector = nil
+    for name, proto in pairs(collectors) do
+        if not proto.hidden and (not context.asteroid_collector or name < context.asteroid_collector.name) then
+            context.asteroid_collector = proto
+        end
+    end
+    storage.asteroid_profile_errors = {}
+    if context.asteroid_collector then
+        local collected, errors = asteroid_profiles.generate(prototypes)
+        storage.asteroid_profile_errors = errors
+        for _, profile in ipairs(collected) do
+            local recipe = custom_recipe()
+            recipe.name = "impostor-asteroid-" .. profile.kind .. "-" .. profile.name
+            recipe.asteroid_collection = profile.kind
+            recipe.localised_name = {"fp.asteroid_" .. profile.kind, profile.proto.localised_name}
+            recipe.sprite = "entity/" .. context.asteroid_collector.name
+            recipe.factoriopedia_id = {type=profile.kind == "orbit" and "space-location" or "space-connection", name=profile.name}
+            recipe.additional_unlock_requirements = {{type="entity", name=context.asteroid_collector.name}}
+            if profile.kind == "orbit" then
+                table.insert(recipe.additional_unlock_requirements, {type="space-location", name=profile.name})
+            else
+                table.insert(recipe.additional_unlock_requirements, {type="space-location", name=profile.proto.from.name})
+                table.insert(recipe.additional_unlock_requirements, {type="space-location", name=profile.proto.to.name})
+            end
+            recipe.unlock_without_machine = true
+            recipe.categories = {["asteroid-collection"]=true}
+            recipe.allowed_effects = {}
+            recipe.maximum_productivity = 0
+            recipe.energy = 1
+            recipe.order = "z-asteroid-" .. profile.kind .. "-" .. profile.name
+            recipe.group = {name="fp_asteroid_" .. profile.kind, localised_name={"fp.asteroid_group_" .. profile.kind},
+                sprite=recipe.sprite, order="z-asteroid-" .. profile.kind, valid=true}
+            if profile.kind == "orbit" and helpers.is_valid_sprite_path("space-location/" .. profile.name) then
+                recipe.sprite = "space-location/" .. profile.name
+            end
+            recipe.subgroup = {name="fp_asteroid_" .. profile.kind, localised_name={"fp.asteroid_group_" .. profile.kind}, order=recipe.order, valid=true}
+            generator.util.format_recipe(recipe, profile.products, nil, {})
+            insert_prototype(recipes, recipe, nil)
+        end
+    end
+
     return recipes
 end
 
@@ -939,6 +985,7 @@ end
 ---@field resource_drain_rate number?
 ---@field uses_quality_drain_modifier boolean?
 ---@field uses_force_mining_productivity_bonus boolean?
+---@field virtual_source boolean?
 ---@field heating_energy double
 
 ---@class FluidChannels
@@ -1288,6 +1335,24 @@ function generator.machines.generate(context)
                 machine.speed = machine.energy_usage * 60
                 insert_machine(machine)
             end
+        end
+    end
+
+    if context.asteroid_collector then
+        local machine = generate_category_entry("asteroid-collection", context.asteroid_collector)
+        if machine then
+            machine.name = "custom-asteroid-collection"
+            machine.localised_name = {"fp.asteroid_source"}
+            machine.virtual_source = true
+            machine.speed = 1
+            machine.energy_type = "void"
+            machine.energy_usage, machine.energy_drain, machine.heating_energy = 0, 0, 0
+            machine.burner, machine.built_by_item_name = nil, nil
+            machine.emissions_per_joule, machine.emissions_per_second = {}, {}
+            machine.effect_receiver = generator.util.format_effect_receiver()
+            machine.allowed_effects, machine.module_limit = {}, 0
+            machine.surface_conditions = nil
+            insert_machine(machine)
         end
     end
 

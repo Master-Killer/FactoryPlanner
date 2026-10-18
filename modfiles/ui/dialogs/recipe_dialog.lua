@@ -91,6 +91,9 @@ local function match_recipes(player, modal_data, proto)
         for recipe_id, _ in pairs(map) do
             local recipe = prototyper.util.find("recipes", recipe_id, nil)  ---@as FPRecipePrototype
             local force_recipe = force_recipes[recipe.name]
+            if recipe.asteroid_collection and modal_data.quality_name and modal_data.quality_name ~= "normal" then
+                goto skip_recipe
+            end
 
             -- Make sure the recipe actually is a net producer/consumer of the item
             -- Fluid ingredient temperature configuration influences this
@@ -322,7 +325,7 @@ local function create_recipe_group_box(modal_data, relevant_group)
     local flow_group = bordered_frame.add{type="flow", direction="horizontal"}
     flow_group.style.vertical_align = "center"
 
-    local group_sprite = flow_group.add{type="sprite-button", sprite=("item-group/" .. relevant_group.proto.name),
+    local group_sprite = flow_group.add{type="sprite-button", sprite=(relevant_group.proto.sprite or "item-group/" .. relevant_group.proto.name),
         tooltip=relevant_group.proto.localised_name, style="transparent_slot"}
     group_sprite.style.size = 64
     group_sprite.style.right_margin = 16
@@ -522,6 +525,13 @@ local function open_recipe_dialog(player, modal_data)
 
     modal_data.translations = lib.globals.player_table(player).translation_tables
     build_dialog_structure(modal_data)
+    if next(storage.asteroid_profile_errors or {}) then
+        local names = {}
+        for _, issue in ipairs(storage.asteroid_profile_errors) do names[#names+1] = issue.name end
+        local label = modal_data.modal_elements.content_frame.add{type="label",
+            caption={"fp.asteroid_unavailable", table.concat(names, ", ")}}
+        label.style.single_line = false
+    end
     modal_dialog.run_search(player)
     modal_data.modal_elements.search_textfield.focus()
 end

@@ -42,7 +42,7 @@ function _lib.get_factoriopedia_proto(proto)
     if proto.simplified then return nil end
     ---@cast proto FPPrototype
     local fp_id = proto.factoriopedia_id
-    if fp_id then return prototypes[fp_id.type][fp_id.name] end
+    if fp_id then return prototypes[(fp_id.type:gsub("-", "_"))][fp_id.name] end
 
     if proto.data_type == "items" then
         ---@cast proto FPItemPrototype

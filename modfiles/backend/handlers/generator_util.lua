@@ -499,13 +499,18 @@ function _util.recipe_tooltip(recipe)
     local tooltip = {"", {"fp.recipe_title", recipe.sprite, recipe.localised_name}}  ---@type LocalisedString
     local current_table, next_index = tooltip, 3
 
-    if recipe.energy ~= nil then
+    if recipe.asteroid_collection then
+        current_table, next_index = lib.format.build_localised_string(
+            {"fp.asteroid_model_" .. recipe.asteroid_collection}, current_table, next_index)
+    end
+
+    if recipe.energy ~= nil and not recipe.asteroid_collection then
         local energy_line = {"fp.recipe_crafting_time", recipe.energy}
         current_table, next_index = lib.format.build_localised_string(energy_line, current_table, next_index)
     end
 
     local item_protos = storage.prototypes.items
-    for _, item_type in ipairs{"ingredients", "products"} do
+    for _, item_type in ipairs(recipe.asteroid_collection and {"products"} or {"ingredients", "products"}) do
         local locale_key = (item_type == "ingredients") and "fp.pu_ingredient" or "fp.pu_product"
         local header_line = {"fp.recipe_header", {locale_key, 2}}
         current_table, next_index = lib.format.build_localised_string(header_line, current_table, next_index)
@@ -515,7 +520,9 @@ function _util.recipe_tooltip(recipe)
             local items = recipe[item_type]
             for _, item in ipairs(items) do
                 local proto = item_protos[item.type].members[item.name]
-                local item_line = {"fp.recipe_item", proto.sprite, item.amount, proto.localised_name}
+                local item_line = recipe.asteroid_collection
+                    and {"fp.asteroid_composition", proto.sprite, lib.format.decimal(item.amount * 100, 2), proto.localised_name}
+                    or {"fp.recipe_item", proto.sprite, item.amount, proto.localised_name}
                 current_table, next_index = lib.format.build_localised_string(item_line, current_table, next_index)
             end
         end

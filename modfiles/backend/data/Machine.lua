@@ -106,6 +106,7 @@ end
 ---@param force LuaForce
 ---@return boolean changed
 function Machine:update_mod_effects(force)
+    if self.proto.virtual_source then self.mod_effects = nil; return false end
     local force_effects = storage.integrations.machine_effects[force.index]
     local effects = force_effects and force_effects[self.proto.name] or nil
 
