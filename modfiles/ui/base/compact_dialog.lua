@@ -890,7 +890,7 @@ factory_listeners.gui = {
                 filter_entity = {enable=lib.actions.can_filter_entity},
                 pipette = {shortcut="left", input="pipette", core=true, show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
-                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
+                open_technology = {shortcut="alt-left", show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_ingredient_click
@@ -899,7 +899,7 @@ factory_listeners.gui = {
             name = "act_on_compact_recipe",
             actions_table = {
                 open_subfloor = {shortcut="left", show=has_subfloor},
-                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
+                open_technology = {shortcut="alt-left", show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_recipe_click
@@ -934,7 +934,7 @@ factory_listeners.gui = {
                 filter_entity = {enable=lib.actions.can_filter_entity},
                 pipette = {shortcut="left", input="pipette", core=true, show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
-                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
+                open_technology = {shortcut="alt-left", show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_item_click

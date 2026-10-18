@@ -25,11 +25,11 @@ return {
         local factory = c.Factory.init("technology-selector", "simplex")
         district:insert(factory); lib.context.set(player, factory)
         main_dialog.rebuild(player, false)
-        local function click(element)
+        local function click(element, alt)
             lib.globals.ui_state(player).last_action=nil
             script.get_event_handler(defines.events.on_gui_click){name=defines.events.on_gui_click,
                 tick=game.tick,player_index=player.index,element=element,
-                button=defines.mouse_button_type.left,control=false,alt=false,shift=false}
+                button=defines.mouse_button_type.left,control=false,alt=alt or false,shift=false}
         end
         local function choose(elements, name)
             elements.technology_selector.elem_value=name
@@ -108,12 +108,25 @@ return {
         force.laboratory_speed_modifier=0
         solver.update(player,factory)
         lib.gui.run_refresh(player,"production")
-        local function find(parent, handler)
+        local function find(parent, handler, ordinary)
             for _, child in pairs(parent.children) do
-                if child.tags.on_gui_click==handler and child.tags.flags and child.tags.flags.technology then return child end
-                local result=find(child,handler)
+                if child.tags.on_gui_click==handler and child.tags.flags and
+                    (ordinary and not child.tags.flags.technology or not ordinary and child.tags.flags.technology) then return child end
+                local result=find(child,handler,ordinary)
                 if result then return result end
             end
+        end
+        local function activate_shortcut(button, handler, expected)
+            local registered=GUI_HANDLERS[handler]
+            local original=registered.handler
+            local selected
+            registered.handler=function(p,tags,action)
+                selected=action
+                original(p,tags,action)
+            end
+            click(button,true)
+            registered.handler=original
+            assert(selected==expected,"Alt-left must select " .. expected .. " for " .. handler)
         end
         local root=lib.globals.main_elements(player).main_frame
         for _, handler in ipairs{"act_on_line_recipe","act_on_line_item","act_on_item_box"} do
@@ -126,10 +139,19 @@ return {
                 if child.tags.action=="open_technology" then technology_button=child end
             end
             assert(technology_button and technology_button.enabled,"The technology tree must be reachable from " .. handler)
-            if not options.screenshots then click(technology_button) end
+            assert(serpent.line(technology_button.children[1].children[3].caption)==
+                serpent.line(lib.actions.shortcut_string("alt-left")),
+                "The technology menu must display its shortcut")
+            if not options.screenshots then activate_shortcut(button,handler,"open_technology") end
             modal_dialog.close_context_menu(player)
             player.opened=nil
             game.tick_paused=false
+        end
+        if not options.screenshots then
+            local ingredient=find(root,"act_on_line_item",true)
+            assert(ingredient)
+            activate_shortcut(ingredient,"act_on_line_item","factoriopedia")
+            player.opened=nil;game.tick_paused=false
         end
         compact_dialog.rebuild(player,false)
         local compact=lib.globals.ui_state(player).compact_elements.compact_frame
@@ -142,10 +164,23 @@ return {
                 if child.tags.action=="open_technology" then technology_button=child end
             end
             assert(technology_button and technology_button.enabled)
-            if not options.screenshots then click(technology_button) end
+            assert(serpent.line(technology_button.children[1].children[3].caption)==
+                serpent.line(lib.actions.shortcut_string("alt-left")),
+                "The technology menu must display its shortcut")
+            if not options.screenshots then activate_shortcut(button,handler,"open_technology") end
             modal_dialog.close_context_menu(player)
             player.opened=nil;game.tick_paused=false
         end
+        if not options.screenshots then
+            local ingredient=find(compact,"act_on_compact_item",true)
+            assert(ingredient)
+            activate_shortcut(ingredient,"act_on_compact_item","factoriopedia")
+            player.opened=nil;game.tick_paused=false
+        end
+        assert(not lib.actions.can_open_factoriopedia({technology=true,factoriopedia=true}),
+            "Technology targets must select the tree when both native entries exist")
+        assert(lib.actions.can_open_factoriopedia({factoriopedia=true}),
+            "Ordinary objects must keep their Factoriopedia action")
         assert(not lib.actions.can_open_technology({technology=false}),"Regular items must not expose the technology action")
         force.laboratory_productivity_bonus=1
         solver.update(player,factory)

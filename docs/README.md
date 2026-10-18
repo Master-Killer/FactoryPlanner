@@ -40,3 +40,5 @@ La conception est suivie d’une implémentation progressive sur cette branche. 
 - [Post mortem : blocage de la traduction française et contrôles proposés](34-post-mortem-locales-francaises.md)
 
 - [Minage du tungstène : faux diagnostic Simplex — 2.2.22](35-minage-tungstene-2.2.22.md)
+
+- [Raccourci des technologies — 2.2.28](39-raccourci-technologies-2.2.28.md)

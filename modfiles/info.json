@@ -1,6 +1,6 @@
 {
     "name": "factoryplanner",
-    "version": "2.2.27",
+    "version": "2.2.28",
     "title": "Factory Planner",
     "author": "Therenas",
     "description": "Development build with quality flows for the Simplex solver, based on Factory Planner 2.1.19.",

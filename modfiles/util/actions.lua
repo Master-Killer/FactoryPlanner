@@ -77,7 +77,7 @@ end
 ---@return boolean
 ---@return LocalisedString? warning
 function _actions.can_open_factoriopedia(flags)
-    if not flags.factoriopedia then return false, {"fp.no_factoriopedia_entry"} end
+    if flags.technology or not flags.factoriopedia then return false, {"fp.no_factoriopedia_entry"} end
     return true
 end
 

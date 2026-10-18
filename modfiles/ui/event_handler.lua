@@ -87,7 +87,7 @@ local action_inputs = {}  ---@type table<string, boolean>
 
 ---@param definitions table<string, GUIActionDefinition>
 ---@return GUIAction[] actions
----@return table<string, GUIAction> shortcuts
+---@return table<string, GUIAction|GUIAction[]> shortcuts
 ---@return table<string, GUIAction> inputs
 local function compile_actions(definitions)
     local actions, shortcuts, inputs = {}, {}, {}
@@ -108,7 +108,16 @@ local function compile_actions(definitions)
         }  ---@type GUIAction
         table.insert(actions, action)
 
-        if definition.shortcut then shortcuts[definition.shortcut] = action end
+        if definition.shortcut then
+            local existing = shortcuts[definition.shortcut]
+            if not existing then
+                shortcuts[definition.shortcut] = action
+            elseif existing.name then
+                shortcuts[definition.shortcut] = {existing, action}
+            else
+                table.insert(existing, action)
+            end
+        end
         if input then inputs[input] = action; action_inputs[input] = true end
     end
     return actions, shortcuts, inputs
@@ -169,7 +178,7 @@ end
 ---@class RegisteredGUIHandler
 ---@field handler GUIEventHandler | GUIActionEventHandler
 ---@field actions GUIAction[]?
----@field shortcuts table<string, GUIAction>?
+---@field shortcuts table<string, GUIAction|GUIAction[]>?
 ---@field inputs table<string, GUIAction>?
 ---@field timeout MapTick?
 
@@ -242,6 +251,14 @@ local function handle_gui_event(event)
                 registered_handler.actions, click_event.cursor_display_location)
         else
             local action = input_action or registered_handler.shortcuts--[[@cast -nil]][click]
+            if action and not action.name then
+                -- Shared bindings select the action visible for the clicked object.
+                local candidates = action
+                action = nil
+                for _, candidate in ipairs(candidates) do
+                    if lib.actions.is_visible(candidate, tags.flags) then action = candidate; break end
+                end
+            end
             if not action then return end  -- no action associated with this binding
             if not lib.actions.is_visible(action, tags.flags--[[@as GUIActionFlags?]]) then return end
             local enabled, warning = lib.actions.is_enabled(action, tags.flags--[[@as GUIActionFlags?]])

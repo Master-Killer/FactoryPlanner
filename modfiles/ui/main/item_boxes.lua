@@ -414,7 +414,7 @@ listeners.gui = {
                 cut = {shortcut="control-right", show=is_top_level_product, enable=lib.actions.can_edit_factory},
                 pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
-                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
+                open_technology = {shortcut="alt-left", show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_item_button_click

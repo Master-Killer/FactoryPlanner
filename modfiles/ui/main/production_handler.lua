@@ -462,7 +462,7 @@ listeners.gui = {
                 cut = {shortcut="control-right", enable=can_cut_recipe},
                 toggle = {shortcut="control-left", enable=lib.actions.can_edit_factory},
                 delete = {input="delete", enable=can_delete_recipe},
-                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
+                open_technology = {shortcut="alt-left", show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_line_recipe_click
@@ -525,7 +525,7 @@ listeners.gui = {
                 paste = {show=show_item_temperature, enable=lib.actions.can_edit_temperature},
                 pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
-                open_technology = {show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
+                open_technology = {shortcut="alt-left", show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
                 factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
             },
             handler = handle_item_click
