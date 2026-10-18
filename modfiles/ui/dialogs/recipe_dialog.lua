@@ -165,8 +165,9 @@ end
 ---@param player LuaPlayer
 ---@param recipe_id integer
 ---@param modal_data RecipeDialogModalData
+---@param skip_update boolean?
 ---@return boolean success
-local function attempt_adding_line(player, recipe_id, modal_data)
+local function attempt_adding_line(player, recipe_id, modal_data, skip_update)
     local recipe_proto = prototyper.util.find("recipes", recipe_id, nil)  ---@as FPRecipePrototype
     local line = Line.init(recipe_proto)
     local requested_quality = modal_data.quality_name or "normal"
@@ -241,8 +242,10 @@ local function attempt_adding_line(player, recipe_id, modal_data)
         end
 
         lib.context.get(player, "Factory").last_recipe_line_id = line.id
-        solver.update(player)
-        lib.gui.run_refresh(player, "production")
+        if not skip_update then
+            solver.update(player)
+            lib.gui.run_refresh(player, "production")
+        end
         return true
     end
 end
@@ -583,7 +586,36 @@ listeners.dialog = {
 }
 
 listeners.global = {
-    apply_recipe_filter = apply_recipe_filter
+    apply_recipe_filter = apply_recipe_filter,
+    -- Reuse the picker rules for automatic construction; ambiguous choices remain manual.
+    add_unique_product_recipe = function(player, item)
+        local proto = item.proto
+        if proto.type ~= "item" and proto.type ~= "fluid" then return false end
+        if proto.type == "fluid" and not proto.temperature then return false end
+        local data = {production_type="produce", category_id=proto.category_id, product_id=proto.id,
+            quality_name=item.quality_proto and item.quality_proto.name or "normal"}
+        local recipes = match_recipes(player, data, proto)
+        if not recipes then return false end
+        local candidates, unlocked = {}, {}
+        for _, recipe in ipairs(recipes) do
+            if not recipe.proto.hidden then
+                candidates[#candidates+1] = recipe
+                if recipe.enabled then unlocked[#unlocked+1] = recipe end
+            end
+        end
+        if #unlocked > 0 then candidates = unlocked
+        elseif #candidates == 0 and #recipes == 1 then candidates = recipes end
+        if #candidates ~= 1 then return false end
+        local recipe = candidates[1].proto
+        -- Keep resource extraction as an external material requirement.
+        if recipe.custom then return false end
+        local floor = lib.context.get(player, "Floor")
+        for line in floor:iterator() do
+            if line.class == "Line" and line.recipe.proto == recipe
+                    and line.recipe.quality_proto.name == data.quality_name then return false end
+        end
+        return attempt_adding_line(player, recipe.id, data, true)
+    end
 }
 
 return { listeners }

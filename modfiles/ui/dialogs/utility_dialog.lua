@@ -1,3 +1,5 @@
+local FactoryItem = require("backend.data.FactoryItem")
+
 ---@class UtilityDialogModalData: ModalData
 ---@field recalculate boolean
 ---@field missing_items MissingItem[]
@@ -117,7 +119,13 @@ function utility_structures.components(player, modal_data)
 
         add_component_row("machine")
         add_component_row("module")
+        modal_elements.component_factory_button = components_box.add{type="button",
+            caption={"fp.component_factory"}, tooltip={"fp.component_factory_tt"},
+            tags={mod="fp", on_gui_click="utility_component_factory"}, mouse_button_filter={"left"}}
     end
+
+    modal_elements.components_box.visible = not item_views.is_quantity_total(player)
+    if not modal_elements.components_box.visible then return end
 
     local relevant_object = lib.context.get(player, scope)
     if scope == "Factory" then relevant_object = relevant_object--[[@as Factory]].top_floor end
@@ -203,6 +211,72 @@ function utility_structures.components(player, modal_data)
     end
     configure_button("combinator")
     configure_button("request")
+    local any_components = false
+    for _, group in pairs(component_data) do
+        for _, component in pairs(group) do
+            if component.amount > 0 then any_components = true end
+        end
+    end
+    modal_elements.component_factory_button.enabled = any_components
+end
+
+---@param player LuaPlayer
+local function create_component_factory(player)
+    local source = lib.context.get(player, "Factory")
+    if not source or source.quantity_total then return end
+    local preferences = lib.globals.preferences(player)
+    local scope = preferences.utility_scopes.components
+    local floor = scope == "Factory" and source.top_floor or lib.context.get(player, "Floor")
+    local components = floor:get_component_data(preferences.done_column == true, nil)
+    local targets = {}
+    for _, group_name in ipairs{"machines", "modules"} do
+        for _, component in pairs(components[group_name]) do
+            local proto = prototyper.util.find("items", component.proto.name, "item")
+            if component.amount > 0 and proto then
+                targets[#targets+1] = {proto=proto, quality_proto=component.quality_proto, amount=component.amount}
+            end
+        end
+    end
+    if #targets == 0 then return end
+    table.sort(targets, function(a, b)
+        if a.proto.name ~= b.proto.name then return a.proto.name < b.proto.name end
+        return a.quality_proto.level < b.quality_proto.level
+    end)
+
+    lib.gui.close_dialog(player, "submit")
+    local factory = factory_list.add_factory(player, source.name .. " (Σ)", nil)
+    factory.quantity_total = true
+    factory.productivity_boni = lib.flib.deep_copy(source.productivity_boni)
+    factory.laboratory_speed_bonus = source.laboratory_speed_bonus
+    factory.quality_future_mode = source.quality_future_mode
+    for _, target in ipairs(targets) do
+        local product = factory:find{proto=target.proto, quality_proto=target.quality_proto}
+        if product then product:add_defined_amount(target.amount)
+        else
+            product = FactoryItem.init(target.proto, target.quality_proto)
+            product.definition.amount = target.amount
+            factory:insert(product)
+        end
+        if target.quality_proto.name ~= "normal" then factory.top_floor:set_solver("simplex", true) end
+    end
+
+    -- Expand each external ingredient once; cycles and alternative recipes stay editable in the plan.
+    local pending, visited = factory:as_list(), {}
+    while #pending > 0 do
+        local added = false
+        for _, item in ipairs(pending) do
+            local key = item.proto.type .. "/" .. item.proto.name .. "/"
+                .. (item.quality_proto and item.quality_proto.name or "normal")
+            if not visited[key] then
+                visited[key] = true
+                added = GLOBAL_HANDLERS.add_unique_product_recipe(player, item) or added
+            end
+        end
+        solver.update(player, factory)
+        if not added or factory.top_floor.solver_error then break end
+        pending = factory.top_floor.ingredients
+    end
+    lib.gui.run_refresh(player, "all")
 end
 
 ---@param player LuaPlayer
@@ -606,6 +680,11 @@ local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
     on_gui_click = {
+        {
+            name = "utility_component_factory",
+            timeout = 20,
+            handler = create_component_factory
+        },
         {
             name = "utility_item_combinator",
             timeout = 20,

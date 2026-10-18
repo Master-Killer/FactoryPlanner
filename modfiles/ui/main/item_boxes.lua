@@ -139,6 +139,7 @@ local function refresh_item_box(player, factory, item_category, tooltips)
         table_item_count = table_item_count + 1
     else
         for index, item in pairs(floor[item_category .. "s"]) do
+            if factory.quantity_total and item.proto.type == "entity" and item.proto.special then goto skip_item end
             local amount, number_tooltip, secondary_amount
 
             local special = (item.proto.type == "entity" and item.proto.special)
@@ -193,7 +194,7 @@ local function handle_item_add(player, tags, event)
         lib.clipboard.dummy_paste(player, dummy_product, factory)
     elseif player.is_cursor_blueprint() then  -- import blueprint entities
         local blueprint = player.cursor_record or player.cursor_stack
-        local timescale = lib.globals.preferences(player).timescale
+        local timescale = item_views.get_timescale(player)
 
         for _, entity in pairs(blueprint--[[@cast -nil]].cost_to_build) do
             local proto = prototyper.util.find("items", entity.name, "item")  ---@as FPItemPrototype
@@ -285,12 +286,12 @@ end
 
 ---@param player LuaPlayer
 local function put_ingredients_into_cursor(player, _, _)
-    local preferences = lib.globals.preferences(player)
+    local timescale = item_views.get_timescale(player)
     local relevant_floor = lib.context.get(player, "Floor")  ---@as Floor
 
     local ingredient_filters = {}
     for _, ingredient in pairs(relevant_floor.ingredients) do
-        local amount = ingredient.amount * preferences.timescale
+        local amount = ingredient.amount * timescale
         if amount > MAGIC_NUMBERS.margin_of_error and ingredient.proto.type ~= "entity" then
             table.insert(ingredient_filters, {
                 type = ingredient.proto.type,

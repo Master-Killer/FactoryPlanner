@@ -1,8 +1,23 @@
 item_views = {}
 
+---@param player LuaPlayer
+---@return boolean
+function item_views.is_quantity_total(player)
+    if lib.globals.ui_state(player).districts_view then return false end
+    local factory = lib.context.get(player, "Factory")
+    return factory ~= nil and factory.quantity_total == true
+end
+
+---@param player LuaPlayer
+---@return Timescale
+function item_views.get_timescale(player)
+    return item_views.is_quantity_total(player) and 1 or lib.globals.preferences(player).timescale
+end
+
 ---@class ItemViewsData
 ---@field views table<string, ItemViewData>
 ---@field timescale Timescale
+---@field quantity_total boolean
 ---@field timescale_string LocalisedString
 ---@field adjusted_margin_of_error number
 ---@field number_decimals integer
@@ -300,6 +315,11 @@ function item_views.process_item(player, proto, item_amount, machine_amount, too
         return -1, nil
     end
 
+    if views_data.quantity_total and proto.type ~= "entity" then
+        return format_amount(item_amount, proto.type == "fluid" and "fluid" or "item",
+            nil, views_data.number_decimals)
+    end
+
     if proto.type == "entity" then
         local amount = (proto.fixed_unit) and item_amount or item_amount * views_data.timescale
         local button_number, tooltip_number = lib.format.amount(amount, lib.format.precision(player))
@@ -354,6 +374,8 @@ end
 ---@param player LuaPlayer
 function item_views.rebuild_data(player)
     local preferences = lib.globals.preferences(player)
+    local quantity_total = item_views.is_quantity_total(player)
+    local timescale = item_views.get_timescale(player)
     local timescale_string = lib.gui.timescale_as_string(preferences.timescale)
 
     local prepared_views = {}
@@ -363,10 +385,11 @@ function item_views.rebuild_data(player)
 
     lib.globals.ui_state(player).views_data = {
         views = prepared_views,
-        timescale = preferences.timescale,
+        timescale = timescale,
+        quantity_total = quantity_total,
         timescale_string = {"fp.unit_" .. timescale_string}--[[@as LocalisedString]],
         number_decimals = lib.format.precision(player),
-        adjusted_margin_of_error = MAGIC_NUMBERS.margin_of_error / preferences.timescale
+        adjusted_margin_of_error = MAGIC_NUMBERS.margin_of_error / timescale
     }  ---@as ItemViewsData
     reconcile_preferences(player)
 end
@@ -433,7 +456,7 @@ function item_views.rebuild_interface(player)
     local function rebuild(flow)
         flow.clear()
         flow.style.horizontal_spacing = 8
-        local periods = flow.add{type="table", name="table_timescales", column_count=3}
+        local periods = flow.add{type="table", name="table_timescales", column_count=4}
         periods.style.horizontal_spacing = 0
         for _, scale in ipairs{1, 60, 3600} do
             local unit = (scale == 60) and "min" or lib.gui.timescale_as_string(scale):sub(1, 1)
@@ -443,6 +466,10 @@ function item_views.rebuild_interface(player)
             button.style.size = {42, 26}
             button.style.padding = 0
         end
+        local total = periods.add{type="button", caption={"fp.quantity_total"}, style="fp_button_push",
+            tooltip={"fp.quantity_total_tt"}, mouse_button_filter={"left"},
+            tags={mod="fp", on_gui_click="change_timescale", quantity_total=true}}
+        total.style.height = 26
         local table = flow.add{type="table", name="table_views", column_count=table_size(views)}
         table.style.horizontal_spacing = 0
 
@@ -465,12 +492,19 @@ end
 ---@param player LuaPlayer
 function item_views.refresh_interface(player)
     local view_preferences = lib.globals.preferences(player).item_views
+    local quantity_total = item_views.is_quantity_total(player)
+    local factory = lib.context.get(player, "Factory")
 
     ---@param flow LuaGuiElement
     local function refresh(flow)
         for _, button in pairs(flow.table_timescales.children) do
-            button.toggled = (button.tags.timescale == lib.globals.preferences(player).timescale)
+            button.toggled = button.tags.quantity_total == true and quantity_total
+                or (not quantity_total and button.tags.timescale == lib.globals.preferences(player).timescale)
+            button.visible = not button.tags.quantity_total or (factory ~= nil
+                and not lib.globals.ui_state(player).districts_view)
+            button.enabled = not factory or not factory.archived
         end
+        flow.table_views.visible = not quantity_total
         for _, view_button in pairs(flow["table_views"].children) do
             local name = view_button.tags--[[@as ChangeViewTags]].view_name
             local preference = find_preference(view_preferences, name)
@@ -515,6 +549,7 @@ end
 ---@param player LuaPlayer
 ---@param direction 1 | -1
 local function cycle_view(player, direction)
+    if item_views.is_quantity_total(player) then return end
     local ui_state = lib.globals.ui_state(player)
     if not ui_state.views_data then item_views.rebuild_data(player) end
     reconcile_preferences(player)
@@ -545,8 +580,18 @@ listeners.gui = {
         {
             name = "change_timescale",
             handler = function(player, tags, _)
-                if tags.timescale ~= 1 and tags.timescale ~= 60 and tags.timescale ~= 3600 then return end
-                lib.globals.preferences(player).timescale = tags.timescale
+                local factory = lib.context.get(player, "Factory")
+                if factory and factory.archived then return end
+                local preferences = lib.globals.preferences(player)
+                if tags.quantity_total then
+                    if not factory or lib.globals.ui_state(player).districts_view then return end
+                    factory:set_quantity_total(true, preferences.timescale)
+                else
+                    if tags.timescale ~= 1 and tags.timescale ~= 60 and tags.timescale ~= 3600 then return end
+                    if factory and factory.quantity_total then factory:set_quantity_total(false, tags.timescale) end
+                    preferences.timescale = tags.timescale
+                end
+                if factory then solver.update(player, factory) end
                 item_views.rebuild_data(player)
                 item_views.rebuild_interface(player)
                 lib.gui.run_refresh(player, "production")

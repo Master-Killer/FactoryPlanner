@@ -20,6 +20,7 @@ return {
             testItemViewsSelection = items.selection,
             testSimultaneousUnitsWithoutCompact = require("suite.simultaneous"),
             testTimescaleSelection = require("suite.timescales"),
+            testTotalQuantitiesAndComponents = require("suite.quantity-total"),
             testRestoredViewCycling = shortcuts.cycle,
             testRestoredActions = shortcuts.actions,
             testContextualActions = discovery.context,

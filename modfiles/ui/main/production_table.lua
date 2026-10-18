@@ -229,6 +229,7 @@ function builders.machine(line, parent_flow, metadata)
     parent_flow.style.horizontal_spacing = 2
 
     if line.class == "Floor" then  -- add a button that shows the total of all machines on the subfloor
+        if item_views.is_quantity_total(metadata.player) then return end
         -- Machine count doesn't need any special formatting in this case because it'll always be an integer
         local machine_amount = line.machine_amount
         local tooltip = {"fp.subfloor_machine_amount", lib.format.decimal(machine_amount, lib.format.precision(metadata.player)), {"fp.pl_machine", machine_amount}}
@@ -253,6 +254,8 @@ function builders.machine(line, parent_flow, metadata)
             local count = line.machine_requirement.count
             tooltip_line = {"", "\n", {"fp.machine_requirement", lib.format.decimal(count, lib.format.precision(metadata.player)), {"fp.pl_machine", count}}}
         end
+
+        if item_views.is_quantity_total(metadata.player) then amount, tooltip_line = nil, "" end
 
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", machine_proto.localised_name}
             or {"fp.tt_title_with_note", machine_proto.localised_name, quality_proto.rich_text}
@@ -439,6 +442,7 @@ function builders.products(line, parent_flow, metadata)
         local tags = item_action_tags(line, proto, "product", index, metadata)
 
         if proto.type == "entity" and proto.special then
+            if item_views.is_quantity_total(metadata.player) then goto skip_product end
             relevant_flow = special_flow
 
             amount, number_tooltip = lib.format.special_amount(proto.name, product.amount, lib.format.precision(metadata.player))
@@ -496,6 +500,7 @@ function builders.byproducts(line, parent_flow, metadata)
         local amount, number_tooltip, secondary_amount
 
         if proto.type == "entity" and proto.special then
+            if item_views.is_quantity_total(metadata.player) then goto skip_byproduct end
             relevant_flow = special_flow
 
             amount, number_tooltip = lib.format.special_amount(proto.name, byproduct.amount, lib.format.precision(metadata.player))
@@ -625,6 +630,7 @@ function builders.ingredients(line, parent_flow, metadata)
         local proto = ingredient.proto
 
         if proto.type == "entity" and proto.special then
+            if item_views.is_quantity_total(metadata.player) then goto skip_ingredient end
             add_special_ingredient(line, special_flow, metadata, ingredient, index)
             goto skip_ingredient
         end
@@ -748,7 +754,7 @@ local function refresh_production_table(player)
         -- Explicit preferences comparison needed here, as both true and nil columns should be shown
         -- Some mods might remove all beacons, in which case the column shouldn't be shown at all
         if preferences[column_data.name .. "_column"] ~= false and
-                (column_data.name ~= "beacon" or any_beacons) then
+                (column_data.name ~= "beacon" or (any_beacons and not factory.quantity_total)) then
             table.insert(production_columns, column_data)
         end
     end

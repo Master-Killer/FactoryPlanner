@@ -23,6 +23,7 @@ Documents de travail établis le **12 octobre 2026**, à partir de Factory Plann
 - [Sélecteurs des machines sans amélioration de qualité — 2.2.17](30-selecteurs-machines-2.2.17.md)
 - [Fusion officielle 2.1.19 et validation — 2.2.18](31-fusion-officielle-2.1.19.md)
 - [Accès aux contrôles des flux — 2.2.19](32-controles-des-flux-2.2.19.md)
+- [Quantités totales et fabrication des composants — 2.2.26](38-quantites-totales-et-composants.md)
 - [Sélecteur de technologies : analyse et plan d’implémentation](25-selecteur-technologies-plan.md)
 - [Sélecteur de technologies, conversion et validation — 2.2.14](26-selecteur-technologies-2.2.14.md)
 - [Vitesse et arbre des technologies — 2.2.16](28-vitesse-et-arbre-des-technologies-2.2.16.md)

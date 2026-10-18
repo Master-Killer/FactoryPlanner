@@ -136,7 +136,7 @@ end
 ---@param amount number
 local function add_to_item_combinator(player, blueprint_entity, item_proto, amount, quality_proto)
     local quality_name = quality_proto and quality_proto.name or "normal"
-    local timescale = lib.globals.preferences(player).timescale
+    local timescale = item_views.get_timescale(player)
     local item_signals, filter_matched = {}, false
     local item_name = item_proto.base_name or item_proto.name
 

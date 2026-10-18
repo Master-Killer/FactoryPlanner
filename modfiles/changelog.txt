@@ -6,6 +6,16 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.26
+Date: 18. 10. 2026
+  Features:
+    - Add total quantity objectives in the existing factory interface, with material totals and configurable machine effects.
+    - Create a production chain from the utility component list, retaining quantities, qualities and the selected factory or floor scope.
+  Changes:
+    - Hide machine counts, beacon counts and power figures for total quantity plans, and exclude these plans from district production rates.
+    - Preserve total quantities when copying items and ingredient lists to combinators.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.25
 Date: 18. 10. 2026
   Bugfixes:

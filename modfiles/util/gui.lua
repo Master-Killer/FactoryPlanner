@@ -166,6 +166,11 @@ end
 ---@param player LuaPlayer
 ---@param trigger RefreshGUITrigger
 function _gui.run_refresh(player, trigger)
+    local data = lib.globals.ui_state(player).views_data
+    if data and (data.quantity_total or false) ~= item_views.is_quantity_total(player) then
+        item_views.rebuild_data(player)
+        item_views.rebuild_interface(player)
+    end
     local event_data = {
         name = "refresh_gui_element",
         tick = game.tick,

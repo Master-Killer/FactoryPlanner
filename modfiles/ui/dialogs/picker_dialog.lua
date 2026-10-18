@@ -11,6 +11,7 @@ local set_picker_quality
 ---@field create_factory boolean?
 ---@field item FactoryItem?
 ---@field timescale Timescale
+---@field quantity_total boolean?
 ---@field belts_or_lanes BeltsOrLanes
 ---@field amount_defined_by ItemDefinitionType
 ---@field item_proto FPItemPrototype?
@@ -438,13 +439,13 @@ local function set_picker_mode(player, mode)
     end
     elements.titlebar_flow.visible = not mode and not data.item_id and not data.technology_conversion
     elements.technology_frame.visible = mode
-    elements.belt_flow.visible = not mode
+    elements.belt_flow.visible = not mode and not data.quantity_total
     elements.item_choice_button.visible = not mode
     elements.technology_selector.visible = mode
     elements.amount_label.visible = not elements.convert_line_only
     elements.item_amount_textfield.visible = not elements.convert_line_only
-    elements.machine_flow.visible = not elements.convert_line_only
-    elements.amount_label.caption = mode and {"fp.technology_rate",
+    elements.machine_flow.visible = not elements.convert_line_only and not data.quantity_total
+    elements.amount_label.caption = data.quantity_total and {"fp.quantity_total"} or mode and {"fp.technology_rate",
         {"fp." .. lib.gui.timescale_as_string(data.timescale)}} or
         {"fp.amount_per", {"fp." .. lib.gui.timescale_as_string(data.timescale)}}
     if elements.product_mode then
@@ -546,7 +547,8 @@ local function add_item_pane(parent_flow, modal_data, item)
 
 
     local timescale_string = {"fp." .. lib.gui.timescale_as_string(modal_data.timescale)}
-    modal_elements.amount_label = flow_amount.add{type="label", caption={"fp.amount_per", timescale_string}}
+    modal_elements.amount_label = flow_amount.add{type="label", caption=modal_data.quantity_total
+        and {"fp.quantity_total"} or {"fp.amount_per", timescale_string}}
 
     local item_amount = ""
     if item and item.definition.type == "amount" then
@@ -680,7 +682,8 @@ end
 ---@param modal_data PickerDialogModalData
 local function open_picker_dialog(player, modal_data)
     local preferences = lib.globals.preferences(player)
-    modal_data.timescale = preferences.timescale
+    modal_data.quantity_total = not modal_data.create_factory and item_views.is_quantity_total(player)
+    modal_data.timescale = modal_data.quantity_total and 1 or preferences.timescale
     modal_data.belts_or_lanes = preferences.belts_or_lanes
     modal_data.belt_stack = preferences.belt_stack
 

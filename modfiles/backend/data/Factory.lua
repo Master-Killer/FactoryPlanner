@@ -11,6 +11,7 @@ local FactoryItem = require("backend.data.FactoryItem")
 ---@field previous Factory?
 ---@field archived boolean
 ---@field name string
+---@field quantity_total boolean?
 ---@field blueprints_inventory LuaInventory
 ---@field notes string
 ---@field productivity_boni table<string, IntegerEffectValue>
@@ -224,6 +225,20 @@ function Factory:clear_solver_cache()
     self.top_floor:clear_solver_cache()
 end
 
+-- Preserve the displayed objectives when changing between rates and total quantities.
+---@param enabled boolean
+---@param timescale Timescale
+function Factory:set_quantity_total(enabled, timescale)
+    if (self.quantity_total or false) == enabled then return end
+    local multiplier = enabled and timescale or (1 / timescale)
+    for product in self:iterator() do
+        local amount = product:get_defined_amount() or product.amount
+        product.definition = {type="amount", amount=amount * multiplier}
+    end
+    self.quantity_total = enabled
+    self:clear_solver_cache()
+end
+
 ---@param item_key SolverItemKey
 ---@param mode FlowConstraint?
 function Factory:set_flow_constraint(item_key, mode)
@@ -237,6 +252,7 @@ end
 ---@class PackedFactory: PackedObject
 ---@field class "Factory"
 ---@field name string
+---@field quantity_total boolean?
 ---@field blueprint_strings table<integer, string> sparse
 ---@field notes string
 ---@field productivity_boni table<string, IntegerEffectValue>
@@ -264,6 +280,7 @@ function Factory:pack(full)
         productivity_boni = self.productivity_boni,
         laboratory_speed_bonus = self.laboratory_speed_bonus,
         quality_future_mode = self.quality_future_mode or false,
+        quantity_total = self.quantity_total or false,
         simplex_flow_constraints = lib.flib.shallow_copy(self.simplex_flow_constraints or {}),
         products = self:_pack(full),
         top_floor = self.top_floor:pack(full)
@@ -284,6 +301,7 @@ local function unpack(packed_self)
     unpacked_self.productivity_boni = packed_self.productivity_boni
     unpacked_self.laboratory_speed_bonus = packed_self.laboratory_speed_bonus
     unpacked_self.quality_future_mode = packed_self.quality_future_mode or false
+    unpacked_self.quantity_total = packed_self.quantity_total == true
     unpacked_self.simplex_flow_constraints = lib.flib.shallow_copy(packed_self.simplex_flow_constraints or {})
 
     unpacked_self.first = Object.unpack(packed_self.products, FactoryItem.unpack, unpacked_self)  ---@as FactoryItem

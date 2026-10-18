@@ -121,6 +121,13 @@ run_configuration() {
   rm -rf "$mods"
   mkdir -p "$mods"
   cp -r "$WORKSPACE/modfiles" "$mods/factoryplanner" || return 1
+  # Match the packaged mod: the translation submodule supplies the main locale files.
+  for locale_file in "$WORKSPACE"/locale/*/config.cfg; do
+    [ -f "$locale_file" ] || continue
+    local language=$(basename "$(dirname "$locale_file")")
+    mkdir -p "$mods/factoryplanner/locale/$language"
+    cp "$locale_file" "$mods/factoryplanner/locale/$language/config.cfg" || return 1
+  done
   cp -r "$WORKSPACE/tests/mod" "$mods/factoryplanner-test" || return 1
   if [ "$quality_enabled" = "true" ]; then
     jq '.spoiling_required = true' "$mods/factoryplanner-test/info.json" > "$TEST_TMP/test-info.json"

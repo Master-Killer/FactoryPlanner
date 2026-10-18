@@ -221,6 +221,7 @@ local function add_machine_flow(parent_flow, line, metadata)
             local count = line.machine_requirement.count
             tooltip_line = {"", "\n", {"fp.machine_requirement", lib.format.decimal(count, lib.format.precision(metadata.player)), {"fp.pl_machine", count}}}
         end
+        if item_views.is_quantity_total(metadata.player) then amount, tooltip_line = nil, "" end
         local tooltip = {"", title_line, tooltip_line}
         local style = "fflib_slot_button_" .. color .. ((line.done) and "_grayscale" or "")
 
@@ -243,6 +244,7 @@ end
 ---@param line LineObject
 ---@param metadata CompactMetadata
 local function add_beacon_flow(parent_flow, line, metadata)
+    if item_views.is_quantity_total(metadata.player) then return end
     if line.class == "Line" and line.beacon ~= nil then  ---@cast line Line
         local beacon_flow = parent_flow.add{type="flow", direction="horizontal"}
         local beacon, beacon_proto = line.beacon, line.beacon.proto
@@ -307,6 +309,7 @@ local function add_item_flow(line, relevant_line, item_category, button_color, m
             on_gui_hover="hover_compact_item", on_gui_leave="leave_compact_item", context="compact_dialog", flags=flags}
 
         if flags.special then
+            if item_views.is_quantity_total(metadata.player) then goto skip_item end
             amount, number_tooltip = lib.format.special_amount(proto.name, item.amount, lib.format.precision(metadata.player))
             if not relevant_line.done and item_category == "ingredients" then button_color = "cyan" end
             first_special_index = first_special_index or index
@@ -492,6 +495,7 @@ local function refresh_compact_header(player, factory)
         local amount, number_tooltip, secondary_amount
         local proto = ingredient.proto
         local special = (proto.type == "entity" and proto.special)
+        if special and item_views.is_quantity_total(player) then goto skip_ingredient end
         local flags = {
             special = special,
             cursor = (proto.type ~= "entity"),
