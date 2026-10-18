@@ -6,6 +6,14 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.29
+Date: 18. 10. 2026
+  Bugfixes:
+    - Exclude the unreleased changelog template from development packages so release notes can be displayed in the mod manager.
+  Translation:
+    - Shorten the French mod name to Planificateur d’usine.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.28
 Date: 18. 10. 2026
   Changes:

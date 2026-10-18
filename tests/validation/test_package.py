@@ -12,6 +12,15 @@ builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
 
+class ReleaseChangelog(unittest.TestCase):
+    def test_exclude_template_and_preserve_release_history(self):
+        separator = "-" * 99 + "\n"
+        template = separator + "Version: 0.00.00\nDate: 00. 00. 0000\n  Features:\n\n"
+        history = separator + "Version: 2.2.29\n  Bugfixes:\n    - Restore changelog.\n" + separator + "Version: 2.2.28\n"
+        self.assertEqual(builder.release_changelog(template + history), history)
+        self.assertEqual(builder.release_changelog(history), history)
+
+
 class PublishedArchives(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="fp-immutable-archives-", dir="/private/tmp")

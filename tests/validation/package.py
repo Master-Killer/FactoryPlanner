@@ -12,6 +12,14 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[2]
 
 
+def release_changelog(text):
+    """Exclude the unreleased template: Factorio rejects version 0.0.0."""
+    separator = "-" * 99 + "\n"
+    sections = text.split(separator)
+    return sections[0] + "".join(separator + section for section in sections[1:]
+        if not section.startswith("Version: 0.00.00\n"))
+
+
 def publish_archive(candidate, archive):
     """Keep published versions immutable, including archives used by a running game."""
     if archive.exists():
@@ -37,7 +45,10 @@ def main():
             for source in sorted((ROOT/"modfiles").rglob("*")):
                 relative=source.relative_to(ROOT/"modfiles")
                 if source.is_file() and not any(part.startswith(".") or part=="tmp" for part in relative.parts):
-                    output.write(source,f"{prefix}/{relative.as_posix()}")
+                    if relative.as_posix() == "changelog.txt":
+                        output.writestr(f"{prefix}/changelog.txt", release_changelog(source.read_text()))
+                    else:
+                        output.write(source,f"{prefix}/{relative.as_posix()}")
             output.write(ROOT/"LICENSE.md",f"{prefix}/LICENSE.md")
             output.write(ROOT/"locale/LICENSE.md",f"{prefix}/locale/LICENSE.md")
             for source in sorted((ROOT/"locale").glob("*/config.cfg")):
