@@ -6,6 +6,14 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.27
+Date: 18. 10. 2026
+  Features:
+    - Add theoretical asteroid collection recipes for each orbit and complete space route, including full fragmentation and orbital influence.
+    - Show required collection flow and surplus without adding fictitious collectors to construction lists.
+    - Explain collection assumptions and report unsupported profiles.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.26
 Date: 18. 10. 2026
   Features:
