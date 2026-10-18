@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify collection profiles across an actual save and a fresh Factorio process."""
+import hashlib
 import importlib.util
 import json
 import os
@@ -44,11 +45,16 @@ def main():
             'require_user_verification':False,'auto_pause':False,'autosave_interval':0})
         settings=workspace/'server-settings.json';settings.write_text(json.dumps(config))
         source=ROOT/'tests/test.zip'
+        fixture_digest=hashlib.sha256(source.read_bytes()).digest()
         for phase in ['seed','reloaded']:
             destination=instance/'saves'/f'{run_id}-{phase}.zip'
             assert not destination.exists()
-            native.run_server(mods,source,destination,phase,evidence/f'{phase}.log',settings)
+            # Factorio also saves back to its input on /quit; preserve every reference archive.
+            input_copy=workspace/f'{phase}-input.zip'
+            shutil.copyfile(source,input_copy)
+            native.run_server(mods,input_copy,destination,phase,evidence/f'{phase}.log',settings)
             source=destination
+        assert hashlib.sha256((ROOT/'tests/test.zip').read_bytes()).digest()==fixture_digest
         (evidence/'report.md').write_text('# Persistance native de la collecte\n\n'
             'Deux processus Factorio indépendants, liés à 127.0.0.1 sans visibilité publique ni LAN. '
             'Le premier importe l’usine de science spatiale fournie dans deux plans, ajoute une collecte '
