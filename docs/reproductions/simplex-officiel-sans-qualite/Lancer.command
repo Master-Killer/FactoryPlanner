@@ -12,4 +12,5 @@ exec /usr/bin/open -n -a '/Users/francoisdevemy/Applications/Factorio 2.1/underl
   --config "$reproduction_instance/config.ini" \
   --mod-directory "$reproduction_instance/mods" \
   --window-size 1920x1080 \
+  --disable-audio \
   --load-game "$reproduction_save"
