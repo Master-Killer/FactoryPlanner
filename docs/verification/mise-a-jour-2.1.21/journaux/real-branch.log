@@ -1,0 +1,59 @@
+   0.000 2026-10-25 00:23:24; Factorio 2.1.23 (build 87750, mac-arm64, full, space-age)
+   0.003 Operating system: macOS 15.8.1
+   0.003 Program arguments: "/Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/MacOS/factorio" "--config" "/tmp/fp-update-evidence-20261025/real-branch/config.ini" "--mod-directory" "/tmp/fp-update-evidence-20261025/real-branch/mods" "--disable-audio" "--benchmark" "/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip" "--benchmark-ticks" "1" 
+   0.003 Config path: /private/tmp/fp-update-evidence-20261025/real-branch/config.ini
+   0.003 Read data path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/data
+   0.003 Write data path: /private/tmp/fp-update-evidence-20261025/real-branch [99296/471482MB]
+   0.003 Binaries path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents
+   0.019 System info: [CPU: arm64, 12 cores, RAM: 36864 MB]
+   0.027 Running in headless mode
+   0.027 Audio is disabled
+   0.027 Info ModManager.cpp:455: FeatureFlag: expansion, expansion-shaders, freezing, quality, rail-bridges, segmented-units, space-travel, spoiling
+   0.029 Loading mod core 0.0.0 (data.lua)
+   0.037 Loading mod base 2.1.23 (data.lua)
+   0.149 Loading mod elevated-rails 2.1.23 (data.lua)
+   0.165 Loading mod factoryplanner 2.2.29 (data.lua)
+   0.172 Loading mod recycler 2.1.23 (data.lua)
+   0.180 Loading mod quality 2.1.23 (data.lua)
+   0.187 Loading mod factoryplanner-test 2.1.0 (data.lua)
+   0.193 Script @__factoryplanner-test__/data.lua:8: FPTEST_CONFIGURATION normal
+   0.193 Script @__factoryplanner-test__/data.lua:9: FPTEST_SELECTED normal
+   0.199 Loading mod space-age 2.1.23 (data.lua)
+   0.422 Loading mod base 2.1.23 (data-updates.lua)
+   0.433 Loading mod recycler 2.1.23 (data-updates.lua)
+   0.449 Loading mod space-age 2.1.23 (data-updates.lua)
+   0.461 Loading mod factoryplanner 2.2.29 (data-final-fixes.lua)
+   0.516 Checksum for core: 3668028660
+   0.516 Checksum of base: 3864816957
+   0.516 Checksum of elevated-rails: 1429039930
+   0.516 Checksum of factoryplanner: 341638097
+   0.516 Checksum of recycler: 3293728126
+   0.516 Checksum of quality: 3330349790
+   0.516 Checksum of factoryplanner-test: 317081343
+   0.516 Checksum of space-age: 3787586506
+   0.818 Prototype list checksum: 1922475356
+   0.871 Info PlayerData.cpp:580: Local player-data.json available
+   0.872 Info GlobalContext.cpp:1346: Resetting config.
+   0.873 Factorio initialised
+   0.873 Loading map /Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip: 1069423 bytes.
+   0.889 Loading level.dat: 863141 bytes.
+   0.889 Info Scenario.cpp:152: Map version 2.1.12-2
+   0.909 Blueprint storage "blueprint-storage-2.dat" was not found, trying to load previous version storage "blueprint-storage.dat"
+   0.912 Loading script.dat: 1222 bytes.
+   0.929 Checksum for script __level__/control.lua: 2385776952
+   0.963 Checksum for script __factoryplanner__/control.lua: 3585262640
+   1.181 Script @__factoryplanner-test__/suite/audit.lua:11: AUDIT_IMPORTS 1 entity/custom-electric-power=5070175; fluid/heavy-oil|25=1.6; fluid/water|15=1.2; item/cargo-wagon=1.2
+   1.181 Script @__factoryplanner-test__/suite/audit.lua:12: AUDIT_REAL 1 status=nil target=1
+   1.333 Script @__factoryplanner-test__/suite/audit.lua:11: AUDIT_IMPORTS 2 entity/custom-electric-power=5070175; fluid/heavy-oil|25=1.6; fluid/water|15=1.2; item/cargo-wagon=1.2
+   1.334 Script @__factoryplanner-test__/suite/audit.lua:12: AUDIT_REAL 2 status=nil target=1
+   1.491 Script @__factoryplanner-test__/suite/audit.lua:11: AUDIT_IMPORTS 3 entity/custom-electric-power=5070175; fluid/heavy-oil|25=1.6; fluid/water|15=1.2; item/cargo-wagon=1.2
+   1.491 Script @__factoryplanner-test__/suite/audit.lua:12: AUDIT_REAL 3 status=nil target=1
+   1.491 Script @__factoryplanner-test__/runner.lua:40: FPTEST_REPORT
+  ✓ testAudit
+FPTEST_REPORT_END
+   1.491 Script @__factoryplanner-test__/runner.lua:41: FPTEST_RESULT 1 0
+Running update 0
+  Performed 1 updates in 2.177 ms
+  avg: 2.177 ms, min: 2.172 ms, max: 2.172 ms
+  checksum: 3814146164
+   1.668 Goodbye

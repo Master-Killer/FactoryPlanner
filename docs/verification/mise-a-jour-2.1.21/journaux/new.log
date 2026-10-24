@@ -1,0 +1,70 @@
+   0.002 2026-10-25 00:21:27; Factorio 2.1.23 (build 87750, mac-arm64, full, space-age)
+   0.009 Operating system: macOS 15.8.1
+   0.009 Program arguments: "/Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/MacOS/factorio" "--config" "/tmp/fp-update-evidence-20261025/new/config.ini" "--mod-directory" "/tmp/fp-update-evidence-20261025/new/mods" "--disable-audio" "--benchmark" "/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip" "--benchmark-ticks" "1" 
+   0.009 Config path: /private/tmp/fp-update-evidence-20261025/new/config.ini
+   0.009 Read data path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/data
+   0.009 Write data path: /private/tmp/fp-update-evidence-20261025/new [99324/471482MB]
+   0.009 Binaries path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents
+   0.080 System info: [CPU: arm64, 12 cores, RAM: 36864 MB]
+   0.109 Running in headless mode
+   0.109 Audio is disabled
+   0.109 Info ModManager.cpp:455: FeatureFlag: 
+   0.119 Loading mod core 0.0.0 (data.lua)
+   0.163 Loading mod base 2.1.23 (data.lua)
+   0.732 Loading mod factoryplanner 2.1.21 (data.lua)
+   0.763 Loading mod factoryplanner-test 2.1.0 (data.lua)
+   0.782 Script @__factoryplanner-test__/data.lua:8: FPTEST_CONFIGURATION normal
+   0.782 Script @__factoryplanner-test__/data.lua:9: FPTEST_SELECTED normal
+   0.813 Loading mod base 2.1.23 (data-updates.lua)
+   0.842 Loading mod factoryplanner 2.1.21 (data-final-fixes.lua)
+   0.960 Checksum for core: 3668028660
+   0.960 Checksum of base: 3864816957
+   0.960 Checksum of factoryplanner: 1272270039
+   0.960 Checksum of factoryplanner-test: 3757529568
+   1.445 Prototype list checksum: 3708370449
+   1.549 Info PlayerData.cpp:580: Local player-data.json available
+   1.553 Info GlobalContext.cpp:1346: Resetting config.
+   1.555 Factorio initialised
+   1.555 Loading map /Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip: 1069423 bytes.
+   1.629 Loading level.dat: 863141 bytes.
+   1.629 Info Scenario.cpp:152: Map version 2.1.12-2
+   1.697 Blueprint storage "blueprint-storage-2.dat" was not found, trying to load previous version storage "blueprint-storage.dat"
+   1.719 Loading script.dat: 1222 bytes.
+   1.855 Checksum for script __level__/control.lua: 3368906707
+   2.018 Checksum for script __factoryplanner__/control.lua: 2886259210
+   2.104 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW sequential coproducts target=1 first=0 second=0 disjoint=0 import_a=0 import_b=0 error=nil
+   2.105 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW sequential single_consumer target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.107 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW sequential disjoint_consumers target=1 first=1 second=0 disjoint=10 import_a=0 import_b=0 error=nil
+   2.108 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW sequential exhausted_shared target=1 first=1 second=10 disjoint=0 import_a=10 import_b=0 error=nil
+   2.109 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW sequential reverse_order target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.111 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW sequential priority_exhausted target=1 first=1 second=0 disjoint=0 import_a=0 import_b=0 error=nil
+   2.112 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW sequential priority_available target=1 first=1 second=10 disjoint=0 import_a=10 import_b=0 error=nil
+   2.113 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW sequential ordinary_chain target=1 first=1 second=0 disjoint=0 import_a=0 import_b=0 error=nil
+   2.114 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW sequential blocked_internal_supply target=1 first=0 second=1 disjoint=0 import_a=1 import_b=1 error=nil
+   2.115 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW simplex coproducts target=1 first=0 second=0 disjoint=0 import_a=0 import_b=0 error=nil
+   2.117 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW simplex single_consumer target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.121 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW simplex disjoint_consumers target=1 first=1 second=0 disjoint=10 import_a=0 import_b=0 error=nil
+   2.122 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW simplex exhausted_shared target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.125 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW simplex reverse_order target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.129 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW simplex priority_exhausted target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.132 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW simplex priority_available target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.135 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW simplex ordinary_chain target=1 first=1 second=0 disjoint=0 import_a=0 import_b=0 error=nil
+   2.138 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW simplex blocked_internal_supply target=1 first=0 second=1 disjoint=0 import_a=1 import_b=1 error=nil
+   2.139 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW gaussian coproducts target=1 first=0 second=0 disjoint=0 import_a=0 import_b=0 error=nil
+   2.141 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW gaussian single_consumer target=0 first=0 second=0 disjoint=0 import_a=0 import_b=0 error=free_items_unbalanced
+   2.143 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW gaussian disjoint_consumers target=1 first=1 second=0 disjoint=10 import_a=0 import_b=0 error=nil
+   2.146 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW gaussian exhausted_shared target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.147 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW gaussian reverse_order target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.148 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW gaussian priority_exhausted target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.150 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW gaussian priority_available target=1 first=0 second=10 disjoint=0 import_a=0 import_b=0 error=nil
+   2.151 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW gaussian ordinary_chain target=1 first=1 second=0 disjoint=0 import_a=0 import_b=0 error=nil
+   2.153 Script @__factoryplanner-test__/suite/audit.lua:58: AUDIT_ROW gaussian blocked_internal_supply target=0 first=0 second=0 disjoint=0 import_a=0 import_b=0 error=free_items_unbalanced
+   2.154 Script @__factoryplanner-test__/runner.lua:40: FPTEST_REPORT
+  ✓ testAudit
+FPTEST_REPORT_END
+   2.154 Script @__factoryplanner-test__/runner.lua:41: FPTEST_RESULT 1 0
+Running update 0
+  Performed 1 updates in 2.716 ms
+  avg: 2.716 ms, min: 2.703 ms, max: 2.703 ms
+  checksum: 254906730
+   2.433 Goodbye
