@@ -4,6 +4,8 @@
 
 **Méthode et portée.** Comparaison des modifications officielles et analyse ciblée du calcul, des modèles, des migrations et des interactions avec nos modifications ; simulation de fusion dans un clone temporaire ; neuf scénarios synthétiques construits avec les vrais objets Factory/Line/Machine, exécutés avec les trois solveurs sur quatre révisions, soit **108 observations distinctes** ; trois imports neufs du même plan réel de 43 recettes par version comparée ; cinq configurations des suites officielles, soit **35 cas**. Exécution dans **Factorio 2.1.23**, build 87750, mac-arm64, avec `--disable-audio`, répertoires utilisateur et mods isolés. Les relances de contrôle ne sont pas additionnées à ces effectifs. Ces sondes couvrent des comportements choisis, pas un échantillon statistique des sauvegardes des joueurs. Aucune mesure de performance.
 
+> **Complément sur les chaines réelles :** le [rapport de vérification des exports](41-verification-chaines-officielle-2.1.21.md) précise les termes et remplace la recommandation générique de compatibilité formulée ici. Les deux nouveaux exports conservent leurs résultats ; un ancien plan change son approvisionnement en accumulateurs.
+
 ## Avis
 
 **La mise à jour est intéressante à intégrer, mais une fusion qui reprend toutes les nouvelles règles de calcul modifierait certaines chaines existantes.** Deux changements de comportement sont reproduits dans le jeu : importation supplémentaire après épuisement d’un surplus avec le séquentiel, et importation plus permissive des intermédiaires avec Simplex.

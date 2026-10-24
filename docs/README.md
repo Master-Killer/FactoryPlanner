@@ -1,5 +1,7 @@
 # Planification de la qualité
 
+- [Mise à jour 2.1.21 : explications et vérification des chaines fournies — 25 octobre 2026](41-verification-chaines-officielle-2.1.21.md)
+
 - [Évaluation officielle 2.1.21 : sous-produits, compatibilité et intégration — 25 octobre 2026](40-evaluation-officielle-2.1.21.md)
 
 - [État des issues et PR : UX, solveurs et modélisation du jeu officiel — 16 octobre 2026](36-etat-ux-solveurs-et-modelisation-vanilla.md)
