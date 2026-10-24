@@ -1,0 +1,48 @@
+   0.000 2026-10-25 01:31:30; Factorio 2.1.23 (build 87750, mac-arm64, full, space-age)
+   0.005 Operating system: macOS 15.8.1
+   0.005 Program arguments: "/Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/MacOS/factorio" "--config" "/private/tmp/fp-2130-generator-research-durability-0pd6zozj/config.ini" "--mod-directory" "/private/tmp/fp-2130-generator-research-durability-0pd6zozj/mods" "--disable-audio" "--benchmark" "/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip" "--benchmark-ticks" "10" 
+   0.005 Config path: /private/tmp/fp-2130-generator-research-durability-0pd6zozj/config.ini
+   0.005 Read data path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/data
+   0.005 Write data path: /private/tmp/fp-2130-generator-research-durability-0pd6zozj [99095/471482MB]
+   0.005 Binaries path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents
+   0.028 System info: [CPU: arm64, 12 cores, RAM: 36864 MB]
+   0.041 Running in headless mode
+   0.041 Audio is disabled
+   0.042 Info ModManager.cpp:455: FeatureFlag: expansion
+   0.045 Loading mod core 0.0.0 (data.lua)
+   0.060 Loading mod base 2.1.23 (data.lua)
+   0.245 Loading mod factoryplanner 2.2.30 (data.lua)
+   0.258 Loading mod recycler 2.1.23 (data.lua)
+   0.271 Loading mod factoryplanner-test 2.1.0 (data.lua)
+   0.287 Script @__factoryplanner-test__/data.lua:8: FPTEST_CONFIGURATION normal
+   0.287 Script @__factoryplanner-test__/data.lua:8: FPTEST_CONFIGURATION item-recipes
+   0.287 Script @__factoryplanner-test__/data.lua:8: FPTEST_CONFIGURATION research-durability
+   0.287 Script @__factoryplanner-test__/data.lua:9: FPTEST_SELECTED research-durability
+   0.303 Loading mod base 2.1.23 (data-updates.lua)
+   0.313 Loading mod recycler 2.1.23 (data-updates.lua)
+   0.331 Loading mod factoryplanner 2.2.30 (data-final-fixes.lua)
+   0.378 Checksum for core: 3668028660
+   0.378 Checksum of base: 3864816957
+   0.378 Checksum of factoryplanner: 73769942
+   0.378 Checksum of recycler: 3293728126
+   0.378 Checksum of factoryplanner-test: 2736253682
+   0.567 Prototype list checksum: 4261391946
+   0.615 Info PlayerData.cpp:582: Local player-data.json unavailable
+   0.617 Info GlobalContext.cpp:1346: Resetting config.
+   0.618 Factorio initialised
+   0.618 Loading map /Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip: 1069423 bytes.
+   0.642 Loading level.dat: 863141 bytes.
+   0.642 Info Scenario.cpp:152: Map version 2.1.12-2
+   0.663 Blueprint storage "blueprint-storage-2.dat" was not found, trying to load previous version storage "blueprint-storage.dat"
+   0.667 Loading script.dat: 1222 bytes.
+   0.708 Checksum for script __level__/control.lua: 3368906707
+   0.765 Checksum for script __factoryplanner__/control.lua: 2266331575
+   0.832 Script @__factoryplanner-test__/runner.lua:40: FPTEST_REPORT
+  ✓ testResearchDurability [research-durability]
+FPTEST_REPORT_END
+   0.832 Script @__factoryplanner-test__/runner.lua:41: FPTEST_RESULT 1 0
+Running update 0
+  Performed 10 updates in 5.914 ms
+  avg: 0.591 ms, min: 0.220 ms, max: 2.279 ms
+  checksum: 3665603798
+   0.981 Goodbye

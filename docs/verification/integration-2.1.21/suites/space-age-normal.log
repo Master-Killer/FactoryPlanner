@@ -1,0 +1,75 @@
+   0.000 2026-10-25 01:31:44; Factorio 2.1.23 (build 87750, mac-arm64, full, space-age)
+   0.003 Operating system: macOS 15.8.1
+   0.003 Program arguments: "/Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/MacOS/factorio" "--config" "/private/tmp/fp-2130-space-age-normal-dwuh58gr/config.ini" "--mod-directory" "/private/tmp/fp-2130-space-age-normal-dwuh58gr/mods" "--disable-audio" "--benchmark" "/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip" "--benchmark-ticks" "10" 
+   0.003 Config path: /private/tmp/fp-2130-space-age-normal-dwuh58gr/config.ini
+   0.003 Read data path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/data
+   0.003 Write data path: /private/tmp/fp-2130-space-age-normal-dwuh58gr [99050/471482MB]
+   0.003 Binaries path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents
+   0.021 System info: [CPU: arm64, 12 cores, RAM: 36864 MB]
+   0.029 Running in headless mode
+   0.029 Audio is disabled
+   0.029 Info ModManager.cpp:455: FeatureFlag: expansion, expansion-shaders, freezing, quality, rail-bridges, segmented-units, space-travel, spoiling
+   0.031 Loading mod core 0.0.0 (data.lua)
+   0.041 Loading mod base 2.1.23 (data.lua)
+   0.151 Loading mod elevated-rails 2.1.23 (data.lua)
+   0.177 Loading mod factoryplanner 2.2.30 (data.lua)
+   0.185 Loading mod recycler 2.1.23 (data.lua)
+   0.193 Loading mod quality 2.1.23 (data.lua)
+   0.200 Loading mod factoryplanner-test 2.1.0 (data.lua)
+   0.205 Script @__factoryplanner-test__/data.lua:8: FPTEST_CONFIGURATION normal
+   0.205 Script @__factoryplanner-test__/data.lua:9: FPTEST_SELECTED normal
+   0.211 Loading mod space-age 2.1.23 (data.lua)
+   0.491 Loading mod base 2.1.23 (data-updates.lua)
+   0.502 Loading mod recycler 2.1.23 (data-updates.lua)
+   0.517 Loading mod space-age 2.1.23 (data-updates.lua)
+   0.527 Loading mod factoryplanner 2.2.30 (data-final-fixes.lua)
+   0.584 Checksum for core: 3668028660
+   0.584 Checksum of base: 3864816957
+   0.584 Checksum of elevated-rails: 1429039930
+   0.584 Checksum of factoryplanner: 73769942
+   0.584 Checksum of recycler: 3293728126
+   0.584 Checksum of quality: 3330349790
+   0.584 Checksum of factoryplanner-test: 1126822215
+   0.584 Checksum of space-age: 3787586506
+   0.865 Prototype list checksum: 1922475356
+   0.915 Info PlayerData.cpp:582: Local player-data.json unavailable
+   0.916 Info GlobalContext.cpp:1346: Resetting config.
+   0.916 Factorio initialised
+   0.916 Loading map /Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip: 1069423 bytes.
+   0.932 Loading level.dat: 863141 bytes.
+   0.932 Info Scenario.cpp:152: Map version 2.1.12-2
+   0.951 Blueprint storage "blueprint-storage-2.dat" was not found, trying to load previous version storage "blueprint-storage.dat"
+   0.953 Loading script.dat: 1222 bytes.
+   0.972 Checksum for script __level__/control.lua: 2385776952
+   1.006 Checksum for script __factoryplanner__/control.lua: 549306304
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | orbit | aquilo | carbonic-asteroid-chunk=8.695652% | metallic-asteroid-chunk=4.347826% | oxide-asteroid-chunk=86.956522%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | orbit | fulgora | carbonic-asteroid-chunk=37.500000% | metallic-asteroid-chunk=50.000000% | oxide-asteroid-chunk=12.500000%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | orbit | gleba | carbonic-asteroid-chunk=62.500000% | metallic-asteroid-chunk=25.000000% | oxide-asteroid-chunk=12.500000%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | orbit | nauvis | carbonic-asteroid-chunk=33.333333% | metallic-asteroid-chunk=50.000000% | oxide-asteroid-chunk=16.666667%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | orbit | shattered-planet | carbonic-asteroid-chunk=7.601351% | metallic-asteroid-chunk=2.533784% | oxide-asteroid-chunk=3.378378% | promethium-asteroid-chunk=86.486486%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | orbit | solar-system-edge | carbonic-asteroid-chunk=50.000000% | metallic-asteroid-chunk=30.000000% | oxide-asteroid-chunk=20.000000%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | orbit | vulcanus | carbonic-asteroid-chunk=25.000000% | metallic-asteroid-chunk=62.500000% | oxide-asteroid-chunk=12.500000%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | route | aquilo-solar-system-edge | carbonic-asteroid-chunk=33.032000% | metallic-asteroid-chunk=30.699623% | oxide-asteroid-chunk=36.268378%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | route | fulgora-aquilo | carbonic-asteroid-chunk=17.540616% | metallic-asteroid-chunk=18.366260% | oxide-asteroid-chunk=64.093124%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | route | gleba-aquilo | carbonic-asteroid-chunk=23.045376% | metallic-asteroid-chunk=9.855801% | oxide-asteroid-chunk=67.098823%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | route | gleba-fulgora | carbonic-asteroid-chunk=48.739509% | metallic-asteroid-chunk=38.760491% | oxide-asteroid-chunk=12.500000%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | route | nauvis-fulgora | carbonic-asteroid-chunk=35.500479% | metallic-asteroid-chunk=50.000000% | oxide-asteroid-chunk=14.499521%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | route | nauvis-gleba | carbonic-asteroid-chunk=47.029179% | metallic-asteroid-chunk=38.260704% | oxide-asteroid-chunk=14.710117%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | route | nauvis-vulcanus | carbonic-asteroid-chunk=29.507276% | metallic-asteroid-chunk=55.739085% | oxide-asteroid-chunk=14.753638%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | route | solar-system-edge-shattered-planet | carbonic-asteroid-chunk=11.977101% | metallic-asteroid-chunk=10.935374% | oxide-asteroid-chunk=9.875918% | promethium-asteroid-chunk=67.211607%
+   1.088 Script @__factoryplanner-test__/suite/asteroids.lua:43: ASTEROID_PROFILE | route | vulcanus-gleba | carbonic-asteroid-chunk=44.143646% | metallic-asteroid-chunk=43.356354% | oxide-asteroid-chunk=12.500000%
+   1.903 Script @__factoryplanner-test__/runner.lua:40: FPTEST_REPORT
+  ✓ testAsteroidBalance
+  ✓ testAsteroidCatalog
+  ✓ testAsteroidFactory
+  ✓ testRareFactory
+  ✓ testRareFactorySavedTableau
+  ✓ testTungstenMining
+  ✓ testUnboundedSimplex
+FPTEST_REPORT_END
+   1.903 Script @__factoryplanner-test__/runner.lua:41: FPTEST_RESULT 7 0
+Running update 0
+  Performed 10 updates in 6.508 ms
+  avg: 0.651 ms, min: 0.153 ms, max: 4.470 ms
+  checksum: 2621800299
+   2.207 Goodbye

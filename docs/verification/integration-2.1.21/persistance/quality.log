@@ -1,0 +1,61 @@
+   0.000 2026-10-25 01:29:50; Factorio 2.1.23 (build 87750, mac-arm64, full, space-age)
+   0.003 Operating system: macOS 15.8.1
+   0.003 Program arguments: "/Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/MacOS/factorio" "--config" "/private/tmp/fp-2130-persistence-config.ini" "--disable-audio" "--mod-directory" "/private/tmp/fp-quality-persistence-c0wq02cc/quality/mods" "--start-server" "/private/tmp/fp-2130-persistence-instance/saves/fp-quality-persistence-c0wq02cc-legacy.zip" "--bind" "127.0.0.1:34198" "--server-settings" "/private/tmp/fp-quality-persistence-c0wq02cc/server-settings.json" 
+   0.003 Config path: /private/tmp/fp-2130-persistence-config.ini
+   0.003 Read data path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/data
+   0.003 Write data path: /private/tmp/fp-2130-persistence-instance [99132/471482MB]
+   0.003 Binaries path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents
+   0.051 System info: [CPU: arm64, 12 cores, RAM: 36864 MB]
+   0.057 Running in headless mode
+   0.057 Audio is disabled
+   0.057 Info ModManager.cpp:455: FeatureFlag: expansion, quality
+   0.059 Loading mod core 0.0.0 (data.lua)
+   0.068 Loading mod base 2.1.23 (data.lua)
+   0.192 Loading mod factoryplanner 2.2.30 (data.lua)
+   0.200 Loading mod recycler 2.1.23 (data.lua)
+   0.208 Loading mod quality 2.1.23 (data.lua)
+   0.214 Loading mod factoryplanner-test 2.1.0 (data.lua)
+   0.221 Loading mod base 2.1.23 (data-updates.lua)
+   0.228 Loading mod recycler 2.1.23 (data-updates.lua)
+   0.239 Loading mod factoryplanner 2.2.30 (data-final-fixes.lua)
+   0.272 Checksum for core: 3668028660
+   0.272 Checksum of base: 3864816957
+   0.272 Checksum of factoryplanner: 73769942
+   0.272 Checksum of recycler: 3293728126
+   0.272 Checksum of quality: 3330349790
+   0.272 Checksum of factoryplanner-test: 4259551968
+   0.397 Prototype list checksum: 1136504359
+   0.424 Info PlayerData.cpp:580: Local player-data.json available
+   0.425 Info GlobalContext.cpp:1346: Resetting config.
+   0.426 Factorio initialised
+   0.426 Info ServerSynchronizer.cpp:22: nextHeartbeatSequenceNumber(0) initialized Synchronizer nextTickClosureTick(0).
+   0.426 Info ServerMultiplayerManager.cpp:809: updateTick(18446744073709551615) changing state from(Ready) to(PreparedToHostGame)
+   0.426 Info ServerMultiplayerManager.cpp:809: updateTick(18446744073709551615) changing state from(PreparedToHostGame) to(CreatingGame)
+   0.426 Loading map /private/tmp/fp-2130-persistence-instance/saves/fp-quality-persistence-c0wq02cc-legacy.zip: 655693 bytes.
+   0.442 Loading level.dat: 796847 bytes.
+   0.442 Info Scenario.cpp:152: Map version 2.1.23-2
+   0.455 Blueprint storage "blueprint-storage-2.dat" was not found, trying to load previous version storage "blueprint-storage.dat"
+   0.457 Loading script.dat: 461382 bytes.
+   0.460 Checksum for script __level__/control.lua: 3368906707
+   0.497 Checksum for script __factoryplanner__/control.lua: 872206526
+   0.578 Info UDPSocket.cpp:38: Opening socket at (IP ADDR:({127.0.0.1:34198}))
+   0.578 Hosting game at IP ADDR:({127.0.0.1:34198})
+   0.578 Info ServerMultiplayerManager.cpp:809: updateTick(181) changing state from(CreatingGame) to(InGame)
+   0.578 Info CommandLineMultiplayer.cpp:297: Maximum segment size = 100; minimum segment size = 25; maximum-segment-size peer count = 10; minimum-segment-size peer count = 20
+   0.918 Script @__factoryplanner-test__/runner.lua:182: FP_H_PERSISTENCE_PASS quality
+   0.930 Info AppManager.cpp:424: Saving game as /private/tmp/fp-2130-persistence-instance/saves/fp-quality-persistence-c0wq02cc-quality
+   1.012 Info AppManagerStates.cpp:2131: Saving finished
+   1.012 Quitting: remote-quit.
+   1.012 Info MainLoop.cpp:433: Saving map as /private/tmp/fp-2130-persistence-instance/saves/fp-quality-persistence-c0wq02cc-legacy.zip
+   1.029 Info MainLoop.cpp:444: Saving progress: 0.226757%
+   1.031 Info MainLoop.cpp:444: Saving progress: 100.000000%
+   1.083 Info ServerMultiplayerManager.cpp:120: Disconnecting multiplayer connection.
+   1.083 Info ServerMultiplayerManager.cpp:809: updateTick(201) changing state from(InGame) to(DisconnectingScheduled)
+   1.122 Info ServerMultiplayerManager.cpp:809: updateTick(201) changing state from(DisconnectingScheduled) to(Disconnecting)
+   1.159 Info ServerMultiplayerManager.cpp:809: updateTick(201) changing state from(Disconnecting) to(Disconnected)
+   1.159 Info ServerMultiplayerManager.cpp:147: Quitting multiplayer connection.
+   1.159 Info ServerMultiplayerManager.cpp:809: updateTick(201) changing state from(Disconnected) to(Closed)
+   1.159 Info ServerMultiplayerManager.cpp:167: Deleting active scenario (global = true).
+   1.284 Info UDPSocket.cpp:238: Closing socket
+   1.284 Info UDPSocket.cpp:268: Socket closed
+   1.308 Goodbye

@@ -1,0 +1,131 @@
+   0.000 2026-10-25 01:28:54; Factorio 2.1.23 (build 87750, mac-arm64, full, space-age)
+   0.004 Operating system: macOS 15.8.1
+   0.004 Program arguments: "/Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/MacOS/factorio" "-c" "/var/folders/0x/7w3b69616q1ckl743k9zl03c0000gn/T/fp-saved-rare-2zrbj3lb/config-1.ini" "--mod-directory" "/var/folders/0x/7w3b69616q1ckl743k9zl03c0000gn/T/fp-saved-rare-2zrbj3lb/mods" "--disable-audio" "--benchmark" "/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/sauvegardes/100000 - Factory planner qualité.zip" "--benchmark-ticks" "1" 
+   0.005 Config path: /private/var/folders/0x/7w3b69616q1ckl743k9zl03c0000gn/T/fp-saved-rare-2zrbj3lb/config-1.ini
+   0.005 Read data path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/data
+   0.005 Write data path: /private/var/folders/0x/7w3b69616q1ckl743k9zl03c0000gn/T/fp-saved-rare-2zrbj3lb/data-1 [99145/471482MB]
+   0.005 Binaries path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents
+   0.023 System info: [CPU: arm64, 12 cores, RAM: 36864 MB]
+   0.055 Running in headless mode
+   0.055 Audio is disabled
+   0.055 Info ModManager.cpp:455: FeatureFlag: expansion, expansion-shaders, freezing, quality, rail-bridges, segmented-units, space-travel, spoiling
+   0.056 Loading mod settings squeak-through-2 0.2.1 (settings.lua)
+   0.057 Loading mod settings afraid-of-the-dark 3.0.0 (settings.lua)
+   0.057 Loading mod settings configurable-valves 2.0.2 (settings.lua)
+   0.058 Loading mod settings DiscoScience 2.1.0 (settings.lua)
+   0.058 Loading mod settings even-pickier-dollies 3.2.0 (settings.lua)
+   0.058 Loading mod settings FilterHelper 0.2.29 (settings.lua)
+   0.058 Loading mod settings Milestones 1.5.2 (settings.lua)
+   0.059 Loading mod settings CursorEnhancements 2.3.1 (settings.lua)
+   0.059 Loading mod settings sw-rates-calc-extreme 0.4.1 (settings.lua)
+   0.060 Loading mod settings TaskList 0.6.0 (settings.lua)
+   0.060 Loading mod settings EditorExtensions 2.6.1 (settings.lua)
+   0.060 Loading mod settings FactorySearch 1.15.0 (settings.lua)
+   0.061 Loading mod settings loaders-modernized 2.1.3 (settings.lua)
+   0.061 Loading mod settings editor-extensions-hider 1.0.0 (settings.lua)
+   0.062 Loading mod settings loaders-modernized 2.1.3 (settings-updates.lua)
+   0.064 Loading mod core 0.0.0 (data.lua)
+   0.073 Loading mod base 2.1.23 (data.lua)
+   0.202 Loading mod glib 0.2.3 (data.lua)
+   0.208 Loading mod configurable-valves 2.0.2 (data.lua)
+   0.215 Loading mod DiscoScience 2.1.0 (data.lua)
+   0.221 Loading mod elevated-rails 2.1.23 (data.lua)
+   0.238 Loading mod even-pickier-dollies 3.2.0 (data.lua)
+   0.245 Loading mod factoryplanner 2.2.30 (data.lua)
+   0.252 Loading mod FilterHelper 0.2.29 (data.lua)
+   0.259 Loading mod flib 0.17.2 (data.lua)
+   0.265 Loading mod Milestones 1.5.2 (data.lua)
+   0.273 Loading mod recycler 2.1.23 (data.lua)
+   0.283 Loading mod sw-entity-tracker 0.2.1 (data.lua)
+   0.290 Loading mod sw-research-planner 0.1.0 (data.lua)
+   0.296 Loading mod CursorEnhancements 2.3.1 (data.lua)
+   0.302 Loading mod quality 2.1.23 (data.lua)
+   0.310 Loading mod sw-rates-calc-extreme 0.4.1 (data.lua)
+   0.317 Loading mod TaskList 0.6.0 (data.lua)
+   0.324 Loading mod space-age 2.1.23 (data.lua)
+   0.562 Loading mod EditorExtensions 2.6.1 (data.lua)
+   0.586 Loading mod FactorySearch 1.15.0 (data.lua)
+   0.600 Loading mod loaders-modernized 2.1.3 (data.lua)
+   0.626 Loading mod base 2.1.23 (data-updates.lua)
+   0.638 Loading mod afraid-of-the-dark 3.0.0 (data-updates.lua)
+   0.650 Loading mod configurable-valves 2.0.2 (data-updates.lua)
+   0.662 Loading mod recycler 2.1.23 (data-updates.lua)
+   0.681 Loading mod space-age 2.1.23 (data-updates.lua)
+   0.693 Loading mod FactorySearch 1.15.0 (data-updates.lua)
+   0.704 Loading mod loaders-modernized 2.1.3 (data-updates.lua)
+   0.716 Loading mod squeak-through-2 0.2.1 (data-final-fixes.lua)
+   0.731 Loading mod factoryplanner 2.2.30 (data-final-fixes.lua)
+   0.744 Loading mod EditorExtensions 2.6.1 (data-final-fixes.lua)
+   0.755 Loading mod loaders-modernized 2.1.3 (data-final-fixes.lua)
+   0.767 Loading mod editor-extensions-hider 1.0.0 (data-final-fixes.lua)
+   0.841 Checksum for core: 3668028660
+   0.841 Checksum of base: 3864816957
+   0.841 Checksum of glib: 3765510148
+   0.841 Checksum of squeak-through-2: 3090420073
+   0.841 Checksum of afraid-of-the-dark: 1983646129
+   0.841 Checksum of automatic-underground-pipe-connectors-fork: 0
+   0.841 Checksum of chest-auto-sort: 0
+   0.841 Checksum of configurable-valves: 197887195
+   0.841 Checksum of DiscoScience: 4100469599
+   0.841 Checksum of elevated-rails: 1429039930
+   0.841 Checksum of even-pickier-dollies: 446318539
+   0.841 Checksum of factoryplanner: 73769942
+   0.841 Checksum of FilterHelper: 2956525497
+   0.841 Checksum of flib: 3410458141
+   0.841 Checksum of Milestones: 1866874319
+   0.841 Checksum of recycler: 3293728126
+   0.841 Checksum of sw-entity-tracker: 3142022319
+   0.841 Checksum of sw-rates-lib: 0
+   0.841 Checksum of sw-research-planner: 3193740231
+   0.841 Checksum of CursorEnhancements: 2142926819
+   0.841 Checksum of factoryplanner-test: 0
+   0.841 Checksum of quality: 3330349790
+   0.841 Checksum of sw-rates-calc-extreme: 2195108587
+   0.841 Checksum of TaskList: 519621940
+   0.841 Checksum of space-age: 3787586506
+   0.841 Checksum of EditorExtensions: 1857069708
+   0.841 Checksum of FactorySearch: 2061526368
+   0.841 Checksum of loaders-modernized: 1582313841
+   0.841 Checksum of editor-extensions-hider: 3421541584
+   1.201 Prototype list checksum: 2612961014
+   1.262 Info PlayerData.cpp:582: Local player-data.json unavailable
+   1.263 Info GlobalContext.cpp:1346: Resetting config.
+   1.263 Factorio initialised
+   1.263 Loading map /Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/sauvegardes/100000 - Factory planner qualité.zip: 31401690 bytes.
+   1.287 Loading level.dat: 126837657 bytes.
+   1.287 Info Scenario.cpp:152: Map version 2.1.22-1
+   5.896 Blueprint storage "blueprint-storage-2.dat" was not found, trying to load previous version storage "blueprint-storage.dat"
+   6.349 Loading script.dat: 5100406 bytes.
+   6.353 Checksum for script __level__/control.lua: 2385776952
+   6.354 Checksum for script __glib__/control.lua: 2869744056
+   6.357 Checksum for script __automatic-underground-pipe-connectors-fork__/control.lua: 2546058825
+   6.358 Checksum for script __chest-auto-sort__/control.lua: 2243956898
+   6.360 Checksum for script __configurable-valves__/control.lua: 2403404381
+   6.362 Checksum for script __DiscoScience__/control.lua: 2634331296
+   6.366 Checksum for script __even-pickier-dollies__/control.lua: 447358762
+   6.427 Checksum for script __factoryplanner__/control.lua: 92723416
+   6.430 Checksum for script __FilterHelper__/control.lua: 4076566530
+   6.435 Checksum for script __Milestones__/control.lua: 3667408274
+   6.436 Checksum for script __sw-entity-tracker__/control.lua: 2961549605
+   6.455 Checksum for script __sw-rates-lib__/control.lua: 872080159
+   6.457 Checksum for script __sw-research-planner__/control.lua: 1741980309
+   6.460 Checksum for script __CursorEnhancements__/control.lua: 621301620
+   6.481 Checksum for script __sw-rates-calc-extreme__/control.lua: 1500774384
+   6.485 Checksum for script __TaskList__/control.lua: 4227388758
+   6.495 Checksum for script __EditorExtensions__/control.lua: 3384880252
+   6.499 Checksum for script __FactorySearch__/control.lua: 2709196426
+   6.502 Checksum for script __loaders-modernized__/control.lua: 3654126452
+   6.503 Checksum for script __editor-extensions-hider__/control.lua: 2106960952
+   6.608 Applying migration: Even Pickier Dollies: 3.1.1_biter_blacklist.lua
+   7.648 Script @__Milestones__/scripts/presets_loader.lua:143: Reloading presets
+   7.648 Script @__Milestones__/scripts/presets_loader.lua:156: New presets found: {}
+   7.648 Script @__Milestones__/scripts/presets_loader.lua:157: New list of valid presets: {"Empty", "Vanilla", "Space Age"}
+Running update 0
+   7.795 Script @__factoryplanner-test__/runner.lua:32: FP_SAVED_METRIC 1 nil Duration: 82.281917ms
+   7.878 Script @__factoryplanner-test__/runner.lua:32: FP_SAVED_METRIC 2 nil Duration: 82.810541ms
+   7.961 Script @__factoryplanner-test__/runner.lua:32: FP_SAVED_METRIC 3 nil Duration: 82.440625ms
+   7.961 Script @__factoryplanner-test__/runner.lua:42: FP_SAVED_PASS
+  Performed 1 updates in 272.588 ms
+  avg: 272.588 ms, min: 272.580 ms, max: 272.580 ms
+  checksum: 374905784
+  11.245 Goodbye

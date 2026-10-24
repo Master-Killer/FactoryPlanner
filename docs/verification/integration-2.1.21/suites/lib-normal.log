@@ -1,0 +1,69 @@
+   0.000 2026-10-25 01:31:31; Factorio 2.1.23 (build 87750, mac-arm64, full, space-age)
+   0.003 Operating system: macOS 15.8.1
+   0.003 Program arguments: "/Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/MacOS/factorio" "--config" "/private/tmp/fp-2130-lib-normal-9p_bom7d/config.ini" "--mod-directory" "/private/tmp/fp-2130-lib-normal-9p_bom7d/mods" "--disable-audio" "--benchmark" "/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip" "--benchmark-ticks" "10" 
+   0.003 Config path: /private/tmp/fp-2130-lib-normal-9p_bom7d/config.ini
+   0.003 Read data path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/data
+   0.003 Write data path: /private/tmp/fp-2130-lib-normal-9p_bom7d [99092/471482MB]
+   0.003 Binaries path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents
+   0.021 System info: [CPU: arm64, 12 cores, RAM: 36864 MB]
+   0.029 Running in headless mode
+   0.029 Audio is disabled
+   0.030 Info ModManager.cpp:455: FeatureFlag: expansion
+   0.032 Loading mod core 0.0.0 (data.lua)
+   0.042 Loading mod base 2.1.23 (data.lua)
+   0.193 Loading mod factoryplanner 2.2.30 (data.lua)
+   0.202 Loading mod recycler 2.1.23 (data.lua)
+   0.217 Loading mod factoryplanner-test 2.1.0 (data.lua)
+   0.225 Script @__factoryplanner-test__/data.lua:8: FPTEST_CONFIGURATION normal
+   0.225 Script @__factoryplanner-test__/data.lua:9: FPTEST_SELECTED normal
+   0.234 Loading mod base 2.1.23 (data-updates.lua)
+   0.244 Loading mod recycler 2.1.23 (data-updates.lua)
+   0.259 Loading mod factoryplanner 2.2.30 (data-final-fixes.lua)
+   0.307 Checksum for core: 3668028660
+   0.307 Checksum of base: 3864816957
+   0.307 Checksum of factoryplanner: 73769942
+   0.307 Checksum of recycler: 3293728126
+   0.308 Checksum of factoryplanner-test: 2710449832
+   0.475 Prototype list checksum: 1328169347
+   0.524 Info PlayerData.cpp:582: Local player-data.json unavailable
+   0.525 Info GlobalContext.cpp:1346: Resetting config.
+   0.526 Factorio initialised
+   0.526 Loading map /Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip: 1069423 bytes.
+   0.545 Loading level.dat: 863141 bytes.
+   0.545 Info Scenario.cpp:152: Map version 2.1.12-2
+   0.559 Blueprint storage "blueprint-storage-2.dat" was not found, trying to load previous version storage "blueprint-storage.dat"
+   0.562 Loading script.dat: 1222 bytes.
+   0.581 Checksum for script __level__/control.lua: 3368906707
+   0.625 Checksum for script __factoryplanner__/control.lua: 3856315267
+   0.987 Script @__factoryplanner-test__/runner.lua:40: FPTEST_REPORT
+  ✓ testDistrictFactoryMove
+  ✓ testFactoryItemCategories
+  ✓ testFactoryItemDefinitions
+  ✓ testFactoryItemIngredientBoxes
+  ✓ testFactoryItemPicker
+  ✓ testFactoryItemResearchRecipe
+  ✓ testFactoryItemToggle
+  ✓ testLibClipboardCopyProduct
+  ✓ testLibClipboardCopySnapshots
+  ✓ testLibClipboardCutBeacon
+  ✓ testLibClipboardCutLineCollapsesSubfloor
+  ✓ testLibClipboardCutModules
+  ✓ testLibClipboardCutProduct
+  ✓ testLibClipboardCutRestrictions
+  ✓ testLibClipboardCutSubfloor
+  ✓ testLibClipboardPasteFailures
+  ✓ testLibClipboardPasteOntoRecipe
+  ✓ testLibClipboardProductItemCompatibility
+  ✓ testLibExpressions
+  ✓ testLibFormatButtonNumber
+  ✓ testLibFormatMachineAmount
+  ✓ testLibFormatNumber
+  ✓ testLibFormatSIValue
+  ✓ testLibFormatSpecialAmount
+FPTEST_REPORT_END
+   0.987 Script @__factoryplanner-test__/runner.lua:41: FPTEST_RESULT 24 0
+Running update 0
+  Performed 10 updates in 33.889 ms
+  avg: 3.389 ms, min: 0.983 ms, max: 14.938 ms
+  checksum: 633131405
+   1.250 Goodbye
