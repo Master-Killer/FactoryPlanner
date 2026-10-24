@@ -48,6 +48,6 @@ fi
 
 if [ "${FACTORIO_GUI_LAUNCH:-0}" = "1" ]; then
   FACTORIO_APP=${FACTORIO%/Contents/MacOS/factorio}
-  exec /usr/bin/open -W -n -a "$FACTORIO_APP" --args -c "$CONFIG" "$@"
+  exec /usr/bin/open -W -n -a "$FACTORIO_APP" --args -c "$CONFIG" --disable-audio "$@"
 fi
-exec "$FACTORIO" -c "$CONFIG" "$@"
+exec "$FACTORIO" -c "$CONFIG" --disable-audio "$@"

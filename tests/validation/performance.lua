@@ -26,7 +26,7 @@ return function()
         local factory=Factory.init("performance-"..size,"simplex")
         district:insert(factory); lib.context.set(player,factory)
         factory.quality_future_mode=options.quality
-        local target=FactoryItem.init(prototyper.util.find("items","validation-item-"..size,"item"),
+        local target=FactoryItem.init(prototyper.util.find("items","validation-item-"..size,"item"), "product",
             options.quality and prototyper.util.find("qualities","uncommon") or nil)
         target.definition.amount=1; factory:insert(target)
         for index=1,size do

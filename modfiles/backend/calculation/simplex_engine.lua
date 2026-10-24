@@ -10,7 +10,7 @@ local simplex_engine = {}
 local objective_vector = {
     target_product = 1e9,
     target_machine = 1e9,
-    limited_ingredient = 0,
+    limited_ingredient = 1e9,
     product = 0,
     ingredient = -0.001,
     intermediate_out = -1,
@@ -32,7 +32,6 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     local relevant_line_data = {}  ---@type LineData[]
     local products = {}  ---@type SolverSet
     local ingredients = {}  ---@type SolverSet
-    local cycled_intermediates = {}  ---@type SolverSet
     local floor_data = factory_data.floor_data_map[floor_id]
     local policies = floor_data.flow_constraints or {}
 
@@ -64,7 +63,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
         table.insert(relevant_line_data, factory_data.line_data_map[line_object_id])
     end
 
-    -- Do not continue if the floor is empty (sanity check)
+    -- Do not continue if the floor is empty
     if not next(relevant_line_data) then return end
 
     -- Populate the item sets based on the line data
@@ -74,20 +73,16 @@ function simplex_engine.solve_floor(factory_data, floor_id)
         end
         for item_key, _ in pairs(line_data.ingredients) do
             ingredients[item_key] = true
-            if products[item_key] then cycled_intermediates[item_key] = true end
         end
     end
 
     local intermediates = solver.util.set.intersection(products, ingredients)  ---@type SolverSet
 
-    -- Do not continue if the floor can't produce anything (sanity check)
-    if not next(products) then return end
-
     local unconstrained_products = {}  ---@type SolverSet
-    if floor_data.quality_enabled and floor_data.level == 1 and next(floor_data.products)
+    if floor_data.quality_enabled and floor_data.level == 1 and next(factory_data.products)
             and objective_vector.product == 0 then
         local targets = {}  ---@type SolverSet
-        for _, item in pairs(floor_data.products) do targets[structures.pack_item(item)] = true end
+        for _, item in pairs(factory_data.products) do targets[structures.pack_item(item)] = true end
         for item_key in pairs(products) do
             if not ingredients[item_key] and not targets[item_key] and not policies[item_key] then
                 unconstrained_products[item_key] = true
@@ -123,8 +118,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
         end
 
         local import_allowed = policy and (policy == "free" or policy == "input")
-            or not policy and (ingredients[item_key] and not intermediates[item_key]
-                or not floor_data.quality_enabled and cycled_intermediates[item_key])
+            or not policy and ingredients[item_key]
         if import_allowed then
             local objective = item_cost(item_key, "in") * (intermediates[item_key]
                 and objective_vector.intermediate_in or objective_vector.ingredient)
@@ -134,7 +128,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
 
     if floor_data.level == 1 then
         -- Add additional variable and constraint to target products, so we get a bounded solution
-        for _, item in pairs(floor_data.products) do  ---@cast item SolverItem
+        for _, item in pairs(factory_data.products) do  ---@cast item SolverItem
             local item_key = structures.pack_item(item)
             if products[item_key] then
                 local objective = item_cost(item_key, "out") * objective_vector.target_product
@@ -144,10 +138,10 @@ function simplex_engine.solve_floor(factory_data, floor_id)
         end
 
         -- Add additional variable and constraint for limited ingredients
-        -- TODO: implement limited ingredients
-        for _, item in pairs({}) do  ---@cast item SolverItem
+        for _, item in pairs(factory_data.ingredients) do  ---@cast item SolverItem
             local item_key = structures.pack_item(item)
-            if ingredients[item_key] then
+            local policy = policies[item_key]
+            if ingredients[item_key] and policy ~= "balance" and policy ~= "output" then
                 local objective = item_cost(item_key, "in") * objective_vector.limited_ingredient
                 tableau:add_item_variable(item_key, "input", objective)
                 tableau:add_item_constraint(item_key, "input", "<=", item.amount, objective)

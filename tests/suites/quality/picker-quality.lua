@@ -8,7 +8,7 @@ return {check=function(context)
     district:insert(factory);lib.context.set(player,factory)
     local normal=prototyper.util.find("qualities","normal")
     local plate=prototyper.util.find("items","iron-plate","item")
-    local target=c.FactoryItem.init(plate,normal);target.definition.amount=1;factory:insert(target)
+    local target=c.FactoryItem.init(plate, "product",normal);target.definition.amount=1;factory:insert(target)
     main_dialog.rebuild(player,false)
     local player_table=lib.globals.player_table(player)
     local previous=player_table.translation_tables

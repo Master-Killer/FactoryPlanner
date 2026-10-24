@@ -3,6 +3,7 @@
 local numerical=require("suite.numerical")
 return {{name="normal", ticks=600, cases={
     testQualityOracle=require("suite.oracle"),
+    testQualifiedInputTargets=require("suite.input-targets"),
     testQualityModels=require("suite.models"),
     testQualityWeights=require("suite.weights"),
     testQualityNumberFormatting=require("suite.number-formatting"),

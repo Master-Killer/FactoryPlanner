@@ -1,9 +1,9 @@
 local technology = require("util.technology")
 local FactoryItem = require("backend.data.FactoryItem")
 local structures = require("backend.calculation.structures")
+local GROUP_MAX_ROWS = 3
 local set_picker_quality
 
----@alias ItemCategory "product" | "byproduct" | "ingredient"
 
 ---@class PickerDialogModalData: ModalData
 ---@field item_id ObjectID?
@@ -19,7 +19,7 @@ local set_picker_quality
 ---@field belt_stack integer
 ---@field selected_group_id integer?
 
--- This dialog works as the product picker currently, but could also work as an ingredient picker down the line
+-- Select product or ingredient targets, including their exact quality.
 -- ** ITEM PICKER **
 ---@param modal_data PickerDialogModalData
 ---@param new_group_id integer
@@ -97,7 +97,7 @@ end
 
 ---@param parent_flow LuaGuiElement
 ---@param player LuaPlayer
-local function add_item_picker(parent_flow, player)
+local function add_item_picker(parent_flow, player, selected_group_name)
     local player_table = lib.globals.player_table(player)
     local modal_data = player_table.ui_state.modal_data  ---@as PickerDialogModalData
     local modal_elements = modal_data.modal_elements
@@ -113,14 +113,14 @@ local function add_item_picker(parent_flow, player)
     modal_elements["warning_label"] = label_warning
 
     -- Item picker (optimized for performance, so not everything is done in the obvious way)
-    local groups_per_row, items_per_row = MAGIC_NUMBERS.groups_per_row, MAGIC_NUMBERS.items_per_row
+    local groups_per_row, items_per_row = 6, 10
     local tabs_width = 71 * groups_per_row
 
     -- Adjusted when this is actually supposed to scroll
     local scroll_pane_groups = parent_flow.add{type="scroll-pane", style="fp_scroll-pane_group_tabs",
         horizontal_scroll_policy="never"}
     scroll_pane_groups.style.width = tabs_width
-    scroll_pane_groups.style.maximal_height = MAGIC_NUMBERS.group_max_rows * 76
+    scroll_pane_groups.style.maximal_height = GROUP_MAX_ROWS * 76
 
     local table_item_groups = scroll_pane_groups.add{type="table", column_count=groups_per_row}
     table_item_groups.style.width = tabs_width
@@ -133,131 +133,134 @@ local function add_item_picker(parent_flow, player)
     local group_id_cache, group_flow_cache, subgroup_table_cache = {}, {}, {}
     modal_elements.groups = {}
 
-    local existing_products = {}
+    local existing_items = {}  ---@type table<FPItemPrototype, ItemCategory>
     if not modal_data.create_factory then  -- check if this is for a new factory or not
         local factory = lib.context.get(player, "Factory")  ---@as Factory
-        for product in factory:iterator() do
-            existing_products[structures.pack_item(product)] = true
+        for item in factory:iterator() do
+            existing_items[structures.pack_item(item)] = item.category
         end
     end
 
     local current_item_rows, max_item_rows = 0, 0
     local current_items_in_table_count = 0
-    for _, item_proto in ipairs(SORTED_ITEMS) do
-        if not item_proto.hidden and not item_proto.ingredient_only and not item_proto.technology_name then
-            local group_name = item_proto.group.name
-            local group_id = group_id_cache[group_name]
-            local flow_subgroups  ---@type LuaGuiElement
-            local subgroup_tables  ---@type table<string, table<SubgroupKey, LuaGuiElement>>
+    for _, item_proto in ipairs(SORTED_ITEMS[modal_data.item_category]) do
+        if not item_proto.technology_name then
+        local group_name = item_proto.group.name
+        local group_id = group_id_cache[group_name]
+        local flow_subgroups  ---@type LuaGuiElement
+        local subgroup_tables  ---@type table<string, table<SubgroupKey, LuaGuiElement>>
 
-            if group_id == nil then
-                local cache_count = table_size(group_id_cache) + 1
-                group_id_cache[group_name] = cache_count
-                group_id = cache_count
+        if group_id == nil then
+            local cache_count = table_size(group_id_cache) + 1
+            group_id_cache[group_name] = cache_count
+            group_id = cache_count
 
-                ---@class SelectPickerItemGroupTags
-                ---@field group_id integer
-                local tags = {mod="fp", on_gui_click="select_picker_item_group", group_id=group_id}
-                local button_group = table_item_groups.add{type="sprite-button", tags=tags,
-                    sprite=("item-group/" .. group_name), style="fp_sprite-button_group_tab",
-                    tooltip=item_proto.group.localised_name, mouse_button_filter={"left"}}
+            ---@class SelectPickerItemGroupTags
+            ---@field group_id integer
+            local tags = {mod="fp", on_gui_click="select_picker_item_group", group_id=group_id}
+            local button_group = table_item_groups.add{type="sprite-button", tags=tags,
+                sprite=("item-group/" .. group_name), style="fp_sprite-button_group_tab",
+                tooltip=item_proto.group.localised_name, mouse_button_filter={"left"}}
 
-                -- This only exists when button_group also exists
-                local scroll_pane_subgroups = frame_filters.add{type="scroll-pane", style="shallow_scroll_pane"}
-                scroll_pane_subgroups.style.vertically_stretchable = true
+            -- This only exists when button_group also exists
+            local scroll_pane_subgroups = frame_filters.add{type="scroll-pane", style="shallow_scroll_pane"}
+            scroll_pane_subgroups.style.vertically_stretchable = true
 
-                local frame_subgroups = scroll_pane_subgroups.add{type="frame", style="slot_button_deep_frame"}
-                frame_subgroups.style.vertically_stretchable = true
+            local frame_subgroups = scroll_pane_subgroups.add{type="frame", style="slot_button_deep_frame"}
+            frame_subgroups.style.vertically_stretchable = true
 
-                -- This flow is only really needed to set the correct vertical spacing
-                flow_subgroups = frame_subgroups.add{type="flow", name="flow_group", direction="vertical"}
-                flow_subgroups.style.vertical_spacing = 0
-                group_flow_cache[group_id] = flow_subgroups
+            -- This flow is only really needed to set the correct vertical spacing
+            flow_subgroups = frame_subgroups.add{type="flow", name="flow_group", direction="vertical"}
+            flow_subgroups.style.vertical_spacing = 0
+            group_flow_cache[group_id] = flow_subgroups
 
-                modal_elements.groups[group_id] = {
-                    button = button_group,
-                    frame = frame_subgroups,
-                    scroll_pane = scroll_pane_subgroups,
-                    subgroup_tables = {}
-                }
-                subgroup_tables = modal_elements.groups[group_id].subgroup_tables
+            modal_elements.groups[group_id] = {
+                name = group_name,
+                button = button_group,
+                frame = frame_subgroups,
+                scroll_pane = scroll_pane_subgroups,
+                subgroup_tables = {}
+            }
+            subgroup_tables = modal_elements.groups[group_id].subgroup_tables
 
-                -- Catch up on adding the last item flow's row count
-                current_item_rows = current_item_rows + math.ceil(current_items_in_table_count / items_per_row)
-                current_items_in_table_count = 0
+            -- Catch up on adding the last item flow's row count
+            current_item_rows = current_item_rows + math.ceil(current_items_in_table_count / items_per_row)
+            current_items_in_table_count = 0
 
-                max_item_rows = math.max(current_item_rows, max_item_rows)
-                current_item_rows = 0
-            else
-                flow_subgroups = group_flow_cache[group_id]
-                subgroup_tables = modal_elements.groups[group_id].subgroup_tables
-            end
-            ---@cast flow_subgroups -nil
-
-            local subgroup_name = item_proto.subgroup.name
-            local table_subgroup = subgroup_table_cache[subgroup_name]
-            local subgroup_table = nil
-
-            if table_subgroup == nil then
-                table_subgroup = flow_subgroups.add{type="table", column_count=items_per_row,
-                    style="filter_slot_table"}
-                table_subgroup.style.horizontally_stretchable = true
-                subgroup_table_cache[subgroup_name] = table_subgroup
-
-                subgroup_tables[subgroup_name] = {}
-                subgroup_table = subgroup_tables[subgroup_name]
-
-                current_item_rows = current_item_rows + math.ceil(current_items_in_table_count / items_per_row)
-                current_items_in_table_count = 0
-            else
-                subgroup_table = subgroup_tables[subgroup_name]
-            end
-
-            current_items_in_table_count = current_items_in_table_count + 1
-
-            local item_name = item_proto.name
-            local existing_product = existing_products[structures.pack_item{type=item_proto.type,
-                name=item_name, quality=modal_data.quality_name}]
-            local name = (item_proto.temperature) and item_proto.base_name or item_name
-            local elem_tooltip = (item_proto.type ~= "entity") and {type=item_proto.type, name=name} or nil
-            local unlocked = lib.availability.is_item_unlocked(force, item_proto, unlock_cache)
-            local button_style = "fflib_slot_button_default"
-            local status_tooltip = nil  ---@type LocalisedString?
-            if existing_product then
-                button_style = "fflib_slot_button_blue"
-                status_tooltip = {"fp.picker_already_selected_tt", {"fp.pu_" .. modal_data.item_category, 1}}
-            elseif not unlocked then
-                button_style = "fflib_slot_button_red"
-                status_tooltip = {"fp.picker_unresearched_tt"}
-            end
-
-            local tooltip = item_proto.tooltip  ---@type LocalisedString?
-            if status_tooltip then
-                tooltip = {"", item_proto.tooltip or "", (item_proto.tooltip) and "\n\n" or "", status_tooltip}
-            end
-
-            ---@class SelectPickerItemTags
-            ---@field item_id integer
-            ---@field category_id integer
-            ---@field enabled boolean
-            local tags = {mod="fp", on_gui_click="select_picker_item", item_id=item_proto.id,
-                category_id=item_proto.category_id, enabled=(existing_product == nil)}
-            local button_item = table_subgroup.add{type="sprite-button", tags=tags, sprite=item_proto.sprite,
-                style=button_style, elem_tooltip=elem_tooltip, mouse_button_filter={"left"}}
-            button_item.tooltip = tooltip
-            button_item.quality = item_proto.type == "item" and modal_data.quality_name or nil
-
-            -- Figure out the translated name here so search doesn't have to repeat the work for every character
-            local translated_name = (translations) and translations[item_proto.type][item_name] or nil
-            translated_name = (translated_name) and helpers.multilingual_to_lower(translated_name) or item_name
-
-            ---@class SubgroupKey
-            ---@field name string
-            ---@field translated_name string
-            ---@field unlocked boolean
-            local subgroup_key = {name=item_name, translated_name=translated_name, unlocked=unlocked, type=item_proto.type}
-            subgroup_table[subgroup_key] = button_item
+            max_item_rows = math.max(current_item_rows, max_item_rows)
+            current_item_rows = 0
+        else
+            flow_subgroups = group_flow_cache[group_id]
+            subgroup_tables = modal_elements.groups[group_id].subgroup_tables
         end
+        ---@cast flow_subgroups -nil
+
+        local subgroup_name = item_proto.subgroup.name
+        local table_subgroup = subgroup_table_cache[subgroup_name]
+        local subgroup_table = nil
+
+        if table_subgroup == nil then
+            table_subgroup = flow_subgroups.add{type="table", column_count=items_per_row,
+                style="filter_slot_table"}
+            table_subgroup.style.horizontally_stretchable = true
+            subgroup_table_cache[subgroup_name] = table_subgroup
+
+            subgroup_tables[subgroup_name] = {}
+            subgroup_table = subgroup_tables[subgroup_name]
+
+            current_item_rows = current_item_rows + math.ceil(current_items_in_table_count / items_per_row)
+            current_items_in_table_count = 0
+        else
+            subgroup_table = subgroup_tables[subgroup_name]
+        end
+
+        current_items_in_table_count = current_items_in_table_count + 1
+
+        local item_name = item_proto.name
+        local existing_category = existing_items[structures.pack_item{type=item_proto.type, name=item_proto.name, quality=modal_data.quality_name}]
+        local name = (item_proto.temperature) and item_proto.base_name or item_name
+        local elem_tooltip = (item_proto.type ~= "entity") and {type=item_proto.type, name=name} or nil
+        local unlocked = lib.availability.is_item_unlocked(force, item_proto, modal_data.item_category, unlock_cache)
+        local button_style = "fflib_slot_button_default"
+        local status_tooltip = nil  ---@type LocalisedString?
+        if existing_category then
+            button_style = "fflib_slot_button_blue"
+            status_tooltip = {"fp.picker_already_selected_" .. existing_category}
+        elseif not unlocked then
+            button_style = "fflib_slot_button_red"
+            status_tooltip = {"fp.picker_unresearched_tt"}
+        end
+
+        local tooltip = item_proto.tooltip  ---@type LocalisedString?
+        if status_tooltip then
+            tooltip = {"", item_proto.tooltip or "", (item_proto.tooltip) and "\n\n" or "", status_tooltip}
+        end
+
+        ---@class SelectPickerItemTags: Tags
+        ---@field item_id integer
+        ---@field category_id integer
+        ---@field enabled boolean
+        ---@field existing_category ItemCategory?
+        local tags = {mod="fp", on_gui_click="select_picker_item", item_id=item_proto.id,
+            category_id=item_proto.category_id, enabled=(existing_category == nil), existing_category=existing_category,
+            flags={cursor=(item_proto.type ~= "entity"),
+                factoriopedia=(lib.get_factoriopedia_proto(item_proto) ~= nil)}}
+        local button_item = table_subgroup.add{type="sprite-button", tags=tags, sprite=item_proto.sprite, quality=item_proto.type == "item" and modal_data.quality_name or nil,
+            style=button_style, elem_tooltip=elem_tooltip, mouse_button_filter={"left"}}
+        button_item.tooltip = tooltip
+
+        -- Figure out the translated name here so search doesn't have to repeat the work for every character
+        local translated_name = (translations) and translations[item_proto.type][item_name] or nil
+        translated_name = (translated_name) and helpers.multilingual_to_lower(translated_name) or item_name
+
+        ---@class SubgroupKey
+        ---@field name string
+        ---@field translated_name string
+        ---@field unlocked boolean
+        local subgroup_key = {type=item_proto.type, name=item_name, translated_name=translated_name, unlocked=unlocked}
+        subgroup_table[subgroup_key] = button_item
+    end
+
     end
 
     -- Catch up on addding the last item flow and groups row counts
@@ -267,20 +270,19 @@ local function add_item_picker(parent_flow, player)
 
     -- Narrow the tabs down when they scroll, so the scrollbar lines up
     local group_rows = math.ceil(#modal_elements.groups / groups_per_row)
-    if group_rows > MAGIC_NUMBERS.group_max_rows then
+    if group_rows > GROUP_MAX_ROWS then
         local scrolling_width = items_per_row * 40 + 12
         scroll_pane_groups.style = "fp_scroll-pane_group_tabs_scrolling"
         local scroll_pane_style = scroll_pane_groups.style  ---@as LuaStyle
         scroll_pane_style.width = scrolling_width
-        scroll_pane_style.maximal_height = MAGIC_NUMBERS.group_max_rows * 76
+        scroll_pane_style.maximal_height = GROUP_MAX_ROWS * 76
         table_item_groups.style.width = scrolling_width
     end
 
     -- Select the previously selected item group if possible
-    local group_to_select, previous_selection = 1, player_table.ui_state.last_selected_picker_group
-    if previous_selection ~= nil and modal_elements.groups[previous_selection] ~= nil then
-        group_to_select = previous_selection
-    end
+    local group_to_select = (selected_group_name and group_id_cache[selected_group_name])
+        or player_table.ui_state.last_selected_picker_group
+    if group_to_select == nil or modal_elements.groups[group_to_select] == nil then group_to_select = 1 end
     select_item_group(modal_data, group_to_select)
 end
 
@@ -362,6 +364,9 @@ local function set_item_proto(modal_data, item_proto)
 
     local item_choice_button = modal_elements.item_choice_button
     item_choice_button.sprite = (item_proto) and item_proto.sprite or nil
+    item_choice_button.tags = {mod="fp", on_gui_click="picker_item_choice",
+        flags={cursor=item_proto ~= nil and item_proto.type ~= "entity",
+            factoriopedia=item_proto ~= nil and lib.get_factoriopedia_proto(item_proto) ~= nil}}
     item_choice_button.quality = item_proto and item_proto.type == "item" and modal_data.quality_name or nil
     if modal_elements.quality_selector then
         local enabled = item_proto == nil or item_proto.type == "item"
@@ -417,7 +422,7 @@ local function refresh_technology_picker(player, name)
     end
     set_item_proto(data, item)
     local factory = lib.context.get(player, "Factory")
-    local existing = item and factory and factory:find{proto=item}
+    local existing = not data.create_factory and item and factory and factory:find{proto=item}
     elements.quality_conflict = existing ~= nil and existing ~= data.item
         and (not data.technology_conversion or existing.id ~= data.technology_conversion.item_id)
     technology.details(player, name, elements.technology_details)
@@ -430,6 +435,7 @@ local function set_picker_mode(player, mode)
     local elements = data.modal_elements
     data.technology_mode = mode
     if elements.picker_content_frame then elements.picker_content_frame.visible = not mode end
+    if elements.active_button then elements.active_button.visible = not mode end
     if elements.quality_selector then elements.quality_selector.parent.visible = not mode end
     if elements.search_textfield then
         elements.search_textfield.visible = not mode
@@ -437,7 +443,7 @@ local function set_picker_mode(player, mode)
             if child.tags.on_gui_click == "focus_modal_searchfield" then child.visible = not mode end
         end
     end
-    elements.titlebar_flow.visible = not mode and not data.item_id and not data.technology_conversion
+    elements.titlebar_flow.visible = (not mode and not data.technology_conversion)
     elements.technology_frame.visible = mode
     elements.belt_flow.visible = not mode and not data.quantity_total
     elements.item_choice_button.visible = not mode
@@ -473,7 +479,7 @@ set_picker_quality = function(player, quality_name, skip_filter)
     if modal_data.item_proto then
         local factory = lib.context.get(player, "Factory")
         local quality = modal_data.item_proto.type == "item" and prototyper.util.find("qualities", quality_name) or nil
-        local existing = factory and factory:find{proto=modal_data.item_proto, quality_proto=quality}
+        local existing = not modal_data.create_factory and factory and factory:find{proto=modal_data.item_proto, quality_proto=quality}
         elements.quality_conflict = existing ~= nil and existing ~= modal_data.item
         set_item_proto(modal_data, modal_data.item_proto)
     end
@@ -503,7 +509,7 @@ local function add_quality_bar(modal_data)
     local qualities={}
     for _, quality in pairs(storage.prototypes.qualities) do qualities[#qualities+1]=quality end
     table.sort(qualities,function(a,b) return a.level==b.level and a.name<b.name or a.level<b.level end)
-    local grid=frame.add{type="table", column_count=MAGIC_NUMBERS.items_per_row}
+    local grid=frame.add{type="table", column_count=10}
     grid.style.horizontal_spacing=0;grid.style.vertical_spacing=0
     elements.quality_buttons={}
     for _, quality in ipairs(qualities) do
@@ -697,6 +703,7 @@ local function open_picker_dialog(player, modal_data)
     end
     modal_data.modal_elements.convert_line_only = modal_data.technology_conversion
         and not modal_data.technology_conversion.item_id
+    modal_data.item_category = modal_data.item and modal_data.item.category or modal_data.item_category or "product"
     modal_data.quality_name = modal_data.item and modal_data.item.quality_proto
         and modal_data.item.quality_proto.name or modal_data.quality_name or "normal"
 
@@ -711,6 +718,17 @@ local function open_picker_dialog(player, modal_data)
             style="fp_button_push", tags={mod="fp", on_gui_click="picker_mode", technology=true}}
     end
     add_item_pane(content_frame, modal_data, modal_data.item)
+    local elements = modal_data.modal_elements
+    if modal_data.item then
+        elements.active_button = elements.titlebar_flow.add{type="sprite-button", sprite="utility/check_mark_white",
+            style="fp_button_frame", auto_toggle=true, toggled=modal_data.item.active,
+            tooltip={"fp.toggle_target", {"fp.pl_" .. modal_data.item_category, 1}}}
+        elements.titlebar_flow.visible = true
+    elseif not modal_data.technology_conversion then
+        elements.subheader.add{type="switch", switch_state=modal_data.item_category == "product" and "left" or "right",
+            left_label_caption={"fp.pu_product",1}, right_label_caption={"fp.pu_ingredient",1},
+            tags={mod="fp", on_gui_switch_state_changed="picker_change_category"}}
+    end
 
     -- The item picker only needs to show when adding a new item
     if modal_data.item_id == nil and not modal_data.technology_conversion then
@@ -790,11 +808,14 @@ local function close_picker_dialog(player, action)
                     product_name=modal_data.item.proto.name}, modal_data.item_proto)
             end
             modal_data.item.definition = definition
+            if modal_data.modal_elements.active_button then
+                modal_data.item.active = modal_data.modal_elements.active_button.toggled
+            end
             modal_data.item.quality_proto = modal_data.item.proto.type == "item"
                 and prototyper.util.find("qualities", modal_data.quality_name) or nil
         else
             local item_proto = modal_data.item_proto
-            local top_level_item = FactoryItem.init(item_proto,
+            local top_level_item = FactoryItem.init(item_proto, modal_data.item_category,
                 prototyper.util.find("qualities", modal_data.quality_name))
             top_level_item.definition = definition
 
@@ -826,6 +847,33 @@ end
 local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
+    on_gui_switch_state_changed = {
+        {
+            name = "picker_change_category",
+            handler = function(player, _, event)
+                ---@cast event EventData.on_gui_switch_state_changed
+                local modal_data = lib.globals.modal_data(player)  ---@as PickerDialogModalData
+                local modal_elements = modal_data.modal_elements
+                local category = (event.element.switch_state == "left") and "product" or "ingredient"
+                modal_data.item_category = category
+                if category == "ingredient" and modal_data.technology_mode then set_picker_mode(player, false) end
+                if modal_elements.technology_mode then modal_elements.technology_mode.enabled = category == "product" end
+
+                local item_proto = modal_data.item_proto
+                if item_proto and not lib.availability.can_define_factory_item(item_proto, category) then
+                    set_item_proto(modal_data, nil)
+                    refresh_definition_controls(modal_data)
+                    update_dialog_submit_button(modal_elements)
+                end
+
+                local selected_group = modal_elements.groups[modal_data.selected_group_id]
+                local selected_group_name = selected_group and selected_group.name
+                modal_elements.picker_content_frame.clear()
+                add_item_picker(modal_elements.picker_content_frame, player, selected_group_name)
+                modal_dialog.run_search(player)
+            end
+        }
+    },
     on_gui_checked_state_changed = {
         {
             name = "picker_toggle_machines",
@@ -872,19 +920,38 @@ listeners.gui = {
         },
         {
             name = "picker_item_choice",
-            handler = function(player, _, _)
+            actions_table = {
+                select = {shortcut="left"},
+                pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
+            },
+            handler = function(player, _, action)
+                local modal_data = lib.globals.modal_data(player)
+                if action ~= "select" then
+                    local proto = modal_data.item_proto
+                    if not proto then return end
+                    if action == "pipette" then
+                        lib.cursor.pipette_item(player, proto, prototyper.util.find("qualities", modal_data.quality_name))
+                    elseif action == "factoriopedia" then
+                        player.open_factoriopedia_gui(lib.get_factoriopedia_proto(proto))
+                    end
+                    return
+                end
                 local cursor_item = lib.cursor.parse_cursor_item(player)
                 if cursor_item == nil then return end
 
                 local item_proto = prototyper.util.find("items", cursor_item.name, "item")  ---@as FPItemPrototype?
-                if item_proto == nil or item_proto.hidden or item_proto.ingredient_only then
+                if item_proto == nil or not lib.availability.can_define_factory_item(item_proto, modal_data.item_category) then
                     local name = (item_proto) and item_proto.localised_name or {"fp.this"}
                     local modal_data = lib.globals.modal_data(player)  ---@as PickerDialogModalData
                     lib.cursor.create_flying_text(player, {"fp.picker_invalid_product", name,
                         {"fp.pl_" .. modal_data.item_category, 1}})
                 else
                     local factory = lib.context.get(player, "Factory")  ---@as Factory
-                    local enabled = (factory:find({proto = item_proto}) == nil)
+                    local modal_data = lib.globals.modal_data(player)
+                    local quality = item_proto.type == "item" and prototyper.util.find("qualities", modal_data.quality_name) or nil
+                    local existing = not modal_data.create_factory and factory:find({proto=item_proto, quality_proto=quality})
+                    local enabled = not existing
                     local tags = {item_id=item_proto.id, category_id=item_proto.category_id, enabled=enabled}
                     handle_item_pick(player, tags--[[@as SelectPickerItemTags]])
                 end
@@ -900,7 +967,21 @@ listeners.gui = {
         },
         {
             name = "select_picker_item",
-            handler = handle_item_pick
+            actions_table = {
+                select = {shortcut="left"},
+                pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
+            },
+            handler = function(player, tags, action)
+                if action == "select" then handle_item_pick(player, tags); return end
+                local proto = prototyper.util.find("items", tags.item_id, tags.category_id)
+                local modal_data = lib.globals.modal_data(player)
+                if action == "pipette" then
+                    lib.cursor.pipette_item(player, proto, prototyper.util.find("qualities", modal_data.quality_name))
+                elseif action == "factoriopedia" then
+                    player.open_factoriopedia_gui(lib.get_factoriopedia_proto(proto))
+                end
+            end
         }
     },
     on_gui_elem_changed = {
@@ -970,7 +1051,8 @@ listeners.dialog = {
         ---@cast modal_data PickerDialogModalData
         local action = (modal_data.item_id) and {"fp.edit"} or {"fp.add"}
         return {
-            caption = {"", action, " ", {"fp.pl_" .. modal_data.item_category, 1}},
+            caption = {"", action, " ", {"fp.pl_" .. (modal_data.item_category or "product"), 1}},
+            subheader_text = not modal_data.item_id and {"fp.picker_add_as"} or nil,
             search_handler_name = (not modal_data.item_id and not modal_data.technology_conversion) and "apply_item_filter" or nil,
             disable_scroll_pane = true,
             show_submit_button = true,

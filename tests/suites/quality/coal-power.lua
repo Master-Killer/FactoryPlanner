@@ -45,7 +45,7 @@ return {check=function(context)
     for _,item in pairs(factory.top_floor.ingredients) do
         assert(item.proto.name~="coal","Balanced coal must be mined on site, never imported")
     end
-    for _,item in pairs(factory.top_floor.byproducts) do
+    for _,item in pairs(factory.top_floor.products) do
         assert(item.proto.name~="coal" or item.quality_proto.name~="normal" and item.quality_proto.name~="uncommon",
             "Both balanced coal qualities must be consumed without a surplus")
     end

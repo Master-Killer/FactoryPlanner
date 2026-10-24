@@ -11,7 +11,7 @@ local function factory(context,name,item,quality,amount)
     player.force.research_all_technologies()
     local district=classes.District.init(); lib.globals.player_table(player).realm:insert(district)
     local result=classes.Factory.init(name,"simplex"); district:insert(result); lib.context.set(player,result)
-    local target=classes.FactoryItem.init(prototyper.util.find("items",item,"item"),prototyper.util.find("qualities",quality))
+    local target=classes.FactoryItem.init(prototyper.util.find("items",item,"item"), "product",prototyper.util.find("qualities",quality))
     target.definition.amount=amount; result:insert(target)
     return result,target,player
 end
@@ -68,7 +68,7 @@ cases.large={check=function(context)
     assert(producer.machine.amount<math.huge)
     local rolls=prototypes.quality.normal.get_roll_chances(0.0001,player.force)
     local surplus={}
-    for _,item in pairs(result.top_floor.byproducts) do
+    for _,item in pairs(result.top_floor.products) do
         if item.proto.name=="iron-plate" then surplus[item.quality_proto.name]=item.amount end
     end
     for name,chance in pairs(rolls) do

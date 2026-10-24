@@ -7,7 +7,7 @@ local structures = script and require("__factoryplanner__.backend.calculation.st
 local function amount(items, name, quality)
     for _, item in pairs(items) do
         if item.proto.name == name and (item.quality_proto and item.quality_proto.name or "normal") == quality then
-            return item.amount
+            return item:get_remaining_amount()
         end
     end
     return 0
@@ -34,7 +34,7 @@ return {
         local factory = c.Factory.init("explicit-quality-flows", "simplex")
         district:insert(factory); lib.context.set(player, factory)
         local rare = prototyper.util.find("qualities", "rare")
-        local target = c.FactoryItem.init(prototyper.util.find("items", "iron-gear-wheel", "item"), rare)
+        local target = c.FactoryItem.init(prototyper.util.find("items", "iron-gear-wheel", "item"), "product", rare)
         target.definition.amount=1; factory:insert(target)
         local producer = c.Line.init(prototyper.util.find("recipes", "test-flow-pair"))
         local consumer = c.Line.init(prototyper.util.find("recipes", "test-flow-consumer"))
@@ -46,10 +46,11 @@ return {
         local iron = structures.pack_item{type="item", name="iron-plate", quality="rare"}
         local copper = structures.pack_item{type="item", name="copper-plate", quality="rare"}
         solver.update(player, factory)
-        assert(helpers.approx(target.amount,1) and helpers.approx(amount(factory.top_floor.byproducts,"iron-plate","rare"),1))
+        assert(helpers.approx(target.amount,1) and helpers.approx(amount(factory.top_floor.products,"iron-plate","rare"),1))
         assert(amount(factory.top_floor.ingredients,"copper-plate","rare")==0,
-            "The default must keep internally produced qualified flows closed to imports")
+            "The default optimum must use local qualified production in this case")
 
+        factory:set_flow_constraint(copper,"output")
         factory:set_flow_constraint(iron,"balance")
         solver.update(player, factory)
         assert((factory.top_floor.solver_error=="flow_target_unsatisfied" or factory.top_floor.solver_error=="no_solution") and target.amount==0, "Closed status="..tostring(factory.top_floor.solver_error).."; target="..target.amount)
@@ -57,7 +58,7 @@ return {
         factory:set_flow_constraint(copper,"input")
         solver.update(player, factory)
         assert(not factory.top_floor.solver_error and helpers.approx(target.amount,1))
-        assert(amount(factory.top_floor.byproducts,"iron-plate","rare")==0
+        assert(amount(factory.top_floor.products,"iron-plate","rare")==0
             and helpers.approx(amount(factory.top_floor.ingredients,"copper-plate","rare"),1),
             "An explicit copper input must replace the iron surplus")
 
@@ -69,7 +70,7 @@ return {
         solver.update(player, factory)
         assert(not factory.top_floor.solver_error and helpers.approx(target.amount,1))
         assert(helpers.approx(amount(factory.top_floor.ingredients,"copper-plate","rare"),1))
-        assert(amount(factory.top_floor.byproducts,"copper-plate","rare")==0,
+        assert(amount(factory.top_floor.products,"copper-plate","rare")==0,
             "A free flow must not create a simultaneous artificial import and export")
 
         local inactive = "item@8:uncommon/copper-plate"
@@ -81,7 +82,7 @@ return {
         clone:set_flow_constraint(copper,nil)
         assert(factory.simplex_flow_constraints[copper]=="free", "Cloning must not share the settings table")
         local imported, err=lib.porter.process_export_string(player,lib.porter.generate_export_string({factory}))
-        assert(lib.porter.unpack_export_string(lib.porter.generate_export_string({factory})).quality_schema==2,
+        assert(lib.porter.unpack_export_string(lib.porter.generate_export_string({factory})).quality_schema==3,
             "Earlier quality builds must reject explicit flow choices instead of silently discarding them")
         assert(imported and not err and imported.factories[1].simplex_flow_constraints[copper]=="free",
             "Export and import must preserve the policies")
@@ -98,7 +99,7 @@ return {
         assert(helpers.approx(target.amount,1))
         factory:set_flow_constraint(iron,nil); factory:set_flow_constraint(copper,nil)
         factory:set_flow_constraint(inactive,nil); solver.update(player,factory)
-        assert(helpers.approx(amount(factory.top_floor.byproducts,"iron-plate","rare"),1),
+        assert(helpers.approx(amount(factory.top_floor.products,"iron-plate","rare"),1),
             "Returning to defaults must restore the original balance")
         context.quality_flows={factory=factory,producer=producer,consumer=consumer,iron=iron,copper=copper}
 
@@ -122,6 +123,8 @@ return {
         local function click(key,button)
             dispatch(find("switch_simplex_flow",key),defines.events.on_gui_click,button)
         end
+        factory:set_flow_constraint(copper,"output"); solver.update(player,factory)
+        lib.gui.run_refresh(player,"production")
         local copper_button=find("switch_simplex_flow",copper)
         assert(copper_button and copper_button.quality.name=="rare", "Flow buttons must preserve the quality badge")
         click(iron)
@@ -143,7 +146,7 @@ return {
         assert(factory.simplex_flow_constraints[copper]=="input" and helpers.approx(target.amount,1))
         dropdown=find("choose_simplex_flow_mode",copper); dropdown.selected_index=5
         dispatch(dropdown,defines.events.on_gui_selection_state_changed)
-        assert(factory.simplex_flow_constraints[copper]==nil and factory.top_floor.solver_error,
+        assert(factory.simplex_flow_constraints[copper]==nil and not factory.top_floor.solver_error,
             "Restoring defaults must remove only this override")
         click(copper); click(copper)
         local copper_control=find("switch_simplex_flow",copper)

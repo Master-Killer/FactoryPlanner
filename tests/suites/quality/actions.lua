@@ -1,6 +1,7 @@
 ---@diagnostic disable
 
 local helpers=require("helpers")
+local SimpleItem=script and require("__factoryplanner__.backend.data.SimpleItem")
 local options=script and require("options") or {}
 
 local function blueprint(player)
@@ -41,7 +42,7 @@ return {check=function(context)
     local c=context.classes
     local floor=c.Floor.init(1,"simplex")
     floor:insert(line)
-    local item={proto=proto,amount=1,quality_proto=rare}
+    local item=SimpleItem.init(nil,proto,1,rare)
     line.products={item}
     floor.ingredients={item}
     local module=c.Module.init(prototyper.util.find("modules","speed-module","speed"),1,rare)
@@ -84,7 +85,7 @@ return {check=function(context)
         end
     end
     for _,handler in ipairs{"act_on_compact_ingredient","act_on_compact_item"} do
-        assert(GUI_HANDLERS[handler].shortcuts.left==GUI_HANDLERS[handler].inputs.fp_pipette)
+        assert(GUI_HANDLERS[handler].shortcuts.left[1]==GUI_HANDLERS[handler].inputs.fp_pipette)
         local filter
         for _,action in pairs(GUI_HANDLERS[handler].actions) do
             if action.name=="filter_entity" then filter=action end

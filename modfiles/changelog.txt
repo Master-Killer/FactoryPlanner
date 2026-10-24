@@ -6,6 +6,15 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.30
+Date: 25. 10. 2026
+  Features:
+    - Adapt the quality fork to official Factory Planner 2.1.21, including input targets and the unified input/output model.
+  Changes:
+    - Preserve qualified flows, explicit exchange policies, total quantities, technology planning and asteroid collection.
+    - Migrate development saves and exports without resetting configured targets or quality settings.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.29
 Date: 18. 10. 2026
   Bugfixes:
@@ -215,6 +224,26 @@ Date: 13. 10. 2026
   Changes:
     - Keep recent recipe objects and existing choices available when a plan cannot be solved.
     - Package each development version as a separate immutable archive.
+Version: 2.1.21
+Date: 23. 10. 2026
+  Bugfixes:
+    - Fixed a crash when loading a save after a mod change removed items (#931) (Thanks GreenTech-Solutions!)
+
+---------------------------------------------------------------------------------------------------
+Version: 2.1.20
+Date: 22. 10. 2026
+  Features:
+    - Implemented input-based factory solving, allowing you to define ingredients to be consumed, in addition to standard products (#87) (Thanks vapopescu!)
+    - Added a toggle to highlight identical items on hover to the main interface (#583)
+    - Districts are now shown as a list above factories for quick switching between them (#498)
+    - Added Q to pipette to the item picker, and Alt-Click to open in Factoriopedia to the item and recipe pickers (#906)
+    - Top level products can now be toggled on or off (#907)
+    - Added a dropdown to the compact dialog for easy factory switching
+  Changes:
+    - Dropped the explicit byproduct categorization, as it doesn't make sense in the context of input-based solving (#843)
+    - Surface restrictions for mining, offshore pumps, and planting are now detected (#897) (Thanks vapopescu!)
+    - Changed main interface width and height preferences to be percentage-based
+    - Removed the ingredient satisfaction preference
 
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.19

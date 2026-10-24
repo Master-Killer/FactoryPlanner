@@ -4,7 +4,7 @@ local items = require("suite.items")
 
 local function find(parent, handler, district_id)
     for _, child in pairs(parent.children) do
-        if child.tags.on_gui_selection_state_changed == handler and child.tags.district_id == district_id then
+        if (child.tags.on_gui_selection_state_changed == handler or child.tags.on_gui_click == handler) and child.tags.district_id == district_id then
             return child
         end
         local found = find(child, handler, district_id)
@@ -49,8 +49,8 @@ return {check=function(context)
             local function expect_name(name)
                 assert(serpent.line(district:get_name()) == serpent.line(name))
                 assert(serpent.line(elements().name_label.caption) == serpent.line(name))
-                assert(serpent.line(player_table.ui_state.main_elements.district_info.name_label.caption)
-                    == serpent.line(name))
+                local row = find(player_table.ui_state.main_elements.district_list.frame, "select_district", district.id)
+                assert(row and serpent.line(row.children[1].children[1].caption) == serpent.line(district:tostring()))
                 assert(serpent.line(district:tostring()[3]) == serpent.line(name))
             end
             change_location(original_count + 1)

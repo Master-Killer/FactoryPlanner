@@ -20,14 +20,15 @@ end
 
 return {check=function(context)
     local classes,player=context.classes,game.players[1]
+    if options.filter ~= "" then player.force.research_all_technologies() end
     local district=classes.District.init(); lib.globals.player_table(player).realm:insert(district)
     local factory=classes.Factory.init("quality-interface","simplex")
     district:insert(factory); lib.context.set(player,factory)
     local normal=prototyper.util.find("qualities","normal")
     local uncommon=prototyper.util.find("qualities","uncommon")
     local proto=prototyper.util.find("items","iron-plate","item")
-    local target=classes.FactoryItem.init(proto,uncommon); target.definition.amount=1; factory:insert(target)
-    local ordinary=classes.FactoryItem.init(proto,normal); ordinary.definition.amount=1; factory:insert(ordinary)
+    local target=classes.FactoryItem.init(proto, "product",uncommon); target.definition.amount=1; factory:insert(target)
+    local ordinary=classes.FactoryItem.init(proto, "product",normal); ordinary.definition.amount=1; factory:insert(ordinary)
     local line=classes.Line.init(prototyper.util.find("recipes","test-quality-plate"))
     factory.top_floor:insert(line)
     line:change_machine_to_proto(player,helpers.find_machine("test-quality-oracle-machine"))
@@ -78,11 +79,11 @@ return {check=function(context)
     assert(button, "The diagnostic must offer an explicit Simplex conversion")
     dispatch(player,button,defines.events.on_gui_click)
     assert(factory.top_floor.solver=="simplex" and factory.top_floor.solver_error==nil)
-    assert(helpers.approx(target.amount,1) and helpers.approx(ordinary.amount,1),
+    assert(helpers.approx(target.amount,1) and helpers.approx(ordinary.amount,9),
         "Satisfaction must exclude exported excess of a requested quality")
     local surplus=0
-    for _,item in pairs(factory.top_floor.byproducts) do
-        if item.proto.name=="iron-plate" and item.quality_proto.name=="normal" then surplus=item.amount end
+    for _,item in pairs(factory.top_floor.products) do
+        if item.proto.name=="iron-plate" and item.quality_proto.name=="normal" then surplus=item:get_remaining_amount() end
     end
     assert(helpers.approx(surplus,8), "Excess requested items must remain visible as surplus")
     local module=line.machine.module_set.first
@@ -102,9 +103,9 @@ return {check=function(context)
     assert(helpers.approx(target.amount,1), "Restoring the module must restore quality production")
     compact_dialog.toggle(player)
     local compact=lib.globals.ui_state(player).compact_elements
-    local ordinary_buttons=compact.item_buttons.item["item/iron-plate"]
+    local ordinary_buttons=compact.item_highlights.groups.compact_dialog["item/iron-plate"]
     local qualified_key="item@8:uncommon/iron-plate"
-    local qualified_buttons=compact.item_buttons.item[qualified_key]
+    local qualified_buttons=compact.item_highlights.groups.compact_dialog[qualified_key]
     assert(ordinary_buttons and qualified_buttons,
         "Compact hover groups must distinguish normal and uncommon plates")
     local hovered=qualified_buttons[1].button

@@ -16,7 +16,7 @@ return {check=function(context)
         "An old plan must default to normal independently of prototype ordering")
     qualities[1]=first
     local normal=context.classes.FactoryItem.init(proto)
-    local target=context.classes.FactoryItem.init(proto,rare)
+    local target=context.classes.FactoryItem.init(proto, "product",rare)
     assert(structures.pack_item(normal)=="item/iron-plate")
     local key=structures.pack_item(target)
     assert(key~=structures.pack_item(normal))

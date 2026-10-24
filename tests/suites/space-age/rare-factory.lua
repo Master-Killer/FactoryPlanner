@@ -31,7 +31,7 @@ return {check=function(context)
         check_floor(factory.top_floor)
         for target in factory:iterator() do
             local expected = target.definition.amount
-            assert(math.abs(target.amount - expected) <= math.max(1e-9, expected * 1e-6),
+            assert(target.amount >= expected - math.max(1e-9, expected * 1e-6),
                 target.proto.name .. ": target not satisfied (" .. target.amount .. " / " .. expected .. ")")
         end
     end

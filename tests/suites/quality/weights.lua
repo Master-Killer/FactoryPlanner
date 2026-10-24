@@ -22,7 +22,7 @@ return {
         lib.context.set(player, factory)
         local rare = prototyper.util.find("qualities", "rare")
         local iron = prototyper.util.find("items", "iron-ore", "item")
-        local target = c.FactoryItem.init(prototyper.util.find("items", "iron-plate", "item"), rare)
+        local target = c.FactoryItem.init(prototyper.util.find("items", "iron-plate", "item"), "product", rare)
         target.definition.amount = 1
         factory:insert(target)
         local lines = {}

@@ -1,7 +1,8 @@
 local Object = require("backend.data.Object")
 
----@alias ItemDefinitionType "amount" | "belts" | "machines"
+---@alias ItemCategory "product" | "ingredient"
 
+---@alias ItemDefinitionType "amount" | "belts" | "machines"
 ---@alias ItemDefinition AmountItemDefinition | BeltItemDefinition | MachineItemDefinition
 
 ---@class AmountItemDefinition
@@ -22,16 +23,19 @@ local Object = require("backend.data.Object")
 ---@field class "FactoryItem"
 ---@field parent Factory
 ---@field proto FPItemPrototype | FPPackedPrototype
+---@field category ItemCategory
 ---@field quality_proto (FPQualityPrototype | FPPackedPrototype)?
 ---@field definition ItemDefinition
+---@field active boolean
 ---@field amount number
 local FactoryItem = Object.methods()
 FactoryItem.__index = FactoryItem
 script.register_metatable("FactoryItem", FactoryItem)
 
 ---@param proto (FPItemPrototype | FPPackedPrototype)?
+---@param category ItemCategory
 ---@return FactoryItem
-local function init(proto, quality_proto)
+local function init(proto, category, quality_proto)
     local this_proto = proto or {
         name = "",
         category = "",
@@ -40,11 +44,13 @@ local function init(proto, quality_proto)
     }
     local object = Object.init({
         proto = this_proto,
+        category = category or "product",
         quality_proto = (this_proto.type == "item" or this_proto.category == "item") and
             (quality_proto or defaults.get_fallback("qualities").proto) or nil,
         definition = {type="amount", amount=0},
+        active = true,
 
-        amount = 0  -- the amount satisfied by the solver
+        amount = 0  -- actual net production or consumption, including any excess
     }, "FactoryItem", FactoryItem)  ---@as FactoryItem
     return object
 end
@@ -55,7 +61,7 @@ function FactoryItem:index()
 end
 
 
--- Machine definitions have no output amount target
+-- Machine definitions have no item amount target
 ---@return number? amount
 function FactoryItem:get_defined_amount()
     local definition = self.definition
@@ -98,33 +104,30 @@ function FactoryItem:paste(object)
         end
         ---@cast proto FPItemPrototype
 
-        -- The item picker doesn't offer these as products, so pasting shouldn't sneak them in
-        if proto.hidden or proto.ingredient_only then return false, "incompatible" end
-
-        -- Only allow pasting fluids with set temperatures
-        local temperature = (object.class == "Fuel") and object.temperature
-            or proto.temperature
-        if object.proto.type == "fluid" and not temperature then
-            return false, "temperature_not_set"
-        end
-
         -- Avoid duplicate items, but allow pasting over the same item proto
         local quality_proto = object.quality_proto
             or (proto.type == "item" and defaults.get_fallback("qualities").proto or nil)
         local existing_item = self.parent:find({proto=proto, quality_proto=quality_proto})
         if existing_item and existing_item ~= self then
-            return false, "already_exists"
+            return false, "already_exists_as_" .. existing_item.category
         end
 
-        local product
+        if not lib.availability.can_define_factory_item(proto, self.category) then return false, "incompatible" end
+
+        -- Only allow pasting fluids with set temperatures
+        local temperature = (object.class == "Fuel") and object.temperature or proto.temperature
+        if object.proto.type == "fluid" and not temperature then return false, "temperature_not_set" end
+
+        local item
         if object.class == "FactoryItem" then
-            product = object
+            item = object
         else
             local source = object  ---@as SimpleItem | Fuel
-            product = init(proto, quality_proto)  -- definition.type = "amount"
-            product.definition = {type="amount", amount=source.amount}
+            item = init(proto, self.category, quality_proto)  -- definition.type = "amount"
+            item.definition = {type="amount", amount=source.amount}
         end
-        self.parent:replace(self, product)
+        item.category = self.category
+        self.parent:replace(self, item)
 
         return true, nil
     else
@@ -136,7 +139,10 @@ end
 ---@class PackedFactoryItem: PackedObject
 ---@field class "FactoryItem"
 ---@field proto FPPackedPrototype
+---@field category ItemCategory
+---@field quality_proto (FPQualityPrototype | FPPackedPrototype)?
 ---@field definition ItemDefinition
+---@field active boolean
 
 ---@param full boolean
 ---@return PackedFactoryItem packed_self
@@ -149,20 +155,23 @@ function FactoryItem:pack(full)
     return {
         class = self.class,
         proto = prototyper.util.simplify_prototype(self.proto, "type"),
+        category = self.category,
         quality_proto = self.quality_proto and prototyper.util.simplify_prototype(self.quality_proto, nil),
         definition = definition,
+        active = self.active,
 
         amount = (full) and self.amount or nil
     }
 end
 
 ---@param packed_self PackedFactoryItem
----@return FactoryItem product
+---@return FactoryItem item
 local function unpack(packed_self)
     -- Prototypes are unpacked at validate
-    local unpacked_self = init(packed_self.proto, packed_self.quality_proto)
+    local unpacked_self = init(packed_self.proto, packed_self.category, packed_self.quality_proto)
 
     unpacked_self.definition = lib.flib.deep_copy(packed_self.definition)
+    unpacked_self.active = packed_self.active
 
     return unpacked_self
 end

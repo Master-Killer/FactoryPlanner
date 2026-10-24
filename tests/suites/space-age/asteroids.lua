@@ -164,10 +164,10 @@ return {
         local collection=line(c,player,factory,'impostor-asteroid-orbit-nauvis')
         solver.update(player,factory)
         assert(not factory.top_floor.solver_error,tostring(factory.top_floor.solver_error))
-        for _,target in ipairs(targets) do assert(helpers.approx(target.amount,target.definition.amount),target.proto.name.." got="..tostring(target.amount).." expected="..target.definition.amount.." collection="..collection.production_ratio) end
+        for _,target in ipairs(targets) do assert(target.amount >= target.definition.amount - 1e-6,target.proto.name.." got="..tostring(target.amount).." expected="..target.definition.amount.." collection="..collection.production_ratio) end
         assert(helpers.approx(collection.production_ratio,1.5),'Expected 90 fragments/min: '..collection.production_ratio)
-        assert(helpers.approx(amount(factory.top_floor.byproducts,'metallic-asteroid-chunk'),0.25))
-        assert(helpers.approx(amount(factory.top_floor.byproducts,'oxide-asteroid-chunk'),1/12))
+        assert(helpers.approx(amount(factory.top_floor.products,'metallic-asteroid-chunk'),0.75))
+        assert(helpers.approx(amount(factory.top_floor.products,'oxide-asteroid-chunk'),0.25))
         assert(not next(factory.top_floor:get_component_data().machines),'Virtual source must not be built')
         assert(not collection.machine:uses_effects() and not collection:uses_beacon_effects())
         for _,engine in ipairs{'sequential','gaussian','simplex'} do

@@ -100,7 +100,7 @@ return {
             button.destroy()
 
             for _, handler in ipairs{"act_on_line_item","act_on_line_fuel"} do
-                assert(GUI_HANDLERS[handler].shortcuts["control-left"].name=="add_recipe_below")
+                assert(GUI_HANDLERS[handler].shortcuts["control-left"][1].name=="add_recipe_below")
                 for _, action in pairs(GUI_HANDLERS[handler].actions) do
                     if action.name=="edit_temperature" then assert(action.binding_string==nil) end
                 end
@@ -108,7 +108,7 @@ return {
             assert(GUI_HANDLERS.act_on_line_item.shortcuts["shift-left"]==nil,
                 "Temperature pasting must remain a menu action only")
             button=player.gui.screen.add{type="sprite-button",tags={mod="fp",on_gui_click="act_on_line_item",
-                line_id=line.id,item_category="ingredient",item_index=1,flags={ingredient=true,archived=false}}}
+                line_id=line.id,item_category="ingredient",item_index=1,flags={ingredient=true,archived=false,can_produce=true}}}
             player_table.ui_state.last_action=nil
             script.get_event_handler(defines.events.on_gui_click){name=defines.events.on_gui_click,tick=game.tick,
                 player_index=player.index,element=button,button=defines.mouse_button_type.left,

@@ -125,6 +125,7 @@ run_configuration() {
   for locale_file in "$WORKSPACE"/locale/*/config.cfg; do
     [ -f "$locale_file" ] || continue
     local language=$(basename "$(dirname "$locale_file")")
+    [ "$language" != "en" ] || continue  # Use the fork’s current English source.
     mkdir -p "$mods/factoryplanner/locale/$language"
     cp "$locale_file" "$mods/factoryplanner/locale/$language/config.cfg" || return 1
   done

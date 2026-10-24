@@ -78,8 +78,8 @@ local function external_balance(factory, key)
     for _, item in pairs(factory.top_floor.ingredients) do
         if structures.pack_item(item) == key then input=input+item.amount end
     end
-    for _, item in pairs(factory.top_floor.byproducts) do
-        if structures.pack_item(item) == key then output=output+item.amount end
+    for _, item in pairs(factory.top_floor.products) do
+        if structures.pack_item(item) == key then output=output+item:get_remaining_amount() end
     end
     return input, output
 end
@@ -108,7 +108,7 @@ local function refresh_flow_browser(player, factory, floor)
     local policies = factory.simplex_flow_constraints or {}
     local inputs, outputs = {}, {}
     for _, item in pairs(factory.top_floor.ingredients) do structures.map.add(inputs,item) end
-    for _, item in pairs(factory.top_floor.byproducts) do structures.map.add(outputs,item) end
+    for _, item in pairs(factory.top_floor.products) do structures.map.add(outputs,item,item:get_remaining_amount()) end
     local count = 0
     for _, item in ipairs(get_flow_items(factory, floor)) do
         local proto = item.proto
@@ -419,8 +419,7 @@ local function build_solver_bar(player)
     local scroll_pane = frame.add{type="scroll-pane", style="naked_scroll_pane",
         horizontal_scroll_policy="auto", vertical_scroll_policy="never"}
     scroll_pane.style.padding = {2, 12}
-    -- Establish the width before layout so a temporary overflow doesn't leave scrollbar height behind
-    scroll_pane.style.width = main_elements.flows.right_vertical.style.minimal_width
+    scroll_pane.style.width = main_dialog.get_content_width(player)
 
     local flow = scroll_pane.add{type="flow", direction="vertical"}
     flow.style.vertical_spacing = 4

@@ -86,7 +86,7 @@ end
 ---@param direction NeighbourDirection
 ---@param spots integer?
 function Factory:shift(product, direction, spots)
-    self:_shift(product, direction, spots)
+    self:_shift(product, direction, spots, {category=product.category})
 end
 
 
@@ -258,7 +258,7 @@ end
 ---@field productivity_boni table<string, IntegerEffectValue>
 ---@field laboratory_speed_bonus IntegerEffectValue?
 ---@field simplex_flow_constraints table<SolverItemKey, FlowConstraint>?
----@field products PackedFactoryItem[]
+---@field items PackedFactoryItem[]
 ---@field top_floor PackedFloor
 
 ---@param full boolean
@@ -282,7 +282,7 @@ function Factory:pack(full)
         quality_future_mode = self.quality_future_mode or false,
         quantity_total = self.quantity_total or false,
         simplex_flow_constraints = lib.flib.shallow_copy(self.simplex_flow_constraints or {}),
-        products = self:_pack(full),
+        items = self:_pack(full),
         top_floor = self.top_floor:pack(full)
     }
 end
@@ -304,7 +304,7 @@ local function unpack(packed_self)
     unpacked_self.quantity_total = packed_self.quantity_total == true
     unpacked_self.simplex_flow_constraints = lib.flib.shallow_copy(packed_self.simplex_flow_constraints or {})
 
-    unpacked_self.first = Object.unpack(packed_self.products, FactoryItem.unpack, unpacked_self)  ---@as FactoryItem
+    unpacked_self.first = Object.unpack(packed_self.items, FactoryItem.unpack, unpacked_self)  ---@as FactoryItem
 
     unpacked_self.top_floor = Floor.unpack(packed_self.top_floor)
     unpacked_self.top_floor.parent = unpacked_self

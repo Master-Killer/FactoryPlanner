@@ -58,7 +58,7 @@ return {
                 assert(item.quality_proto.name=="rare"); fuel_amount=item.amount
             end
         end
-        for _,item in pairs(factory.top_floor.byproducts) do
+        for _,item in pairs(factory.top_floor.products) do
             if item.proto.name=="iron-plate" and item.quality_proto.name=="rare" then residue=item.amount end
         end
         assert(fuel_amount>0 and helpers.approx(residue,fuel_amount),
@@ -72,7 +72,7 @@ return {
         packed.quality_proto={name="removed-quality",data_type="qualities",simplified=true}
         restored=classes.Fuel.unpack(packed,machine)
         assert(not restored:validate(player))
-        local copied=classes.FactoryItem.init(prototyper.util.find("items",proto.name,"item"),
+        local copied=classes.FactoryItem.init(prototyper.util.find("items",proto.name,"item"), "product",
             prototyper.util.find("qualities","rare"))
         assert(machine.fuel:paste(copied,player) and machine.fuel.quality_proto.name=="rare")
 

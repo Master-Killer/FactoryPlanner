@@ -31,7 +31,7 @@ return {
                 "Rare ingredients must remain rare without quality modules")
             local factory=c.Factory.init("rare-input-"..fixture.machine,"simplex")
             district:insert(factory);lib.context.set(player,factory)
-            local target=c.FactoryItem.init(prototyper.util.find("items",fixture.product,"item"),rare)
+            local target=c.FactoryItem.init(prototyper.util.find("items",fixture.product,"item"), "product",rare)
             target.definition.amount=1;factory:insert(target)
             local line=c.Line.init(prototyper.util.find("recipes",fixture.recipe))
             line.recipe.quality_proto=rare;factory.top_floor:insert(line)

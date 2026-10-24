@@ -72,7 +72,7 @@ return {
 
             local factory=classes.Factory.init("mining-oracle-"..index,"simplex")
             district:insert(factory); lib.context.set(player,factory)
-            local target=classes.FactoryItem.init(prototyper.util.find("items","iron-ore","item"),
+            local target=classes.FactoryItem.init(prototyper.util.find("items","iron-ore","item"), "product",
                 prototyper.util.find("qualities",fixture.output or "normal"))
             target.definition.amount=1; factory:insert(target)
             local line=classes.Line.init(prototyper.util.find("recipes","impostor-iron-ore"))
@@ -117,7 +117,7 @@ return {
         local uncommon=prototyper.util.find("qualities","uncommon")
         local factory=classes.Factory.init("quality-mining-chain","simplex")
         district:insert(factory); lib.context.set(player,factory)
-        local target=classes.FactoryItem.init(prototyper.util.find("items","iron-plate","item"),uncommon)
+        local target=classes.FactoryItem.init(prototyper.util.find("items","iron-plate","item"), "product",uncommon)
         target.definition.amount=1; factory:insert(target)
         local consumer=classes.Line.init(prototyper.util.find("recipes","iron-plate"))
         consumer.recipe.quality_proto=uncommon
@@ -140,7 +140,7 @@ return {
             assert(not factory.top_floor.solver_error and helpers.approx(target.amount,1))
             assert(helpers.approx(producer.machine.amount,expected_machines))
             local surplus=0
-            for _,item in pairs(factory.top_floor.byproducts) do
+            for _,item in pairs(factory.top_floor.products) do
                 if item.proto.name=="iron-ore" and item.quality_proto.name=="normal" then surplus=item.amount end
             end
             assert(helpers.approx(surplus,rolls.normal/rolls.uncommon))
@@ -162,7 +162,7 @@ return {
 
         factory:remove(target)
         factory.top_floor:remove(consumer)
-        local ore_target=classes.FactoryItem.init(prototyper.util.find("items","iron-ore","item"),uncommon)
+        local ore_target=classes.FactoryItem.init(prototyper.util.find("items","iron-ore","item"), "product",uncommon)
         ore_target.definition.amount=1; factory:insert(ore_target)
         producer.machine.module_set:remove(module); producer.machine:summarize_effects()
         solver.update(player,factory)

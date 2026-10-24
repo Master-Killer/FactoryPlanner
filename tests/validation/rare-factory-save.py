@@ -64,7 +64,7 @@ def main():
             logfile = args.output / f"run-{repetition}.log"
             with logfile.open("w") as output:
                 result = subprocess.run([executable, "-c", str(config), "--mod-directory", str(mods),
-                    "--benchmark", str(args.save.resolve()), "--benchmark-ticks", "1"],
+                    "--disable-audio", "--benchmark", str(args.save.resolve()), "--benchmark-ticks", "1"],
                     stdout=output, stderr=subprocess.STDOUT, timeout=180)
             content = logfile.read_text()
             matches = re.findall(r"FP_SAVED_METRIC (\d+) (\S+) .*?([\d.]+)\s*ms", content)

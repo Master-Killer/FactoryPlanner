@@ -3,7 +3,6 @@
 ---@field archive_open boolean
 ---@field simplex boolean
 ---@field floor Floor
----@field ingredient_satisfaction boolean
 ---@field fold_out_subfloors boolean
 ---@field player LuaPlayer
 ---@field tooltips table
@@ -27,7 +26,6 @@ local function generate_metadata(player, factory)
         archive_open = factory.archived,
         simplex = (floor.solver == "simplex"),
         floor = floor,
-        ingredient_satisfaction = preferences.ingredient_satisfaction,
         fold_out_subfloors = preferences.fold_out_subfloors,
         player = player,
         tooltips = tooltips.production_table,
@@ -193,7 +191,7 @@ local function add_module_flow(parent_flow, module_set, metadata)
         local quality_proto = module.quality_proto
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", module.proto.localised_name}
             or {"fp.tt_title_with_note", module.proto.localised_name, quality_proto.rich_text}
-        local number_line = {"", "\n", lib.format.decimal(module.amount, lib.format.precision(metadata.player)), " ", {"fp.pl_module", module.amount}}
+        local number_line = {"", "\n", module.amount, " ", {"fp.pl_module", module.amount}}
         local tooltip = {"", title_line, number_line, format_effects_tooltip(module.effects_tooltip)}
 
         local flags = {archived=metadata.archive_open}
@@ -376,12 +374,12 @@ local function item_action_tags(line, proto, category, index, metadata, catalyst
             sequential = (get_priority_solver(line) == "sequential"),
             simplex = metadata.simplex,
             folded_out_subfloor = (line.parent ~= metadata.floor),
-            ingredient_only = (recipe_item_proto.ingredient_only
-                and not (recipe_item_proto.type == "fluid" and recipe_item_proto.temperature == nil)),
-            byproduct = (category == "byproduct"),
+            can_produce = lib.availability.has_productive_recipe(recipe_item_proto, "produce"),
+            can_consume = lib.availability.has_productive_recipe(recipe_item_proto, "consume"),
+            consume = (category == "product"),
             multiple_temperatures = (temperature_data ~= nil and #temperature_data.applicable_values > 1),
             cursor = (proto.type ~= "entity"),
-            technology = proto.technology_name ~= nil,
+        technology = proto.technology_name ~= nil,
             factoriopedia = (lib.get_factoriopedia_proto(proto) ~= nil)
         }
     }
@@ -418,10 +416,11 @@ local function add_catalysts(line, parent_flow, category, metadata)
         local tooltip = {"", name_line, temperature_line, number_line}
         local tags = item_action_tags(line, proto, item_category, index, metadata, true)
 
-        local button = lib.gui.add_amount_button(parent_flow, {type="sprite-button", sprite=proto.sprite, tags=tags,
-            number=amount, secondary_number=secondary_amount, style="fflib_slot_button_blue",
+        local button = lib.gui.add_amount_button(parent_flow, {type="sprite-button", sprite=proto.sprite, quality=item.quality_proto and item.quality_proto.name, tags=tags,
+            number=amount, secondary_number=secondary_amount, style="fflib_slot_button_purple",
             mouse_button_filter={"left-and-right"}, raise_hover_events=true})
         metadata.tooltips[button.index] = tooltip
+        item_highlights.register_line_item(metadata.player, button, line, proto, category)
     end
 end
 
@@ -432,99 +431,56 @@ function builders.products(line, parent_flow, metadata)
     local items_flow = parent_flow.add{type="flow", direction="horizontal"}
     local special_flow = parent_flow.add{type="flow", direction="horizontal"}
 
-    for index, product in pairs(line.products) do
-        local proto = product.proto
+    for _, target in ipairs{true, false} do
+        for index, product in pairs(line.products) do
+            local part_amount = target and (product.target_amount or 0) or product:get_remaining_amount()
+            if part_amount <= 0 and (target or product.amount ~= 0) then goto skip_product end
 
-        local relevant_flow = nil
-        local style = "fflib_slot_button_default"
-        local priority_line = ""  ---@type LocalisedString
-        local amount, number_tooltip, secondary_amount
-        local tags = item_action_tags(line, proto, "product", index, metadata)
+            local proto = product.proto
 
-        if proto.type == "entity" and proto.special then
-            if item_views.is_quantity_total(metadata.player) then goto skip_product end
-            relevant_flow = special_flow
+            local relevant_flow = nil
+            local style = target and "fflib_slot_button_green" or "fflib_slot_button_default"
+            local priority_line = ""  ---@type LocalisedString
+            local amount, number_tooltip, secondary_amount
+            local tags = item_action_tags(line, proto, "product", index, metadata)
+            tags.flags.target = target
 
-            amount, number_tooltip = lib.format.special_amount(proto.name, product.amount, lib.format.precision(metadata.player))
-        else
-            relevant_flow = items_flow
+            if proto.type == "entity" and proto.special then
+                if item_views.is_quantity_total(metadata.player) then goto skip_product end
+                relevant_flow = special_flow
 
-            if line.class ~= "Floor" and get_priority_solver(line) == "sequential"
-                    and line.recipe.priority_item == proto then
-                style = "fflib_slot_button_pink"
-                priority_line = {"fp.item_prioritized"}
+                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount)
+            else
+                relevant_flow = items_flow
+
+                if line.class ~= "Floor" and get_priority_solver(line) == "sequential"
+                        and line.recipe.priority_item == proto then
+                    priority_line = {"fp.item_prioritized"}
+                end
+
+                -- items/s/machine does not make sense for lines with subfloors, show items/s instead
+                local machine_amount = (line.class ~= "Floor") and not line.machine.proto.virtual_source and line.machine.amount or nil
+                amount, number_tooltip, secondary_amount = item_views.process_item(metadata.player, proto,
+                    part_amount, machine_amount)
+                if amount == -1 then goto skip_product end  -- an amount of -1 means it was below the margin of error
             end
 
-            -- items/s/machine does not make sense for lines with subfloors, show items/s instead
-            local machine_amount = (line.class ~= "Floor") and not line.machine.proto.virtual_source and line.machine.amount or nil
-            amount, number_tooltip, secondary_amount = item_views.process_item(metadata.player, proto,
-                product.amount, machine_amount)
-            if amount == -1 then goto skip_product end  -- an amount of -1 means it was below the margin of error
+            local name_line = target and {"fp.tt_title_with_note", lib.format.quality_title(proto, product.quality_proto), {"fp.target"}}
+                or {"fp.tt_title", lib.format.quality_title(proto, product.quality_proto)}
+            local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""  ---@type LocalisedString
+            local tooltip = {"", name_line, priority_line, number_line}
+
+            local button = lib.gui.add_amount_button(relevant_flow, {type="sprite-button", sprite=proto.sprite, quality=product.quality_proto and product.quality_proto.name, style=style,
+                tags=tags, number=amount, secondary_number=secondary_amount,
+                mouse_button_filter={"left-and-right"}, raise_hover_events=true})
+            metadata.tooltips[button.index] = tooltip
+            item_highlights.register_line_item(metadata.player, button, line, proto, "products")
+
+            ::skip_product::
         end
-
-        local name_line = lib.format.quality_title(proto, product.quality_proto)
-        local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""
-        local tooltip = {"", name_line, priority_line, number_line}
-
-        local button = lib.gui.add_amount_button(relevant_flow, {type="sprite-button", sprite=proto.sprite, quality=product.quality_proto and product.quality_proto.name, style=style,
-            tags=tags, number=amount, secondary_number=secondary_amount,
-            mouse_button_filter={"left-and-right"}, raise_hover_events=true})
-        metadata.tooltips[button.index] = tooltip
-
-        ::skip_product::
     end
 
     add_catalysts(line, items_flow, "products", metadata)
-
-    items_flow.visible = #items_flow.children_names > 0
-    special_flow.visible = #special_flow.children_names > 0
-end
-
----@param line LineObject
----@param parent_flow LuaGuiElement
----@param metadata ProductionTableMetadata
-function builders.byproducts(line, parent_flow, metadata)
-    local items_flow = parent_flow.add{type="flow", direction="horizontal"}
-    local special_flow = parent_flow.add{type="flow", direction="horizontal"}
-
-    for index, byproduct in pairs(line.byproducts) do
-        local proto = byproduct.proto
-
-        local relevant_flow = nil
-        local style = "fflib_slot_button_red"
-        local priority_line = ""  ---@type LocalisedString
-        if line.class ~= "Floor" and get_priority_solver(line) == "sequential"
-                and line--[[@as Line]].recipe.priority_item == proto then
-            style, priority_line = "fflib_slot_button_pink", {"fp.item_prioritized"}
-        end
-        local amount, number_tooltip, secondary_amount
-
-        if proto.type == "entity" and proto.special then
-            if item_views.is_quantity_total(metadata.player) then goto skip_byproduct end
-            relevant_flow = special_flow
-
-            amount, number_tooltip = lib.format.special_amount(proto.name, byproduct.amount, lib.format.precision(metadata.player))
-        else
-            relevant_flow = items_flow
-
-            -- items/s/machine does not make sense for lines with subfloors, show items/s instead
-            local machine_amount = (line.class ~= "Floor") and not line.machine.proto.virtual_source and line.machine.amount or nil
-            amount, number_tooltip, secondary_amount = item_views.process_item(metadata.player, proto,
-                byproduct.amount, machine_amount)
-            if amount == -1 then goto skip_byproduct end  -- an amount of -1 means it was below the margin of error
-        end
-
-        local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""
-        local tooltip = {"", lib.format.quality_title(proto, byproduct.quality_proto), priority_line, number_line}
-
-        local tags = item_action_tags(line, proto, "byproduct", index, metadata)
-        local button = lib.gui.add_amount_button(relevant_flow, {type="sprite-button", tags=tags, sprite=proto.sprite, quality=byproduct.quality_proto and byproduct.quality_proto.name,
-            number=amount, secondary_number=secondary_amount, style=style,
-            mouse_button_filter={"left-and-right"}, raise_hover_events=true})
-        metadata.tooltips[button.index] = tooltip
-
-        ::skip_byproduct::
-    end
 
     items_flow.visible = #items_flow.children_names > 0
     special_flow.visible = #special_flow.children_names > 0
@@ -540,14 +496,9 @@ local function add_fuel(line, parent_flow, metadata)
         fuel.proto--[[@as FPFuelPrototype]], fuel.amount, line.machine.amount)
     if amount == -1 then return end  -- an amount of -1 means it was below the margin of error
 
-    local satisfaction_line = ""  ---@type LocalisedString
-    if metadata.ingredient_satisfaction and fuel.amount > 0 then
-        satisfaction_line, _ = lib.gui.calculate_satisfaction(fuel.satisfied_amount, fuel.amount, lib.format.precision(metadata.player))
-    end
-
     local name_line = {"fp.tt_title_with_note", lib.format.quality_title(fuel.proto, fuel.quality_proto), {"fp.pu_fuel", 1}} ---@as LocalisedString
     local temperature_line = ""  ---@type LocalisedString
-    local style = "fflib_slot_button_cyan"
+    local style = "fflib_slot_button_blue"
 
     if fuel.proto.type == "fluid" then
         local temperature_data = fuel.temperature_data  -- exists for any fluid fuel
@@ -572,7 +523,7 @@ local function add_fuel(line, parent_flow, metadata)
     end
 
     local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""
-    local tooltip = {"", name_line, temperature_line, performance_line, number_line, satisfaction_line}
+    local tooltip = {"", name_line, temperature_line, performance_line, number_line}
 
     local item_proto = prototyper.util.find("items", fuel:get_name_with_temperature(), fuel.proto.type)  ---@as FPItemPrototype
     local flags = {
@@ -581,7 +532,7 @@ local function add_fuel(line, parent_flow, metadata)
         simplex = metadata.simplex,
         folded_out_subfloor = (line.parent ~= metadata.floor),
         archived = metadata.archive_open,
-        ingredient_only = (item_proto.ingredient_only and not (item_proto.type == "fluid" and item_proto.temperature == nil)),
+        can_produce = lib.availability.has_productive_recipe(item_proto, "produce"),
         multiple_temperatures = (fuel.proto.type == "fluid" and #fuel.temperature_data.applicable_values > 1)
     }
     ---@class ActOnLineFuelTags
@@ -590,33 +541,11 @@ local function add_fuel(line, parent_flow, metadata)
     ---@field context "production_table"
     local tags = {mod="fp", on_gui_click="act_on_line_fuel", fuel_id=fuel.id, on_gui_hover="set_tooltip",
         context="production_table", flags=flags}
-    -- Insert this before special ingredients, ie. index 1
-    local button = lib.gui.add_amount_button(parent_flow, {type="sprite-button", tags=tags, sprite=fuel.proto.sprite, style=style,
-        quality=fuel.quality_proto and fuel.quality_proto.name,
+    local button = lib.gui.add_amount_button(parent_flow, {type="sprite-button", tags=tags, sprite=fuel.proto.sprite, quality=fuel.quality_proto and fuel.quality_proto.name, style=style,
         number=amount, secondary_number=secondary_amount, mouse_button_filter={"left-and-right"},
-        raise_hover_events=true, index=1})
+        raise_hover_events=true})
     metadata.tooltips[button.index] = tooltip
-end
-
----@param line LineObject
----@param parent_flow LuaGuiElement
----@param metadata ProductionTableMetadata
----@param item SimpleItem
----@param index integer
-local function add_special_ingredient(line, parent_flow, metadata, item, index)
-    local satisfaction_line = ""  ---@type LocalisedString
-    if metadata.ingredient_satisfaction and item.amount > 0 then
-        satisfaction_line, _ = lib.gui.calculate_satisfaction(item.satisfied_amount or 0, item.amount, lib.format.precision(metadata.player))
-    end
-
-    local button_number, number_tooltip = lib.format.special_amount(item.proto.name, item.amount, lib.format.precision(metadata.player))
-    local number_line = {"", "\n", number_tooltip}
-    local tooltip = {"", {"fp.tt_title", item.proto.localised_name}, number_line, satisfaction_line}
-
-    local tags = item_action_tags(line, item.proto, "ingredient", index, metadata)
-    local button = lib.gui.add_amount_button(parent_flow, {type="sprite-button", tags=tags, sprite=item.proto.sprite, number=button_number,
-        style="fflib_slot_button_cyan", mouse_button_filter={"left-and-right"}, raise_hover_events=true})
-    metadata.tooltips[button.index] = tooltip
+    item_highlights.register(metadata.player, button, fuel.proto--[[@as FPFuelPrototype]], fuel:get_name_with_temperature())
 end
 
 ---@param line LineObject
@@ -624,83 +553,81 @@ end
 ---@param metadata ProductionTableMetadata
 function builders.ingredients(line, parent_flow, metadata)
     local items_flow = parent_flow.add{type="flow", direction="horizontal"}
+    local fuel_flow = parent_flow.add{type="flow", direction="horizontal"}
     local special_flow = parent_flow.add{type="flow", direction="horizontal"}
 
-    for index, ingredient in pairs(line.ingredients) do
-        local proto = ingredient.proto
+    for _, target in ipairs{true, false} do
+        for index, ingredient in pairs(line.ingredients) do
+            local part_amount = target and (ingredient.target_amount or 0) or ingredient:get_remaining_amount()
+            if part_amount <= 0 and (target or ingredient.amount ~= 0) then goto skip_ingredient end
 
-        if proto.type == "entity" and proto.special then
-            if item_views.is_quantity_total(metadata.player) then goto skip_ingredient end
-            add_special_ingredient(line, special_flow, metadata, ingredient, index)
-            goto skip_ingredient
-        end
+            local proto = ingredient.proto
+            local special = (proto.type == "entity" and proto.special)
+            if special and item_views.is_quantity_total(metadata.player) then goto skip_ingredient end
+            local relevant_flow = special and special_flow or items_flow
+            local style = target and "fflib_slot_button_green"
+                or (special and "fflib_slot_button_blue" or "fflib_slot_button_default")
+            local amount, number_tooltip, secondary_amount
+            local priority_line, temperature_line = "", ""  ---@type LocalisedString, LocalisedString
+            local title = target and {"fp.tt_title_with_note", lib.format.quality_title(proto, ingredient.quality_proto), {"fp.target"}}
+                or {"fp.tt_title", lib.format.quality_title(proto, ingredient.quality_proto)}
+            local name_line = {"", title}
 
-        -- items/s/machine does not make sense for lines with subfloors, show items/s instead
-        local machine_amount = (line.class ~= "Floor") and not line.machine.proto.virtual_source and line.machine.amount or nil
-        local amount, number_tooltip, secondary_amount = item_views.process_item(metadata.player, proto,
-            ingredient.amount, machine_amount)
-        if amount == -1 then goto skip_ingredient end  -- an amount of -1 means it was below the margin of error
-
-        local style = proto.type ~= "entity" and "fflib_slot_button_green" or "fflib_slot_button_default"
-        local satisfaction_line = ""  ---@type LocalisedString
-
-        if proto.type ~= "entity" and metadata.ingredient_satisfaction and ingredient.amount > 0 then
-            local sat_line, percentage_string = lib.gui.calculate_satisfaction(
-                ingredient.satisfied_amount or 0, ingredient.amount, lib.format.precision(metadata.player))
-            satisfaction_line = sat_line
-
-            -- Keep status colors independent of the player's display precision.
-            local satisfaction = tonumber(lib.format.decimal((ingredient.satisfied_amount or 0) / ingredient.amount * 100)) or 0
-            if satisfaction <= 0 then
-                style = "fflib_slot_button_red"
-            elseif satisfaction < 100 then
-                style = "fflib_slot_button_yellow"
-            end  -- else, it stays green
-        end
-
-        -- Only byproduct recipes can prioritize an ingredient, which paces the line by itself
-        local priority_line = ""  ---@type LocalisedString
-        if line.class ~= "Floor" and get_priority_solver(line) == "sequential" and line.recipe.priority_item ~= nil
-                and line.recipe.priority_item.name == line.recipe:get_name_with_temperature(proto) then
-            style = "fflib_slot_button_pink"
-            priority_line = {"fp.item_prioritized"}
-        end
-
-        ---@type LocalisedString, LocalisedString
-        local name_line, temperature_line = {"", lib.format.quality_title(proto, ingredient.quality_proto)}, ""
-        if proto.type == "fluid" and line.class ~= "Floor" then
-            local temperature_data = line.recipe.temperature_data[proto.name]   -- exists for any fluid ingredient
-            table.insert(name_line--[[@as table]], temperature_data.annotation)
-
-            local temperature = line.recipe:get_temperature(proto)
-            if temperature == nil then
-                style = "fflib_slot_button_orange"
-                temperature_line = {"fp.no_temperature_configured"}
+            if special then
+                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount)
             else
-                temperature_line = {"fp.configured_temperature", temperature}
+                -- items/s/machine does not make sense for lines with subfloors, show items/s instead
+                local machine_amount = (line.class ~= "Floor") and not line.machine.proto.virtual_source and line.machine.amount or nil
+                amount, number_tooltip, secondary_amount = item_views.process_item(metadata.player, proto,
+                    part_amount, machine_amount)
+                if amount == -1 then goto skip_ingredient end  -- an amount of -1 means it was below the margin of error
+
+                -- A prioritized ingredient paces the line by itself
+                if line.class ~= "Floor" and get_priority_solver(line) == "sequential" and line.recipe.priority_item ~= nil
+                        and line.recipe.priority_item.name == line.recipe:get_name_with_temperature(proto) then
+                    priority_line = {"fp.item_prioritized"}
+                end
+
+                if proto.type == "fluid" and line.class ~= "Floor" then
+                    local temperature_data = line.recipe.temperature_data[proto.name]   -- exists for any fluid ingredient
+                    table.insert(name_line, temperature_data.annotation)
+
+                    local temperature = line.recipe:get_temperature(proto)
+                    if temperature == nil then
+                        style = "fflib_slot_button_orange"
+                        temperature_line = {"fp.no_temperature_configured"}
+                    else
+                        temperature_line = {"fp.configured_temperature", temperature}
+                    end
+                end
             end
+
+            local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""  ---@type LocalisedString
+            local tooltip = {"", name_line, temperature_line, priority_line, number_line}
+            local tags = item_action_tags(line, proto, "ingredient", index, metadata)
+            tags.flags.target = target
+
+            local button = lib.gui.add_amount_button(relevant_flow, {type="sprite-button", sprite=proto.sprite, quality=ingredient.quality_proto and ingredient.quality_proto.name, style=style,
+                tags=tags, number=amount, secondary_number=secondary_amount,
+                mouse_button_filter={"left-and-right"}, raise_hover_events=true})
+            metadata.tooltips[button.index] = tooltip
+            item_highlights.register_line_item(metadata.player, button, line, proto, "ingredients")
+
+            ::skip_ingredient::
         end
-
-        local number_line = (number_tooltip) and {"", "\n", number_tooltip} or ""
-        local tooltip = {"", name_line, temperature_line, priority_line, number_line, satisfaction_line}
-        local tags = item_action_tags(line, proto, "ingredient", index, metadata)
-
-        local button = lib.gui.add_amount_button(items_flow, {type="sprite-button", sprite=proto.sprite, quality=ingredient.quality_proto and ingredient.quality_proto.name, style=style,
-            tags=tags, number=amount, secondary_number=secondary_amount,
-            mouse_button_filter={"left-and-right"}, raise_hover_events=true})
-        metadata.tooltips[button.index] = tooltip
-
-        ::skip_ingredient::
     end
 
     add_catalysts(line, items_flow, "ingredients", metadata)
 
     if line.class ~= "Floor" then  ---@cast line Line
-        if line.machine.fuel then add_fuel(line, special_flow, metadata) end
+        if line.machine.fuel then
+            add_fuel(line, fuel_flow, metadata)
+        end
     end
 
     items_flow.visible = #items_flow.children_names > 0
     special_flow.visible = #special_flow.children_names > 0
+    fuel_flow.visible = #fuel_flow.children_names > 0
 end
 
 ---@param line LineObject
@@ -725,7 +652,6 @@ local all_production_columns = {
     {name="machine", caption={"fp.pu_machine", 1}, alignment="left"},
     {name="beacon", caption={"fp.pu_beacon", 1}, alignment="left"},
     {name="products", caption={"fp.pu_product", 2}, alignment="left"},
-    {name="byproducts", caption={"fp.pu_byproduct", 2}, alignment="left"},
     {name="ingredients", caption={"fp.pu_ingredient", 2}, alignment="left"},
     {name="line_comment", caption={"fp.column_comment"}, alignment="left"}
 }
@@ -734,6 +660,7 @@ local all_production_columns = {
 local function refresh_production_table(player)
     local main_elements = lib.globals.main_elements(player)
     if main_elements.main_frame == nil then return end
+    item_highlights.reset(player, "production_table")
 
     -- Determine the column_count first, because not all columns are nessecarily shown
     local preferences = lib.globals.preferences(player)
@@ -754,7 +681,7 @@ local function refresh_production_table(player)
         -- Explicit preferences comparison needed here, as both true and nil columns should be shown
         -- Some mods might remove all beacons, in which case the column shouldn't be shown at all
         if preferences[column_data.name .. "_column"] ~= false and
-                (column_data.name ~= "beacon" or (any_beacons and not factory.quantity_total)) then
+                (column_data.name ~= "beacon" or any_beacons) then
             table.insert(production_columns, column_data)
         end
     end

@@ -30,7 +30,7 @@ end
 local function add_factory(player,district,name,engine,item_quality,recipe_quality)
     local factory=Factory.init(name,engine)
     district:insert(factory); lib.context.set(player,factory)
-    local target=FactoryItem.init(prototyper.util.find("items","iron-plate","item"),item_quality)
+    local target=FactoryItem.init(prototyper.util.find("items","iron-plate","item"), "product",item_quality)
     target.definition.amount=5; factory:insert(target)
     local line=Line.init(prototyper.util.find("recipes","iron-plate"))
     if recipe_quality then line.recipe.quality_proto=recipe_quality end
@@ -148,7 +148,7 @@ local function check()
             factory.quality_future_mode=true; solver.update(player,factory)
             local mining=Factory.init("persistent-mining","simplex")
             district:insert(mining); mining.quality_future_mode=true
-            local ore=FactoryItem.init(prototyper.util.find("items","iron-ore","item"),uncommon)
+            local ore=FactoryItem.init(prototyper.util.find("items","iron-ore","item"), "product",uncommon)
             ore.definition.amount=5; mining:insert(ore)
             local drill=Line.init(prototyper.util.find("recipes","impostor-iron-ore"))
             mining.top_floor:insert(drill)

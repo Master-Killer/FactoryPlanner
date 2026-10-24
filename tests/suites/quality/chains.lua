@@ -51,7 +51,7 @@ return {
             end
             return result
         end
-        local target=classes.FactoryItem.init(prototyper.util.find("items","iron-gear-wheel","item"),uncommon)
+        local target=classes.FactoryItem.init(prototyper.util.find("items","iron-gear-wheel","item"), "product",uncommon)
         target.definition.amount=1; factory:insert(target)
         local consumer=line("test-quality-gear",uncommon)
         local producer=line("test-quality-plate",normal,"test-quality-ten-module")
@@ -59,7 +59,7 @@ return {
         assert(factory.top_floor.solver_error==nil, tostring(factory.top_floor.solver_error))
         assert(helpers.approx(target.amount,1) and helpers.approx(producer.machine.amount,20)
             and helpers.approx(consumer.machine.amount,1),"Coproduct reuse must supply the exact uncommon demand")
-        assert(helpers.approx(amount(factory.top_floor.byproducts,"iron-plate","normal"),18))
+        assert(helpers.approx(amount(factory.top_floor.products,"iron-plate","normal"),18))
         assert(amount(factory.top_floor.ingredients,"iron-plate","uncommon")==0,
             "An internally produced quality must not be imported")
         assert(helpers.approx(amount(factory.top_floor.ingredients,"iron-ore","normal"),20))
@@ -110,5 +110,21 @@ return {
         solver.update(player,factory)
         assert(target.amount==0 and factory.top_floor.solver_error=="quality_target_unsatisfied",
             "Producing other qualities must not satisfy an impossible target")
+
+        -- Self-recycling consumes the normal item but can supply a higher-quality target.
+        main_dialog.rebuild(player, false)
+        local plate = prototyper.util.find("items", "iron-plate", "item")
+        local preferences = lib.globals.preferences(player)
+        local ignored = preferences.ignore_recycling_recipes
+        preferences.ignore_recycling_recipes = false
+        lib.gui.open_dialog(player, {dialog="recipe", modal_data={production_type="produce",
+            product_id=plate.id, category_id=plate.category_id, quality_name="uncommon"}})
+        local found = false
+        for _, recipe in pairs(lib.globals.modal_data(player).relevant_recipes) do
+            if recipe.proto.name == "test-quality-recycle" then found = true end
+        end
+        assert(found, "The quality recipe picker must retain net-consuming self-recycling recipes")
+        lib.gui.close_dialog(player, "cancel")
+        preferences.ignore_recycling_recipes = ignored
     end
 }

@@ -52,14 +52,15 @@ def main():
             output.write(ROOT/"LICENSE.md",f"{prefix}/LICENSE.md")
             output.write(ROOT/"locale/LICENSE.md",f"{prefix}/locale/LICENSE.md")
             for source in sorted((ROOT/"locale").glob("*/config.cfg")):
+                if source.parent.name == "en": continue  # The fork owns the current English source.
                 output.write(source,f"{prefix}/locale/{source.parent.name}/config.cfg")
             output.writestr(f"{prefix}/QUALITY-DEVELOPMENT.md",
                 "# Version de développement — qualité et Simplex\n\n"
-                f"Basée sur Factory Planner 2.1.19 ; cette archive {metadata['version']} n’est pas une publication officielle.\n\n"
+                f"Basée sur Factory Planner 2.1.21 ; cette archive {metadata['version']} n’est pas une publication officielle.\n\n"
                 "Prise en charge : objectifs et recettes qualifiés, coproduits, consommation et recyclage Simplex, "
                 "minage avec modules qualité, carburants et résidus, décomposition et recherche par technologie réelle. "
                 "Tous les étages d’un plan qualité doivent utiliser Simplex. Les débits sont des moyennes.\n\n"
-                "Par défaut, les intermédiaires produits sur place sont fermés aux imports. Le bas de page permet de choisir "
+                "Les objectifs peuvent définir des sorties ou des consommations. Les intermédiaires peuvent être fournis de l’extérieur. Le bas de page permet de choisir "
                 "contraint/libre par objet et qualité, avec recalcul immédiat ; le clic droit règle le sens autorisé. "
                 "Les besoins externes non configurés gardent leurs règles. "
                 "Les sous-étages restent proportionnels. Le mode futur suppose explicitement toutes qualités débloquées.\n\n"

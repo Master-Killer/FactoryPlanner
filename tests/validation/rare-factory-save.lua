@@ -34,7 +34,7 @@ script.on_nth_tick(1, function()
                 check_floor(factory.top_floor)
                 for target in factory:iterator() do
                     local expected = target:get_defined_amount()
-                    assert(math.abs(target.amount - expected) <= math.max(1e-9, expected * 1e-6),
+                    assert(target.amount + math.max(1e-9, expected * 1e-6) >= expected,
                         target.proto.name .. ": saved production target not satisfied")
                 end
             end

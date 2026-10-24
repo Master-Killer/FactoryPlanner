@@ -27,7 +27,7 @@ return {check=function(context)
     factory.top_floor:insert(subfloor)
     local function add_line(floor, recipe_name, machine_quality, module_quality)
         local proto = prototyper.util.find("items", recipe_name, "item")
-        local product = classes.FactoryItem.init(proto, normal)
+        local product = classes.FactoryItem.init(proto, "product", normal)
         product.definition.amount = 10
         factory:insert(product)
         local line = classes.Line.init(prototyper.util.find("recipes", recipe_name))
