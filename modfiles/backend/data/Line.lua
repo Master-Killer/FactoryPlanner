@@ -285,15 +285,16 @@ function Line:get_blocker()
     ---@cast self.recipe.proto FPRecipePrototype
     ---@cast self.machine.proto FPMachinePrototype
 
-    local location = self.parent:get_current_location().name
-    if not self.recipe.proto.compatible_locations[location] then return "incompatible_recipe" end
-    if not self.machine.proto.compatible_locations[location] then return "incompatible_machine" end
-
-    if self.recipe.proto.asteroid_stage == "arrivals" then
+    if self.recipe.proto.asteroid_stage then
         local factory = self.parent
         while factory.class ~= "Factory" do factory = factory.parent end
         if not asteroid_chain.environment(factory.space_context) then return "unconfigured_environment" end
+        if not asteroid_chain.recipe_available(self.recipe.proto, factory.space_context) then return "incompatible_environment" end
     end
+
+    local location = self.parent:get_current_location().name
+    if not self.recipe.proto.compatible_locations[location] then return "incompatible_recipe" end
+    if not self.machine.proto.compatible_locations[location] then return "incompatible_machine" end
 
     if not self:is_temperature_fully_configured() then return "unconfigured_temperature" end
 

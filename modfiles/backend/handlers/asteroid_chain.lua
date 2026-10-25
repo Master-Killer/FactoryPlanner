@@ -103,11 +103,49 @@ function chain.shots(asteroid, weapon, force, quality)
     return math.ceil(asteroid.get_max_health() / damage - 1e-7)
 end
 
-function chain.collector_cycle(proto, quality, distance)
+function chain.collector_cycle(proto, quality)
+    local geometry = prototypes.mod_data["fp-collector-geometry"].get(proto.name)
+    local radius = geometry.radius + quality.asteroid_collector_collection_radius_bonus
+    local offset = proto.collection_box_offset
+    local distance, samples = 0, 0
+    -- Area quadrature over the forward capture zone; no player-supplied throughput or utilization.
+    for i=1,24 do
+        for j=1,24 do
+            local x = -radius + (i - 0.5) * 2 * radius / 24
+            local y = offset - radius + (j - 0.5) * 2 * radius / 24
+            if y >= proto.deposit_radius then
+                distance, samples = distance + math.sqrt(x*x + y*y), samples + 1
+            end
+        end
+    end
     local arms = proto.arm_count_base + proto.arm_count_quality_scaling * quality.level
     local speed = proto.arm_speed_base * (1 + proto.arm_speed_quality_scaling * quality.level) * 60
-    -- Straight, fully powered return trips, one chunk per trip; rotation and batching are excluded.
-    return 2 * math.max(distance - proto.deposit_radius, 1) / speed / arms
+    return 2 * math.max(distance / math.max(samples, 1) - proto.deposit_radius, 1) / speed / arms
+end
+
+-- Reachable transformations depend on the selected orbit/route, not the recipe picker.
+function chain.available(context)
+    local environment = chain.environment(context)
+    if not environment then return nil end
+    local available = {}
+    local function visit(name)
+        if available[name] then return end
+        available[name] = true
+        local asteroid = name:match("^custom%-space%-asteroid%-(.+)$")
+        if asteroid then
+            for child in pairs(chain.children(prototypes.entity[asteroid], prototypes) or {}) do visit(child) end
+        end
+    end
+    for _, product in ipairs(environment.products) do visit(product.name) end
+    return available
+end
+
+function chain.recipe_available(recipe, context)
+    local available = chain.available(context)
+    if not available then return false end
+    if recipe.asteroid_stage == "defence" then return available[chain.name("asteroid", recipe.asteroid_target)] == true end
+    if recipe.asteroid_stage == "collection" then return available[recipe.ingredients[1].name] == true end
+    return true
 end
 
 function chain.environments(catalog)
@@ -167,8 +205,7 @@ function chain.resolve(line, factory, force)
         return recipe.products, ingredients, shots * recipe.asteroid_weapon.cooldown / 60 / speed_bonus
     elseif recipe.asteroid_stage == "collection" then
         local proto = prototypes.entity[line.machine.proto.name]
-        local cycle = chain.collector_cycle(proto, prototypes.quality[line.machine.quality_proto.name],
-            line.machine.collector_distance or 10) / ((line.machine.collector_utilization or 100) / 100)
+        local cycle = chain.collector_cycle(proto, prototypes.quality[line.machine.quality_proto.name])
         return recipe.products, recipe.ingredients, cycle
     end
 end

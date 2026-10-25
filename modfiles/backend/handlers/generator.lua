@@ -798,6 +798,7 @@ function generator.recipes.generate(context)
             local recipe = spatial_recipe("impostor-asteroid-arrivals", {"fp.asteroid_arrivals"},
                 "entity/" .. context.asteroid_collector.name, "arrivals", "asteroid-arrivals", products, {})
             recipe.unlock_without_machine = true
+            recipe.hidden = true  -- Older plans are migrated; the environment is now part of the factory.
         end
     end
 

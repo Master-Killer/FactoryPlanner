@@ -449,14 +449,31 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
         end
     end
 
-    -- A supplied spatial intermediate must be processed rather than imported for free.
-    -- Keep explicit user policies; subfloors retain their usual parent transfer behaviour.
+    local environment = asteroid_chain.environment(factory.space_context)
+    local has_spatial_recipe = false
     for _, data in pairs(line_data_map) do
         if data.floor_id == floor.id then
-            for key in pairs(data.products) do
-                local item = structures.unpack_item(key)
-                if item.type == "entity" and item.name:sub(1, 13) == "custom-space-"
-                    and not floor_data.flow_constraints[key] then floor_data.flow_constraints[key] = "output" end
+            for key in pairs(data.ingredients) do
+                if key:sub(1, 20) == "entity/custom-space-" then has_spatial_recipe = true end
+            end
+        end
+    end
+    if environment and has_spatial_recipe then
+        local id = -floor.id
+        local products = {}
+        for _, product in ipairs(environment.products) do structures.map.add(products, product) end
+        line_data_map[id] = {id=id, floor_id=floor.id, crafts_per_second=1, products=products, ingredients={}}
+        table.insert(floor_data.line_ids, id)
+    end
+
+    for _, data in pairs(line_data_map) do
+        if data.floor_id == floor.id then
+            for _, items in ipairs{data.products, environment and data.ingredients or {}} do
+                for key in pairs(items) do
+                    local item = structures.unpack_item(key)
+                    if item.type == "entity" and item.name:sub(1, 13) == "custom-space-"
+                        and not floor_data.flow_constraints[key] then floor_data.flow_constraints[key] = "output" end
+                end
             end
         end
     end
@@ -539,7 +556,12 @@ local function update_object_items(object, item_category, item_results)
             item_proto = prototyper.util.find("items", item_proto.base_name, "fluid")  ---@as FPItemPrototype
         end
 
-        if object.class ~= "Floor" or item_proto.type ~= "entity" or item_proto.special then
+        local spatial_surplus = object.class == "Floor" and item_category == "products" and item_proto.spatial
+        if spatial_surplus then
+            local factory = lib.get_ancestor(object, "Factory")
+            spatial_surplus = not factory:find{proto=item_proto, category="product"}
+        end
+        if not spatial_surplus and (object.class ~= "Floor" or item_proto.type ~= "entity" or item_proto.special) then
             local quality_proto = item_result.quality and prototyper.util.find("qualities", item_result.quality)
             table.insert(item_list, SimpleItem.init(object, item_proto, item_result.amount, quality_proto))
         end
@@ -833,6 +855,7 @@ end
 function solver.update(player, factory)
     factory = factory or lib.context.get(player, "Factory")  ---@as Factory
     if factory and factory.valid then
+        factory:migrate_asteroids(player)
         -- Cancel any pending update as it'll be running right now
         if factory.tick_of_solver_update then
             lib.nth_tick.cancel(factory.tick_of_solver_update)

@@ -116,98 +116,27 @@ return {
     end},
     collectors={check=function(context)
         local c,player=context.classes,game.players[1]
-        local factory=c.Factory.init('Estimation des collecteurs','simplex');attach(c,player,factory)
+        local factory=c.Factory.init('Automatic collectors','simplex');attach(c,player,factory)
         local target=c.FactoryItem.init(prototyper.util.find('items','metallic-asteroid-chunk','item'))
         target.definition.amount=0.5;factory:insert(target)
-        local line=add_line(c,player,factory,'impostor-asteroid-orbit-nauvis')
-        solver.update(player,factory)
-        assert(helpers.approx(line.production_ratio,1))
-        assert(line.machine:get_collection_estimate()==nil)
-        line.machine.collector_rate=0.4
-        assert(line.machine:get_collection_estimate()==3)
-        assert(not next(factory.top_floor:get_component_data().machines))
+        add_line(c,player,factory,'impostor-asteroid-orbit-nauvis');solver.update(player,factory)
+        local line=factory.top_floor.first
+        assert(line.machine.proto.asteroid_collector and line.machine.amount>0)
+        local original=line.machine.amount
+        line.machine.collector_rate=0.001;line.machine.collector_distance=100;line.machine.collector_utilization=1
+        solver.update(player,factory);assert(helpers.approx(line.machine.amount,original))
+        line.machine.quality_proto=prototyper.util.find('qualities','legendary');solver.update(player,factory)
+        assert(line.machine.amount<original)
         local encoded=lib.porter.generate_export_string({factory})
         local imported,err=lib.porter.process_export_string(player,encoded);assert(imported,err)
         local restored=imported.factories[1];attach(c,player,restored)
         assert(restored:validate(player));solver.update(player,restored)
-        assert(restored.top_floor.first.machine.collector_rate==0.4)
-        assert(restored.top_floor.first.machine:get_collection_estimate()==3)
-        local packed=line.machine:pack(false)
-        for _, invalid in ipairs{0,-1,math.huge,'invalid'} do
-            packed.collector_rate=invalid
-            assert(c.Machine.unpack(packed,line).collector_rate==nil)
-        end
-        line.active=false;solver.update(player,factory)
-        assert(line.machine:get_collection_estimate()==0)
-        line.active=true;solver.update(player,factory)
-        attach(c,player,factory)
+        assert(helpers.approx(restored.top_floor.first.machine.amount,line.machine.amount))
         main_dialog.rebuild(player,true);compact_dialog.rebuild(player,false);lib.gui.run_refresh(player,'all')
-        lib.gui.open_dialog(player,{dialog='machine',modal_data={machine_id=line.machine.id}})
+        lib.gui.open_dialog(player,{dialog='machine',modal_data={machine_id=restored.top_floor.first.machine.id}})
         local elements=lib.globals.modal_elements(player)
-        assert(elements.collector_rate.text=='0.4')
-        for _, invalid in ipairs{'0','-1','1/0','bad'} do
-            elements.collector_rate.text=invalid
-            GUI_HANDLERS.collector_rate_changed.handler(player,{}, {})
-            assert(not elements.dialog_submit_button.enabled)
-        end
-        elements.collector_rate.text='0.25'
-        GUI_HANDLERS.collector_rate_changed.handler(player,{}, {})
-        assert(elements.dialog_submit_button.enabled)
-        lib.gui.close_dialog(player,'submit')
-        assert(line.machine:get_collection_estimate()==4)
-        lib.gui.open_dialog(player,{dialog='machine',modal_data={machine_id=line.machine.id}})
-        lib.globals.modal_elements(player).collector_rate.text='2'
+        assert(not elements.collector_rate and not elements.collector_distance and not elements.collector_utilization)
         lib.gui.close_dialog(player,'cancel')
-        assert(line.machine.collector_rate==0.25)
-        if options.screenshots then
-            lib.globals.preferences(player).pause_on_interface=false;game.tick_paused=false
-            local root=lib.globals.main_elements(player).main_frame
-            root.visible=true;root.location={24,24}
-            local start=game.tick
-            local function capture(name)
-                game.take_screenshot{player=player,force_render=true,path='propulsion-ui/'..name..'.png',
-                    resolution={player.display_resolution.width,player.display_resolution.height},show_gui=true}
-            end
-            script.on_event(defines.events.on_tick,function(event)
-                local elapsed=event.tick-start
-                if elapsed==6 then
-                    local main=lib.globals.main_elements(player).main_frame
-                    main.visible=true;main.location={24,24};player.opened=main
-                elseif elapsed==12 then capture('collectors')
-                elseif elapsed==20 then
-                    lib.gui.open_dialog(player,{dialog='machine',modal_data={machine_id=line.machine.id}})
-                    lib.globals.modal_elements(player).modal_frame.force_auto_center()
-                elseif elapsed==30 then capture('collector-settings')
-                elseif elapsed==36 then
-                    lib.gui.close_dialog(player,'cancel');lib.globals.main_elements(player).main_frame.visible=false
-                    local frame=lib.globals.ui_state(player).compact_elements.compact_frame
-                    frame.visible=true;frame.location={24,24};lib.gui.run_refresh(player,'all')
-                elseif elapsed==48 then capture('compact')
-                elseif elapsed==52 then
-                    lib.globals.ui_state(player).compact_elements.compact_frame.visible=false
-                    local propulsion_factory=c.Factory.init('Propulsion','simplex');attach(c,player,propulsion_factory)
-                    local goal=c.FactoryItem.init(prototyper.util.find('items','custom-thrust','entity'))
-                    goal.definition.amount=6120;propulsion_factory:insert(goal)
-                    add_line(c,player,propulsion_factory,'impostor-propulsion-thruster-80')
-                    solver.update(player,propulsion_factory)
-                    main_dialog.rebuild(player,true);lib.gui.run_refresh(player,'all')
-                    local main=lib.globals.main_elements(player).main_frame
-                    main.visible=true;main.location={24,24}
-                elseif elapsed==64 then capture('thrust')
-                elseif elapsed==66 then
-                    local current=lib.context.get(player,'Factory')
-                    lib.gui.open_dialog(player,{dialog='picker',modal_data={item_id=current.first.id,item_category='product'}})
-                    lib.globals.modal_elements(player).modal_frame.force_auto_center()
-                elseif elapsed==70 then capture('target')
-                elseif elapsed==71 then
-                    lib.gui.close_dialog(player,'cancel')
-                    local current=lib.context.get(player,'Factory')
-                    current.quantity_total=true;solver.update(player,current);lib.gui.run_refresh(player,'all')
-                elseif elapsed==74 then capture('impulse')
-                elseif elapsed==75 then player.open_factoriopedia_gui(prototypes.entity.thruster)
-                elseif elapsed==78 then capture('factoriopedia')
-                end
-            end)
-        end
+        line.active=false;solver.update(player,factory);assert(line.machine.amount==0)
     end}
 }

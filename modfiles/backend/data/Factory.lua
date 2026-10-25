@@ -1,3 +1,4 @@
+local asteroid_migration = require("backend.handlers.asteroid_migration")
 local Object = require("backend.data.Object")
 local Floor = require("backend.data.Floor")
 local FactoryItem = require("backend.data.FactoryItem")
@@ -222,6 +223,10 @@ function Factory:refresh_lines(player, starting_tick)
     return starting_tick + MAGIC_NUMBERS.factory_solver_update_delay
 end
 
+function Factory:migrate_asteroids(player)
+    return asteroid_migration.run(self, player)
+end
+
 function Factory:clear_solver_cache()
     self.top_floor:clear_solver_cache()
 end
@@ -336,6 +341,7 @@ function Factory:validate(player)
 
     self.valid = self:_validate(player) and self.valid
     self.valid = self.top_floor:validate(player) and self.valid
+    if self.valid then self:migrate_asteroids(player) end
 
     -- Remove any invalid boni, no need to mark the factory as invalid
     for recipe_name, _ in pairs(self.productivity_boni) do

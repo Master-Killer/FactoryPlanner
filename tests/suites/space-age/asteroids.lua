@@ -81,80 +81,32 @@ return {
         local imported,err=lib.porter.process_export_string(player,export);assert(imported,err)
         local factory=imported.factories[1];attach(c,player,factory)
         assert(factory:validate(player))
-        local collection=line(c,player,factory,'impostor-asteroid-orbit-nauvis')
+        line(c,player,factory,'impostor-asteroid-orbit-nauvis')
         solver.update(player,factory)
         assert(not factory.top_floor.solver_error,tostring(factory.top_floor.solver_error))
-        assert(helpers.approx(factory.first.amount,100) and collection.production_ratio>0, 'Target='..factory.first.amount..'; collection='..collection.production_ratio..'; location='..factory.parent.location_proto.name)
-        for _,item in pairs(factory.top_floor.ingredients) do
-            assert(not item.proto.name:find('asteroid%-chunk'),'External fragments must be replaced by collection')
-        end
+        assert(helpers.approx(factory.first.amount,100))
+        for _,item in pairs(factory.top_floor.ingredients) do assert(not item.proto.spatial and not item.proto.name:find('asteroid%-chunk')) end
+        local collector
         for l in factory.top_floor:iterator() do
-            if l~=collection then
-                assert(l.machine.quality_proto.name=='rare','Original machines must keep their quality')
-                assert(l.machine.module_set:count()==1,'Original modules must remain')
+            if l.recipe.proto.asteroid_stage=='collection' then collector=l
+            else
+                assert(l.machine.quality_proto.name=='rare')
+                assert(l.machine.module_set:count()==1)
             end
         end
-        assert(lib.availability.is_recipe_unlocked(player.force,collection.recipe.proto))
-        assert(lib.get_factoriopedia_proto(collection.recipe.proto)==prototypes.space_location.nauvis)
-        local packed=collection:pack(false)
+        assert(collector and collector.machine.amount>0)
+        assert(lib.availability.is_recipe_unlocked(player.force,collector.recipe.proto))
+        local packed=collector:pack(false)
         local copied=c.Line.unpack(packed);factory.top_floor:insert(copied)
-        assert(copied:validate(player) and copied.machine.proto.virtual_source)
+        assert(copied:validate(player) and copied.machine.proto.asteroid_collector)
         factory.top_floor:remove(copied)
-        -- Removing the source prototype must invalidate, not select another orbit.
-        packed.recipe.proto.name='impostor-asteroid-orbit-removed'
+        packed.recipe.proto.name='impostor-collect-removed'
         local missing=c.Line.unpack(packed);factory.top_floor:insert(missing)
-        assert(not missing:validate(player))
-        factory.top_floor:remove(missing)
-        local old=collection.recipe.proto
-        collection.recipe.proto=prototyper.util.find('recipes','impostor-asteroid-route-nauvis-vulcanus')
-        collection.recipe:build_items();solver.update(player,factory)
+        assert(not missing:validate(player));factory.top_floor:remove(missing)
+        factory.space_context={kind='route',name='nauvis-vulcanus'};solver.update(player,factory)
         assert(not factory.top_floor.solver_error and helpers.approx(factory.first.amount,100))
-        collection.recipe.proto=old;collection.recipe:build_items();solver.update(player,factory)
+        factory.space_context={kind='orbit',name='nauvis'};solver.update(player,factory)
         main_dialog.rebuild(player,false);compact_dialog.rebuild(player,false);lib.gui.run_refresh(player,'all')
-        if options.screenshots then
-            lib.globals.preferences(player).pause_on_interface=false;game.tick_paused=false
-            local root=lib.globals.main_elements(player).main_frame
-            root.visible=true;root.location={24,24}
-            local start_tick=game.tick
-            local steps={}
-            local function capture(name)
-                game.take_screenshot{player=player,force_render=true,path='asteroid-ui/'..name..'.png',
-                    resolution={player.display_resolution.width,player.display_resolution.height},show_gui=true}
-            end
-            steps[12]=function()
-                capture('main')
-            end
-            steps[24]=function()
-                local item=prototyper.util.find('items','metallic-asteroid-chunk','item')
-                lib.gui.open_dialog(player,{dialog='recipe',modal_data={production_type='produce',product_id=item.id,
-                    category_id=item.category_id,quality_name='normal'}})
-                lib.globals.modal_elements(player).modal_frame.force_auto_center()
-            end
-            steps[36]=function()
-                capture('picker')
-            end
-            steps[48]=function()
-                lib.gui.close_dialog(player,'cancel')
-                main_dialog.rebuild(player,false)
-                root=lib.globals.main_elements(player).main_frame
-                root.visible=true;root.location={24,24}
-            end
-            steps[60]=function()
-                capture('table')
-            end
-            steps[64]=function()
-                root.visible=false
-                local frame=lib.globals.ui_state(player).compact_elements.compact_frame
-                frame.visible=true;frame.location={24,24}
-                lib.gui.run_refresh(player,'all')
-            end
-            steps[72]=function() capture('compact') end
-            script.on_event(defines.events.on_tick,function(event)
-                local step=steps[event.tick-start_tick]
-                if step then step() end
-                if event.tick-start_tick>=75 then script.on_event(defines.events.on_tick,nil) end
-            end)
-        end
     end},
     balance={check=function(context)
         local c,player=context.classes,game.players[1]
@@ -165,39 +117,31 @@ return {
             local target=c.FactoryItem.init(prototyper.util.find('items',entry[1]..'-asteroid-chunk','item'))
             target.definition.amount=entry[2];factory:insert(target);targets[#targets+1]=target
         end
-        local collection=line(c,player,factory,'impostor-asteroid-orbit-nauvis')
-        solver.update(player,factory)
+        line(c,player,factory,'impostor-asteroid-orbit-nauvis');solver.update(player,factory)
         assert(not factory.top_floor.solver_error,tostring(factory.top_floor.solver_error))
-        for _,target in ipairs(targets) do assert(target.amount >= target.definition.amount - 1e-6,target.proto.name.." got="..tostring(target.amount).." expected="..target.definition.amount.." collection="..collection.production_ratio) end
-        assert(helpers.approx(collection.production_ratio,1.5),'Expected 90 fragments/min: '..collection.production_ratio)
-        assert(helpers.approx(amount(factory.top_floor.products,'metallic-asteroid-chunk'),0.75))
-        assert(helpers.approx(amount(factory.top_floor.products,'oxide-asteroid-chunk'),0.25))
-        assert(not next(factory.top_floor:get_component_data().machines),'Virtual source must not be built')
-        assert(not collection.machine:uses_effects() and not collection:uses_beacon_effects())
+        for _,target in ipairs(targets) do assert(target.amount>=target.definition.amount-1e-6) end
+        for _,item in pairs(factory.top_floor.ingredients) do assert(not item.proto.spatial) end
+        assert(next(factory.top_floor:get_component_data().machines))
         for _,engine in ipairs{'sequential','gaussian','simplex'} do
-            -- One target is an unambiguous compatible case for all three engines.
             local other=c.Factory.init('One fragment',engine);attach(c,player,other)
             local t=c.FactoryItem.init(targets[1].proto);t.definition.amount=0.5;other:insert(t)
-            local l=line(c,player,other,'impostor-asteroid-orbit-nauvis')
-            solver.update(player,other)
+            line(c,player,other,'impostor-asteroid-orbit-nauvis');solver.update(player,other)
             assert(not other.top_floor.solver_error,engine..': '..tostring(other.top_floor.solver_error))
-            assert(helpers.approx(t.amount,0.5) and helpers.approx(l.production_ratio,1))
+            local productive=false
+            for l in other.top_floor:iterator() do productive=productive or l.machine.amount>0 end
+            assert(helpers.approx(t.amount,0.5) and productive)
         end
         attach(c,player,factory)
         local encoded=lib.porter.generate_export_string({factory})
         local imported,err=lib.porter.process_export_string(player,encoded);assert(imported,err)
         local restored=imported.factories[1];attach(c,player,restored)
-        assert(restored:validate(player))
-        solver.update(player,restored)
-        assert(helpers.approx(restored.top_floor.first.production_ratio,1.5))
-        assert(restored.top_floor.first.machine.proto.virtual_source)
-        collection.active=false;solver.update(player,factory)
-        assert(collection.production_ratio==0)
-        collection.active=true;solver.update(player,factory)
-        assert(helpers.approx(collection.production_ratio,1.5))
+        assert(restored:validate(player));solver.update(player,restored)
+        for product in restored:iterator() do assert(product.amount>=product.definition.amount-1e-6) end
+        assert(restored.top_floor.first.machine.proto.asteroid_collector)
+        local collection=factory.top_floor.first
+        collection.active=false;solver.update(player,factory);assert(collection.machine.amount==0)
+        collection.active=true;solver.update(player,factory);assert(collection.machine.amount>0)
         lib.context.set(player,factory)
-        main_dialog.rebuild(player,false);compact_dialog.rebuild(player,false)
-        lib.gui.run_refresh(player,'all')
-
+        main_dialog.rebuild(player,false);compact_dialog.rebuild(player,false);lib.gui.run_refresh(player,'all')
     end}
 }

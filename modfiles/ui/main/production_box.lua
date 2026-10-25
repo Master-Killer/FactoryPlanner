@@ -161,7 +161,7 @@ local function refresh_production_box(player)
         end
     end
 
-    production_box_elements.collection_note.visible = factory_valid and solver.has_collection(factory)
+    production_box_elements.collection_note.visible = false
 
     local invalid_factory_selected = (factory and not factory.valid) or false
     production_box_elements.repair_flow.visible = invalid_factory_selected

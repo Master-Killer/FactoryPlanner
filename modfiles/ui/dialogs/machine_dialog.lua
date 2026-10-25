@@ -120,16 +120,7 @@ end
 local function reset_machine(player)
     local modal_data = lib.globals.modal_data(player)  ---@as MachineDialogModalData
     local machine = modal_data.object
-    if machine.proto.virtual_source and not machine.proto.environment_source then
-        modal_data.modal_elements.collector_rate.text = ""
-        modal_dialog.set_submit_button_state(modal_data.modal_elements, true)
-        return
-    end
     machine:reset(player)
-    if modal_data.modal_elements.collector_distance then
-        modal_data.modal_elements.collector_distance.text = "10"
-        modal_data.modal_elements.collector_utilization.text = "100"
-    end
     if modal_data.modal_elements.ammo_quality then modal_data.modal_elements.ammo_quality.elem_value = "normal" end
 
     -- Some manual refreshing which don't have their own method
@@ -258,21 +249,6 @@ local function open_machine_dialog(player, modal_data)
 
     local content_frame = modal_data.modal_elements.content_frame
 
-    if modal_data.object.proto.virtual_source and not modal_data.object.proto.environment_source then
-        content_frame.style.width = 460
-        local description = content_frame.add{type="label", caption={"fp.collector_rate_description"}}
-        description.style.single_line = false
-        description.style.maximal_width = 440
-        local row = content_frame.add{type="flow", direction="horizontal"}
-        row.style.vertical_align = "center"
-        row.add{type="label", caption={"fp.collector_rate_label"}}
-        local field = row.add{type="textfield", text=tostring(modal_data.object.collector_rate or ""),
-            tags={mod="fp", on_gui_text_changed="collector_rate_changed"}, tooltip={"fp.collector_rate_tt"}}
-        field.style.width = 100
-        modal_data.modal_elements.collector_rate = field
-        return
-    end
-
     -- Input quality stays editable here when its direct table control is hidden.
     local recipe = modal_data.line.recipe
     if not modal_data.line:can_improve_quality() and recipe.proto.can_set_quality
@@ -293,23 +269,9 @@ local function open_machine_dialog(player, modal_data)
     add_fuel_frame(flow_machine, player)
 
     if modal_data.object.proto.asteroid_collector then
-        local row = content_frame.add{type="flow", direction="horizontal"}
-        row.style.vertical_align = "center"
-        row.add{type="label", caption={"fp.collector_distance"}, tooltip={"fp.collector_cycle_tt"}}
-        local field = row.add{type="textfield", text=tostring(modal_data.object.collector_distance or 10),
-            tags={mod="fp", on_gui_text_changed="collector_distance_changed"}, tooltip={"fp.collector_cycle_tt"}}
-        field.style.width = 100
-        modal_data.modal_elements.collector_distance = field
-        local usage_row = content_frame.add{type="flow", direction="horizontal"}
-        usage_row.style.vertical_align = "center"
-        usage_row.add{type="label", caption={"fp.collector_utilization"}, tooltip={"fp.collector_utilization_tt"}}
-        local usage = usage_row.add{type="textfield", text=tostring(modal_data.object.collector_utilization or 100),
-            tags={mod="fp", on_gui_text_changed="collector_distance_changed"}, tooltip={"fp.collector_utilization_tt"}}
-        usage.style.width = 100
-        modal_data.modal_elements.collector_utilization = usage
-        local description = content_frame.add{type="label", caption={"fp.collector_cycle_summary"}, tooltip={"fp.collector_cycle_tt"}}
+        local description = content_frame.add{type="label", caption={"fp.collector_automatic"}}
         description.style.single_line = false
-        description.style.maximal_width = 550
+        description.style.maximal_width = 500
     elseif modal_data.line.recipe.proto.asteroid_stage == "defence" then
         local row = content_frame.add{type="flow", direction="horizontal"}
         row.style.vertical_align = "center"
@@ -335,16 +297,6 @@ local function close_machine_dialog(player, action)
     local machine, line = modal_data.object, modal_data.line
 
     if action == "submit" then
-        local field = modal_data.modal_elements.collector_rate
-        if field then
-            local rate = lib.gui.parse_expression_field(field, true)
-            machine.collector_rate = rate and rate > 0 and rate < math.huge and rate or nil
-        end
-        local distance_field = modal_data.modal_elements.collector_distance
-        if distance_field then
-            machine.collector_distance = lib.gui.parse_expression_field(distance_field, true)
-            machine.collector_utilization = lib.gui.parse_expression_field(modal_data.modal_elements.collector_utilization, true)
-        end
         local ammo_selector = modal_data.modal_elements.ammo_quality
         if ammo_selector then machine.ammo_quality = ammo_selector.elem_value or "normal" end
         local selector = modal_data.modal_elements.recipe_quality_selector
@@ -376,26 +328,6 @@ end
 local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
-    on_gui_text_changed = {{
-        name = "collector_distance_changed",
-        handler = function(player)
-            local elements = lib.globals.modal_elements(player)
-            local distance = lib.gui.parse_expression_field(elements.collector_distance, true)
-            local usage = lib.gui.parse_expression_field(elements.collector_utilization, true)
-            modal_dialog.set_submit_button_state(elements, distance ~= nil and distance >= 2 and distance <= 100
-                and usage ~= nil and usage > 0 and usage <= 100,
-                {"fp.collector_distance_invalid"})
-        end
-    },{
-        name = "collector_rate_changed",
-        handler = function(player)
-            local elements = lib.globals.modal_elements(player)
-            local field = elements.collector_rate
-            local rate = lib.gui.parse_expression_field(field, true)
-            local valid = field.text == "" or rate and rate > 0 and rate < math.huge
-            modal_dialog.set_submit_button_state(elements, valid == true, {"fp.collector_rate_invalid"})
-        end
-    }},
     on_gui_elem_changed = {
         {
             name = "choose_machine",
@@ -433,8 +365,7 @@ listeners.dialog = {
         local machine = OBJECT_INDEX[modal_data.machine_id]  ---@as Machine
         local recipe_name = machine.parent.recipe.proto.localised_name
         return {
-            caption = machine.proto.virtual_source and {"fp.collector_estimate_title"}
-                or {"", {"fp.edit"}, " ", {"fp.pl_machine", 1}},
+            caption = {"", {"fp.edit"}, " ", {"fp.pl_machine", 1}},
             subheader_text = {"fp.machine_dialog_description", recipe_name},
             show_submit_button = true,
             reset_handler_name = "reset_machine"

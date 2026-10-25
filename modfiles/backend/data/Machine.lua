@@ -12,9 +12,9 @@ local ModuleSet = require("backend.data.ModuleSet")
 ---@field amount number
 ---@field mod_effects IntegerModuleEffects?
 ---@field total_effects IntegerModuleEffects
----@field collector_rate number? Effective fragments/s per collector, including quality and placement
----@field collector_distance number? Average capture distance in tiles
----@field collector_utilization number? Useful cycle utilization in percent
+---@field collector_rate number? Legacy field, ignored by automatic collection
+---@field collector_distance number? Legacy field, ignored by automatic collection
+---@field collector_utilization number? Legacy field, ignored by automatic collection
 ---@field ammo_quality string? Ammunition quality; does not affect asteroid outputs
 ---@field effects_tooltip LocalisedString
 local Machine = Object.methods()
@@ -184,18 +184,6 @@ function Machine:get_speed()
     else  -- "crafter"
         return speed * self.proto.crafting_speed_quality_multiplier[self.quality_proto.name]
     end
-end
-
--- Effective throughput includes quality, placement, filters and resource availability.
--- It is configured independently from the virtual source's composition coefficients.
-function Machine:get_collection_estimate()
-    local rate = self.collector_rate
-    if not self.proto.virtual_source or type(rate) ~= "number" or rate ~= rate or rate <= 0 or rate >= math.huge then return nil end
-    local required = self.parent.production_ratio or 0
-    if required ~= required or required >= math.huge then return nil end
-    local estimate = required / rate
-    if estimate >= math.huge then return nil end
-    return math.max(0, math.ceil(estimate - MAGIC_NUMBERS.margin_of_error))
 end
 
 ---@return double

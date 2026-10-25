@@ -1,4 +1,3 @@
-local collection = require("ui.components.collection")
 local technology = require("util.technology")
 -- ** UTIL **
 ---@param player LuaPlayer
@@ -210,22 +209,9 @@ local function add_machine_flow(parent_flow, line, metadata)
         local machine_flow = parent_flow.add{type="flow", direction="horizontal"}
         local machine, machine_proto = line.machine, line.machine.proto
         local quality_proto = machine.quality_proto
-        if machine_proto.environment_source then
-            machine_flow.add{type="label", caption={"fp.asteroid_environment_source"}, tooltip={"fp.asteroid_arrivals_tt"}}
-            return
-        end
         if machine_proto.virtual_source then
-            if item_views.is_quantity_total and item_views.is_quantity_total(metadata.player) then return end
-            local scale = lib.globals.preferences(metadata.player).timescale
-            machine_flow.add{type="label", caption={"fp.asteroid_rate_short", lib.format.decimal(line.production_ratio * scale,
-                lib.format.precision(metadata.player)), {"fp.unit_" .. lib.gui.timescale_as_string(scale)}},
-                tooltip={"", {"fp.asteroid_flow", lib.format.decimal(line.production_ratio * scale,
-                    lib.format.precision(metadata.player)), {"fp.unit_" .. lib.gui.timescale_as_string(scale)}},
-                    "\n", {"fp.asteroid_model_" .. line.recipe.proto.asteroid_collection}}}
-            collection.add_estimate(machine_flow, machine, metadata.player, metadata.archive_open)
             return
         end
-
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", machine_proto.localised_name}
             or {"fp.tt_title_with_note", machine_proto.localised_name, quality_proto.rich_text}
         local amount, tooltip_line = lib.format.machine_amount(machine.amount, lib.format.precision(metadata.player))
