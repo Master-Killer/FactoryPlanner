@@ -41,6 +41,26 @@ return {check=function(context)
     local count=0
     for line in legacy.top_floor:iterator() do if line.recipe.proto.shared_collection then count=count+1 end end
     assert(count==1)
+    local nested=factory('Old collection subfloor');target(nested,'metallic',1)
+    local subfloor=c.Floor.init(2,'simplex');nested.top_floor:insert(subfloor)
+    local old=c.Line.init(prototyper.util.find('recipes','impostor-asteroid-orbit-nauvis'))
+    subfloor:insert(old);old:change_machine_to_default(player)
+    solver.update(player,nested)
+    assert(not nested.top_floor.solver_error and helpers.approx(nested.first.amount,1))
+    assert(nested.top_floor.first.class=='Line' and nested.top_floor.first.recipe.proto.shared_collection)
+    -- Shared collection can supply an ordinary defining recipe inside a subfloor.
+    local grouped=factory('Crushing subfloor')
+    local ore=c.FactoryItem.init(prototyper.util.find('items','iron-ore','item'))
+    ore.definition.amount=1;grouped:insert(ore)
+    local production=c.Floor.init(2,'simplex');grouped.top_floor:insert(production)
+    for _,name in ipairs{'metallic-asteroid-crushing','impostor-collect-asteroids','impostor-space-orbit-nauvis-chunks'} do
+        local line=c.Line.init(prototyper.util.find('recipes',name));production:insert(line)
+        assert(line:change_machine_to_default(player))
+    end
+    solver.update(player,grouped)
+    assert(not grouped.top_floor.solver_error and helpers.approx(ore.amount,1))
+    assert(grouped.top_floor.first.class=='Floor')
+    for _,item in pairs(grouped.top_floor.ingredients) do assert(not item.proto.name:find('asteroid%-chunk')) end
     -- A missing provenance cannot silently become an imported inventory fragment.
     local missing=factory('Missing provenance');local missing_target=target(missing,'metallic',1)
     add(missing,'impostor-collect-asteroids');solver.update(player,missing)

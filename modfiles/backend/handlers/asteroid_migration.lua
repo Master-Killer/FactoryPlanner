@@ -4,7 +4,7 @@ local migration = {}
 
 -- Preserve production and settings while upgrading the previous collection models.
 function migration.run(factory, player)
-    local changed = false
+    local changed, unfold = false, {}
     local function insert(floor, recipe, before, old)
         local line = Line.init(recipe)
         floor:insert(line, before, "previous")
@@ -79,8 +79,21 @@ function migration.run(factory, player)
                 for _, product in ipairs(environment and environment.products or {}) do visit(product.name) end
             end
         end
+        if floor.level > 1 and floor.first and floor.first.class == "Line" and floor.first.recipe.proto.shared_collection then
+            unfold[#unfold+1] = floor
+        end
     end
     scan(factory.top_floor)
+    for _, floor in ipairs(unfold) do
+        local parent, lines = floor.parent, {}
+        for line in floor:iterator() do lines[#lines+1] = line end
+        for _, line in ipairs(lines) do
+            floor:remove(line, true)
+            parent:insert(line, floor, "previous")
+        end
+        parent:remove(floor, true)
+        changed = true
+    end
     if changed then
         factory.space_context = nil
         factory.top_floor:reset_location()

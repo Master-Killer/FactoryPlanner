@@ -1,5 +1,7 @@
 # Collecte automatique selon l’orbite ou le trajet — 2.2.33
 
+> Version historique, remplacée par la [collecte partagée et les provenances par recette](47-collecte-partagee-provenances.md).
+
 ## Correction du parcours utilisateur
 
 La 2.2.32 laissait deux problèmes dans un plan existant : les anciennes lignes ouvraient encore une demande de débit à saisir, et les nouvelles recettes dépendaient d’une ligne de source séparée dont le contexte pouvait rester vide. Les tests précédents configuraient ce contexte directement et ne prouvaient donc pas que le parcours utilisateur fonctionnait.

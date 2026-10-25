@@ -153,6 +153,7 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
     local style = "fflib_slot_button_" .. color
 
     local flags = {
+        shared_collection = recipe_proto.shared_collection,
         defining_recipe = first_subfloor_line,
         archived = metadata.archive_open,
         subfloor = (line_object.class == "Floor"),
