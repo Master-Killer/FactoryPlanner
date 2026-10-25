@@ -33,6 +33,10 @@ return {
         for _, profile in ipairs(generated) do
             local recipe = prototyper.util.find('recipes','impostor-asteroid-'..profile.kind..'-'..profile.name)
             assert(recipe and not recipe.can_set_quality)
+            if profile.kind == 'route' then
+                assert(recipe.group.sprite == 'entity/thruster' and recipe.sprite == 'entity/thruster',
+                    'Route collection uses the thruster icon')
+            end
             local total=0
             local row={'ASTEROID_PROFILE',profile.kind,profile.name}
             for _,product in ipairs(recipe.products) do

@@ -709,6 +709,10 @@ function generator.recipes.generate(context)
             recipe.maximum_productivity = 0
             recipe.energy = 1
             recipe.order = "z-asteroid-" .. profile.kind .. "-" .. profile.name
+            local first_propulsion = context.propulsion_profiles and context.propulsion_profiles[1]
+            if profile.kind == "route" and first_propulsion then
+                recipe.sprite = "entity/" .. first_propulsion.proto.name
+            end
             recipe.group = {name="fp_asteroid_" .. profile.kind, localised_name={"fp.asteroid_group_" .. profile.kind},
                 sprite=recipe.sprite, order="z-asteroid-" .. profile.kind, valid=true}
             if profile.kind == "orbit" and helpers.is_valid_sprite_path("space-location/" .. profile.name) then
