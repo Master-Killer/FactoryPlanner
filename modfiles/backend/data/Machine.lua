@@ -200,6 +200,14 @@ function Machine:get_energy_usage()
     ---@cast self.proto FPMachinePrototype
     ---@cast self.quality_proto FPQualityPrototype
 
+    if self.proto.asteroid_collector then
+        local proto = prototypes.entity[self.proto.name]
+        local level = prototypes.quality[self.quality_proto.name].level
+        local arms = proto.arm_count_base + proto.arm_count_quality_scaling * level
+        return (proto.passive_energy_usage + proto.arm_energy_usage * arms)
+            * (1 + proto.energy_usage_quality_scaling * level)
+    end
+
     local energy_usage = self.proto.energy_usage
     local category = self.proto.prototype_category
 
@@ -337,6 +345,8 @@ function Machine:paste(object, player)
         self.parent:change_machine_to_proto(player, corresponding_proto)
         self.quality_proto = object.quality_proto
         self.collector_rate = self.proto.virtual_source and object.collector_rate or nil
+        self.collector_distance = object.collector_distance
+        self.ammo_quality = object.ammo_quality
 
         if object.fuel then
             self.fuel = object.fuel
@@ -376,6 +386,8 @@ function Machine:pack(full)
         fuel = self.fuel and self.fuel:pack(full),
         module_set = self.module_set:pack(full),
         collector_rate = self.collector_rate,
+        collector_distance = self.collector_distance,
+        ammo_quality = self.ammo_quality,
 
         amount = (full) and self.amount or nil
     }
@@ -388,6 +400,9 @@ local function unpack(packed_self, parent)
     -- Prototypes are unpacked at validate
     local unpacked_self = init(parent, packed_self.proto)
     unpacked_self.quality_proto = packed_self.quality_proto
+    local distance = packed_self.collector_distance
+    unpacked_self.collector_distance = type(distance) == "number" and distance >= 2 and distance <= 100 and distance or nil
+    unpacked_self.ammo_quality = prototypes.quality[packed_self.ammo_quality or ""] and packed_self.ammo_quality or nil
     local rate = packed_self.collector_rate
     unpacked_self.collector_rate = type(rate) == "number" and rate > 0 and rate < math.huge and rate or nil
 

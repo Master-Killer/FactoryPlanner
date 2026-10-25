@@ -281,6 +281,7 @@ function Factory:pack(full)
         laboratory_speed_bonus = self.laboratory_speed_bonus,
         quality_future_mode = self.quality_future_mode or false,
         quantity_total = self.quantity_total or false,
+        space_context = self.space_context and lib.flib.shallow_copy(self.space_context) or nil,
         simplex_flow_constraints = lib.flib.shallow_copy(self.simplex_flow_constraints or {}),
         items = self:_pack(full),
         top_floor = self.top_floor:pack(full)
@@ -302,6 +303,10 @@ local function unpack(packed_self)
     unpacked_self.laboratory_speed_bonus = packed_self.laboratory_speed_bonus
     unpacked_self.quality_future_mode = packed_self.quality_future_mode or false
     unpacked_self.quantity_total = packed_self.quantity_total == true
+    local context = packed_self.space_context
+    if type(context) == "table" and (context.kind == "orbit" or context.kind == "route") and type(context.name) == "string" then
+        unpacked_self.space_context = {kind=context.kind, name=context.name}
+    end
     unpacked_self.simplex_flow_constraints = lib.flib.shallow_copy(packed_self.simplex_flow_constraints or {})
 
     unpacked_self.first = Object.unpack(packed_self.items, FactoryItem.unpack, unpacked_self)  ---@as FactoryItem

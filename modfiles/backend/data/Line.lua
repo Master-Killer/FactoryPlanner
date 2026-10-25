@@ -1,3 +1,4 @@
+local asteroid_chain = require("backend.handlers.asteroid_chain")
 local Object = require("backend.data.Object")
 local Recipe = require("backend.data.Recipe")
 local Machine = require("backend.data.Machine")
@@ -287,6 +288,12 @@ function Line:get_blocker()
     local location = self.parent:get_current_location().name
     if not self.recipe.proto.compatible_locations[location] then return "incompatible_recipe" end
     if not self.machine.proto.compatible_locations[location] then return "incompatible_machine" end
+
+    if self.recipe.proto.asteroid_stage == "arrivals" then
+        local factory = self.parent
+        while factory.class ~= "Factory" do factory = factory.parent end
+        if not asteroid_chain.environment(factory.space_context) then return "unconfigured_environment" end
+    end
 
     if not self:is_temperature_fully_configured() then return "unconfigured_temperature" end
 

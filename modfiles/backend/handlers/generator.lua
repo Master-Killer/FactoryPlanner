@@ -1,5 +1,6 @@
 local asteroid_profiles = require("backend.handlers.asteroid_profiles")
 local propulsion = require("backend.handlers.propulsion")
+local asteroid_chain = require("backend.handlers.asteroid_chain")
 local generator = {
     util = require("backend.handlers.generator_util"),
 
@@ -693,6 +694,7 @@ function generator.recipes.generate(context)
             local recipe = custom_recipe()
             recipe.name = "impostor-asteroid-" .. profile.kind .. "-" .. profile.name
             recipe.asteroid_collection = profile.kind
+            recipe.hidden = true  -- Retain old plans without offering the flattened model in new chains.
             recipe.localised_name = {"fp.asteroid_" .. profile.kind, profile.proto.localised_name}
             recipe.sprite = "entity/" .. context.asteroid_collector.name
             recipe.factoriopedia_id = {type=profile.kind == "orbit" and "space-location" or "space-connection", name=profile.name}
@@ -721,6 +723,76 @@ function generator.recipes.generate(context)
             recipe.subgroup = {name="fp_asteroid_" .. profile.kind, localised_name={"fp.asteroid_group_" .. profile.kind}, order=recipe.order, valid=true}
             generator.util.format_recipe(recipe, profile.products, nil, {})
             insert_prototype(recipes, recipe, nil)
+        end
+    end
+
+    context.asteroid_weapons = asteroid_chain.weapons(prototypes)
+    context.asteroid_targets = prototypes.get_entity_filtered{{filter="type", type="asteroid"}}
+    storage.asteroid_environments = asteroid_chain.environments(prototypes)
+    local function spatial_recipe(name, caption, sprite, stage, category, products, ingredients)
+        local recipe = custom_recipe()
+        recipe.name, recipe.localised_name, recipe.sprite = name, caption, sprite
+        recipe.asteroid_stage = stage
+        recipe.energy, recipe.maximum_productivity, recipe.allowed_effects = 1, 0, {}
+        recipe.categories = {[category]=true}
+        recipe.order = "z-space-" .. name
+        recipe.group = {name="fp_asteroid_chain", localised_name={"fp.asteroid_chain"},
+            sprite="entity/" .. context.asteroid_collector.name, order="z-space-chain", valid=true}
+        recipe.subgroup = {name="fp_asteroid_" .. stage, localised_name={"fp.asteroid_stage_" .. stage},
+            order=stage, valid=true}
+        generator.util.format_recipe(recipe, products, products[1], ingredients)
+        insert_prototype(recipes, recipe, nil)
+        return recipe
+    end
+    if context.asteroid_collector then
+        for name, chunk in pairs(prototypes.asteroid_chunk) do
+            local products = {}
+            for _, product in pairs(chunk.mineable_properties.products or {}) do
+                if product.type == "item" then
+                    local formatted = generator.util.format_product(product)
+                    products[#products+1] = {type="item", name=product.name, amount=formatted.amount,
+                        affected_by_quality=false, quality_min="normal", quality_max="normal"}
+                end
+            end
+            if #products > 0 then
+                local recipe = spatial_recipe("impostor-collect-" .. name,
+                    {"fp.asteroid_collect", chunk.localised_name}, "asteroid-chunk/" .. name,
+                    "collection", "asteroid-recovery", products,
+                    {{type="entity", name=asteroid_chain.name("chunk", name), amount=1}})
+                recipe.additional_unlock_requirements = {{type="entity", name=context.asteroid_collector.name}}
+            end
+        end
+        for name, asteroid in pairs(context.asteroid_targets) do
+            local children = asteroid_chain.children(asteroid, prototypes)
+            if children then
+                local products = {}
+                for child, amount in pairs(children) do products[#products+1] = {type="entity", name=child, amount=amount} end
+                table.sort(products, function(a,b) return a.name < b.name end)
+                for _, weapon in ipairs(context.asteroid_weapons) do
+                    local category = "asteroid-defence-" .. weapon.turret
+                    local recipe = spatial_recipe("impostor-destroy-" .. name .. "-" .. weapon.turret .. "-" .. weapon.ammo,
+                        {"fp.asteroid_destroy", asteroid.localised_name, prototypes.item[weapon.ammo].localised_name},
+                        "entity/" .. name, "defence", category, products,
+                        {{type="entity", name=asteroid_chain.name("asteroid", name), amount=1},
+                         {type="item", name=weapon.ammo, amount=1}})
+                    recipe.asteroid_target, recipe.asteroid_weapon = name, weapon
+                    recipe.additional_unlock_requirements = {{type="entity", name=weapon.turret}, {type="item", name=weapon.ammo}}
+                end
+            end
+        end
+        local seen, products = {}, {}
+        for _, environment in ipairs(storage.asteroid_environments) do
+            for _, product in ipairs(environment.products) do
+                if not seen[product.name] then
+                    seen[product.name] = true
+                    products[#products+1] = {type="entity", name=product.name, amount=1}
+                end
+            end
+        end
+        if #products > 0 then
+            local recipe = spatial_recipe("impostor-asteroid-arrivals", {"fp.asteroid_arrivals"},
+                "entity/" .. context.asteroid_collector.name, "arrivals", "asteroid-arrivals", products, {})
+            recipe.unlock_without_machine = true
         end
     end
 
@@ -869,6 +941,19 @@ function generator.items.generate(context)
         fixed_unit = {"fp.agriculture_unit"}
     }
     generator.util.add_default_groups(custom_items["custom-agriculture-square"])
+
+    if context.asteroid_collector then
+        local function spatial_item(kind, proto, sprite)
+            local name = asteroid_chain.name(kind, proto.name)
+            local item = {name=name, localised_name=kind == "chunk" and {"fp.asteroid_floating", proto.localised_name}
+                    or proto.localised_name, sprite=sprite, hidden=false, special=true, spatial=true, order="z-space-" .. name,
+                factoriopedia_id=kind == "asteroid" and {type="entity", name=proto.name} or nil}
+            generator.util.add_entity_groups(item, context.asteroid_collector.name)
+            custom_items[name] = item
+        end
+        for _, proto in pairs(context.asteroid_targets) do spatial_item("asteroid", proto, "entity/" .. proto.name) end
+        for _, proto in pairs(prototypes.asteroid_chunk) do spatial_item("chunk", proto, "asteroid-chunk/" .. proto.name) end
+    end
 
     local first_propulsion = context.propulsion_profiles and context.propulsion_profiles[1]
     if first_propulsion then
@@ -1020,6 +1105,7 @@ function generator.items.generate(context)
                 item.subgroup = proto.subgroup
                 item.tooltip = proto.localised_name
                 item.fixed_unit = proto.fixed_unit -- can be nil
+                item.spatial = proto.spatial
                 item.special = proto.special or false
             elseif type == "fluid" and item.temperature then
                 item.localised_name = {"fp.fluid_with_temperature", proto.localised_name, item.temperature}
@@ -1333,6 +1419,22 @@ function generator.machines.generate(context)
             end
 
 
+        elseif proto.type == "asteroid-collector" or proto.type == "ammo-turret" then
+            local category = proto.type == "asteroid-collector" and "asteroid-recovery" or "asteroid-defence-" .. proto.name
+            local machine = generate_category_entry(category, proto)
+            if machine then
+                machine.speed = 1
+                machine.effect_receiver = generator.util.format_effect_receiver()
+                machine.allowed_effects, machine.module_limit = {}, 0
+                if proto.type == "asteroid-collector" then
+                    machine.asteroid_collector = true
+                    machine.energy_usage = proto.passive_energy_usage + proto.arm_energy_usage * proto.arm_count_base
+                else
+                    machine.energy_type, machine.energy_usage, machine.energy_drain = "void", 0, 0
+                end
+                insert_machine(machine)
+            end
+
         elseif proto.type == "thruster" then
             local machine = generate_category_entry("propulsion-" .. proto.name, proto, "thruster")
             if machine then
@@ -1445,6 +1547,19 @@ function generator.machines.generate(context)
             machine.allowed_effects, machine.module_limit = {}, 0
             machine.surface_conditions = nil
             insert_machine(machine)
+        end
+    end
+
+    if context.asteroid_collector then
+        local source = generate_category_entry("asteroid-arrivals", context.asteroid_collector)
+        if source then
+            source.name, source.localised_name = "custom-asteroid-arrivals", {"fp.asteroid_arrivals"}
+            source.environment_source, source.virtual_source = true, true
+            source.speed, source.energy_type, source.energy_usage, source.energy_drain = 1, "void", 0, 0
+            source.built_by_item_name, source.heating_energy = nil, 0
+            source.effect_receiver = generator.util.format_effect_receiver()
+            source.allowed_effects, source.module_limit = {}, 0
+            insert_machine(source)
         end
     end
 

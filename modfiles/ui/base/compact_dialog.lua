@@ -210,6 +210,10 @@ local function add_machine_flow(parent_flow, line, metadata)
         local machine_flow = parent_flow.add{type="flow", direction="horizontal"}
         local machine, machine_proto = line.machine, line.machine.proto
         local quality_proto = machine.quality_proto
+        if machine_proto.environment_source then
+            machine_flow.add{type="label", caption={"fp.asteroid_environment_source"}, tooltip={"fp.asteroid_arrivals_tt"}}
+            return
+        end
         if machine_proto.virtual_source then
             if item_views.is_quantity_total and item_views.is_quantity_total(metadata.player) then return end
             local scale = lib.globals.preferences(metadata.player).timescale
@@ -330,8 +334,8 @@ local function add_item_flow(line, relevant_line, item_category, metadata)
                 item_category=item_category, item_index=index, context="compact_dialog", flags=flags}
 
             if flags.special then
-                if item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" then goto skip_item end
-                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player))
+                if item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" and not proto.spatial then goto skip_item end
+                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player), lib.globals.preferences(metadata.player).timescale)
             else
                 -- items/s/machine does not make sense for lines with subfloors, show items/s instead
                 local machine_amount = (line.class == "Line") and not line.machine.proto.virtual_source and line--[[@as Line]].machine.amount or nil
@@ -521,7 +525,7 @@ local function refresh_compact_header(player, factory)
             context="compact_dialog", flags=flags}
 
         if flags.special then
-            amount, number_tooltip = lib.format.special_amount(proto.name, ingredient.amount, lib.format.precision(player), item_views.is_quantity_total(player))
+            amount, number_tooltip = lib.format.special_amount(proto.name, ingredient.amount, lib.format.precision(player), item_views.is_quantity_total(player), lib.globals.preferences(player).timescale)
         else
             amount, number_tooltip, secondary_amount = item_views.process_item(player, proto, ingredient.amount, nil)
             if amount == -1 then goto skip_ingredient end  -- an amount of -1 means it was below the margin of error

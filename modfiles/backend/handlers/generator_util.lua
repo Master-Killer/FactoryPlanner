@@ -508,7 +508,12 @@ function _util.recipe_tooltip(recipe)
             {"fp.asteroid_model_" .. recipe.asteroid_collection}, current_table, next_index)
     end
 
-    if recipe.energy ~= nil and not recipe.asteroid_collection then
+    if recipe.asteroid_stage then
+        current_table, next_index = lib.format.build_localised_string(
+            {"fp.asteroid_stage_" .. recipe.asteroid_stage .. "_tt"}, current_table, next_index)
+    end
+
+    if recipe.energy ~= nil and not recipe.asteroid_collection and not recipe.asteroid_stage then
         local energy_line = {"fp.recipe_crafting_time", recipe.energy}
         current_table, next_index = lib.format.build_localised_string(energy_line, current_table, next_index)
     end

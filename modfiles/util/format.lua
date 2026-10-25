@@ -122,7 +122,12 @@ end
 ---@param precision integer?
 ---@return number button_number
 ---@return LocalisedString tooltip_line
-function _format.special_amount(name, amount, precision, quantity_total)
+function _format.special_amount(name, amount, precision, quantity_total, timescale)
+    if name:sub(1, 13) == "custom-space-" then
+        local value = amount * (quantity_total and 1 or timescale or 1)
+        return value, {"", _format.decimal(value, precision), quantity_total and "" or
+            {"fp.per_timescale", {"fp." .. lib.gui.timescale_as_string(timescale or 1)}}}
+    end
     if name == "custom-thrust" then
         return amount, {"", _format.decimal(amount, precision), " ",
             {quantity_total and "fp.impulse_unit" or "fp.thrust_unit"}}

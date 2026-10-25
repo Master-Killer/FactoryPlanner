@@ -5,6 +5,8 @@ local structures = require("backend.calculation.structures")
 local SimpleItem = require("backend.data.SimpleItem")
 local quality = require("backend.calculation.quality")
 
+local asteroid_chain = require("backend.handlers.asteroid_chain")
+
 local MINIMUM_ENERGY = 0.001  -- Lower bound for recipe energy
 
 ---@alias SolverName "sequential" | "simplex" | "gaussian"
@@ -147,6 +149,12 @@ local function generate_line_data(player, factory, line, requirement, quality_en
         line.recipe:build_items(resolved_products, resolved_ingredients)
     else
         line.recipe:build_items()
+    end
+
+    if recipe_proto.asteroid_stage then
+        local resolved_products, resolved_ingredients, resolved_energy = asteroid_chain.resolve(line, factory, force)
+        line.recipe:build_items(resolved_products, resolved_ingredients)
+        recipe_energy = resolved_energy
     end
 
     -- Lab speed bonus is multiplicative, not additive to effects
@@ -412,7 +420,7 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
         simplex_item_weights = {},
     }  ---@type FloorData
     floor_data.quality_enabled = quality_enabled
-    floor_data.flow_constraints = floor.level == 1 and (factory.simplex_flow_constraints or {}) or {}
+    floor_data.flow_constraints = floor.level == 1 and lib.flib.shallow_copy(factory.simplex_flow_constraints or {}) or {}
 
     local floor_data_map = {}  ---@type FloorDataMap
     local line_data_map = {}  ---@type LineDataMap
@@ -437,6 +445,18 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
             else
                 table.insert(floor_data.line_ids, line.id)
                 line_data_map[line.id] = generate_line_data(player, factory, line, requirement, quality_enabled)
+            end
+        end
+    end
+
+    -- A supplied spatial intermediate must be processed rather than imported for free.
+    -- Keep explicit user policies; subfloors retain their usual parent transfer behaviour.
+    for _, data in pairs(line_data_map) do
+        if data.floor_id == floor.id then
+            for key in pairs(data.products) do
+                local item = structures.unpack_item(key)
+                if item.type == "entity" and item.name:sub(1, 13) == "custom-space-"
+                    and not floor_data.flow_constraints[key] then floor_data.flow_constraints[key] = "output" end
             end
         end
     end
@@ -766,7 +786,7 @@ function solver.has_collection(factory)
         for line in floor:iterator() do
             if line.class == "Floor" then
                 if scan(line) then return true end
-            elseif line.active and line.recipe.proto.asteroid_collection then return true end
+            elseif line.active and (line.recipe.proto.asteroid_collection or line.recipe.proto.asteroid_stage == "arrivals") then return true end
         end
         return false
     end
@@ -782,7 +802,8 @@ function solver.uses_quality(factory)
         for line in floor:iterator() do
             if line.class == "Floor" then
                 if floor_uses_quality(line) then return true end
-            elseif (line.recipe.quality_proto and line.recipe.quality_proto.name ~= "normal")
+            elseif (line.machine.ammo_quality and line.machine.ammo_quality ~= "normal")
+                or (line.recipe.quality_proto and line.recipe.quality_proto.name ~= "normal")
                 or (line.machine.fuel and line.machine.fuel.quality_proto and line.machine.fuel.quality_proto.name ~= "normal")
                 or (line.total_effects and line.total_effects.quality ~= 0) then return true end
             if line.class == "Line" and line.recipe.proto.has_quality_rules then

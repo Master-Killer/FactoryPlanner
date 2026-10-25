@@ -3,6 +3,7 @@
 local propulsion=require("suite.propulsion")
 local asteroids=require('suite.asteroids')
 return {{name="normal", cases={
+    testAsteroidChain=require("suite.asteroid-chain"),
     testPropulsionCoefficients=propulsion.coefficients,
     testPropulsionFactories=propulsion.factories,
     testCollectorEstimates=propulsion.collectors,

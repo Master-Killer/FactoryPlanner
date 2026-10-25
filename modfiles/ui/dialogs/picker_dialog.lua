@@ -569,7 +569,7 @@ local function add_item_pane(parent_flow, modal_data, item)
     local item_amount = ""
     if item and item.definition.type == "amount" then
         local definition = item.definition  ---@as AmountItemDefinition
-        if item.proto.special then
+        if item.proto.special and not item.proto.spatial then
             if lib.is_special_power_item(item.proto.name) then
                 item_amount = tostring(definition.amount / 1e6) .. "M"
             else  -- any of the emission types
@@ -787,7 +787,7 @@ local function close_picker_dialog(player, action)
         local relevant_amount = lib.gui.parse_expression_field(amount_textfield, true) or 0
         if defined_by == "amount" then
             -- Special items are entered in their own fixed unit, so they ignore the timescale
-            if not modal_data.item_proto--[[@as FPItemPrototype]].special then
+            if not modal_data.item_proto--[[@as FPItemPrototype]].special or modal_data.item_proto.spatial then
                 relevant_amount = relevant_amount / modal_data.timescale
             end
             relevant_amount = math.max(relevant_amount, MAGIC_NUMBERS.margin_of_error * 10)

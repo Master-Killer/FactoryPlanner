@@ -142,7 +142,7 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
     if status == "disabled" then
         color = "red"
     elseif status == "unavailable_recipe" or status == "incompatible_recipe" or status == "incompatible_machine"
-            or status == "unconfigured_temperature" or status == "linearly_dependent" or status == "solver_error" then
+            or status == "unconfigured_temperature" or status == "unconfigured_environment" or status == "linearly_dependent" or status == "solver_error" then
         color = "orange"
     end
 
@@ -237,6 +237,10 @@ function builders.machine(line, parent_flow, metadata)
     else  ---@cast line Line
         local machine = line.machine
         local machine_proto, quality_proto = machine.proto, machine.quality_proto
+        if machine_proto.environment_source then
+            parent_flow.add{type="label", caption={"fp.asteroid_environment_source"}, tooltip={"fp.asteroid_arrivals_tt"}}
+            return
+        end
         if machine_proto.virtual_source then
             if item_views.is_quantity_total and item_views.is_quantity_total(metadata.player) then return end
             local scale = lib.globals.preferences(metadata.player).timescale
@@ -448,10 +452,10 @@ function builders.products(line, parent_flow, metadata)
             tags.flags.target = target
 
             if proto.type == "entity" and proto.special then
-                if item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" then goto skip_product end
+                if item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" and not proto.spatial then goto skip_product end
                 relevant_flow = special_flow
 
-                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player))
+                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player), lib.globals.preferences(metadata.player).timescale)
             else
                 relevant_flow = items_flow
 
@@ -565,7 +569,7 @@ function builders.ingredients(line, parent_flow, metadata)
 
             local proto = ingredient.proto
             local special = (proto.type == "entity" and proto.special)
-            if special and item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" then goto skip_ingredient end
+            if special and item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" and not proto.spatial then goto skip_ingredient end
             local relevant_flow = special and special_flow or items_flow
             local style = target and "fflib_slot_button_green"
                 or (special and "fflib_slot_button_blue" or "fflib_slot_button_default")
@@ -576,7 +580,7 @@ function builders.ingredients(line, parent_flow, metadata)
             local name_line = {"", title}
 
             if special then
-                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player))
+                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player), lib.globals.preferences(metadata.player).timescale)
             else
                 -- items/s/machine does not make sense for lines with subfloors, show items/s instead
                 local machine_amount = (line.class ~= "Floor") and not line.machine.proto.virtual_source and line.machine.amount or nil

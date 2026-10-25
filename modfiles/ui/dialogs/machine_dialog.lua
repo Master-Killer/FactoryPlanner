@@ -120,12 +120,14 @@ end
 local function reset_machine(player)
     local modal_data = lib.globals.modal_data(player)  ---@as MachineDialogModalData
     local machine = modal_data.object
-    if machine.proto.virtual_source then
+    if machine.proto.virtual_source and not machine.proto.environment_source then
         modal_data.modal_elements.collector_rate.text = ""
         modal_dialog.set_submit_button_state(modal_data.modal_elements, true)
         return
     end
     machine:reset(player)
+    if modal_data.modal_elements.collector_distance then modal_data.modal_elements.collector_distance.text = "10" end
+    if modal_data.modal_elements.ammo_quality then modal_data.modal_elements.ammo_quality.elem_value = "normal" end
 
     -- Some manual refreshing which don't have their own method
     local modal_elements = lib.globals.modal_elements(player)
@@ -253,7 +255,7 @@ local function open_machine_dialog(player, modal_data)
 
     local content_frame = modal_data.modal_elements.content_frame
 
-    if modal_data.object.proto.virtual_source then
+    if modal_data.object.proto.virtual_source and not modal_data.object.proto.environment_source then
         content_frame.style.width = 460
         local description = content_frame.add{type="label", caption={"fp.collector_rate_description"}}
         description.style.single_line = false
@@ -287,6 +289,29 @@ local function open_machine_dialog(player, modal_data)
     add_machine_frame(flow_machine, player, modal_data.line)
     add_fuel_frame(flow_machine, player)
 
+    if modal_data.object.proto.asteroid_collector then
+        local row = content_frame.add{type="flow", direction="horizontal"}
+        row.style.vertical_align = "center"
+        row.add{type="label", caption={"fp.collector_distance"}, tooltip={"fp.collector_cycle_tt"}}
+        local field = row.add{type="textfield", text=tostring(modal_data.object.collector_distance or 10),
+            tags={mod="fp", on_gui_text_changed="collector_distance_changed"}, tooltip={"fp.collector_cycle_tt"}}
+        field.style.width = 100
+        modal_data.modal_elements.collector_distance = field
+        local description = content_frame.add{type="label", caption={"fp.collector_cycle_summary"}, tooltip={"fp.collector_cycle_tt"}}
+        description.style.single_line = false
+        description.style.maximal_width = 550
+    elseif modal_data.line.recipe.proto.asteroid_stage == "defence" then
+        local row = content_frame.add{type="flow", direction="horizontal"}
+        row.style.vertical_align = "center"
+        row.add{type="label", caption={"fp.asteroid_ammo_quality"}, tooltip={"fp.asteroid_defence_tt"}}
+        local selector = row.add{type="choose-elem-button", elem_type="quality", style="fp_sprite-button_inset"}
+        selector.elem_value = modal_data.object.ammo_quality or "normal"
+        modal_data.modal_elements.ammo_quality = selector
+        local description = content_frame.add{type="label", caption={"fp.asteroid_defence_tt"}}
+        description.style.single_line = false
+        description.style.maximal_width = 550
+    end
+
     -- Modules
     modal_data.defaults_refresher = "machine_defaults_refresher"
     module_configurator.add_modules_flow(content_frame, modal_data)
@@ -305,6 +330,10 @@ local function close_machine_dialog(player, action)
             local rate = lib.gui.parse_expression_field(field, true)
             machine.collector_rate = rate and rate > 0 and rate < math.huge and rate or nil
         end
+        local distance_field = modal_data.modal_elements.collector_distance
+        if distance_field then machine.collector_distance = lib.gui.parse_expression_field(distance_field, true) end
+        local ammo_selector = modal_data.modal_elements.ammo_quality
+        if ammo_selector then machine.ammo_quality = ammo_selector.elem_value or "normal" end
         local selector = modal_data.modal_elements.recipe_quality_selector
         if selector then
             local quality = prototyper.util.find("qualities", selector.elem_value or "normal")
@@ -335,6 +364,14 @@ local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
     on_gui_text_changed = {{
+        name = "collector_distance_changed",
+        handler = function(player)
+            local elements = lib.globals.modal_elements(player)
+            local distance = lib.gui.parse_expression_field(elements.collector_distance, true)
+            modal_dialog.set_submit_button_state(elements, distance ~= nil and distance >= 2 and distance <= 100,
+                {"fp.collector_distance_invalid"})
+        end
+    },{
         name = "collector_rate_changed",
         handler = function(player)
             local elements = lib.globals.modal_elements(player)
