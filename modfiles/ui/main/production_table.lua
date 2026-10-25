@@ -1,3 +1,4 @@
+local collection = require("ui.components.collection")
 -- ** LOCAL UTIL **
 ---@class ProductionTableMetadata
 ---@field archive_open boolean
@@ -242,6 +243,7 @@ function builders.machine(line, parent_flow, metadata)
             parent_flow.add{type="label", caption={"fp.asteroid_flow", lib.format.decimal(line.production_ratio * scale,
                 lib.format.precision(metadata.player)), {"fp.unit_" .. lib.gui.timescale_as_string(scale)}},
                 tooltip={"fp.asteroid_model_" .. line.recipe.proto.asteroid_collection}}
+            collection.add_estimate(parent_flow, machine, metadata.player, metadata.archive_open)
             return
         end
         local amount, tooltip_line = lib.format.machine_amount(machine.amount, lib.format.precision(metadata.player))
@@ -446,10 +448,10 @@ function builders.products(line, parent_flow, metadata)
             tags.flags.target = target
 
             if proto.type == "entity" and proto.special then
-                if item_views.is_quantity_total(metadata.player) then goto skip_product end
+                if item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" then goto skip_product end
                 relevant_flow = special_flow
 
-                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount)
+                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player))
             else
                 relevant_flow = items_flow
 
@@ -563,7 +565,7 @@ function builders.ingredients(line, parent_flow, metadata)
 
             local proto = ingredient.proto
             local special = (proto.type == "entity" and proto.special)
-            if special and item_views.is_quantity_total(metadata.player) then goto skip_ingredient end
+            if special and item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" then goto skip_ingredient end
             local relevant_flow = special and special_flow or items_flow
             local style = target and "fflib_slot_button_green"
                 or (special and "fflib_slot_button_blue" or "fflib_slot_button_default")
@@ -574,7 +576,7 @@ function builders.ingredients(line, parent_flow, metadata)
             local name_line = {"", title}
 
             if special then
-                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount)
+                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player))
             else
                 -- items/s/machine does not make sense for lines with subfloors, show items/s instead
                 local machine_amount = (line.class ~= "Floor") and not line.machine.proto.virtual_source and line.machine.amount or nil

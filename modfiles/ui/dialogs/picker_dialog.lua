@@ -360,7 +360,14 @@ end
 ---@param item_proto FPItemPrototype?
 local function set_item_proto(modal_data, item_proto)
     local modal_elements = modal_data.modal_elements
+    local was_thrust = modal_data.item_proto and modal_data.item_proto.name == "custom-thrust"
     modal_data.item_proto = item_proto
+    if item_proto and item_proto.name == "custom-thrust" then
+        modal_elements.amount_label.caption = {"fp.thrust_target", {modal_data.quantity_total and "fp.impulse_unit" or "fp.thrust_unit"}}
+    elseif was_thrust then
+        modal_elements.amount_label.caption = modal_data.quantity_total and {"fp.quantity_total"}
+            or {"fp.amount_per", {"fp." .. lib.gui.timescale_as_string(modal_data.timescale)}}
+    end
 
     local item_choice_button = modal_elements.item_choice_button
     item_choice_button.sprite = (item_proto) and item_proto.sprite or nil
@@ -454,6 +461,9 @@ local function set_picker_mode(player, mode)
     elements.amount_label.caption = data.quantity_total and {"fp.quantity_total"} or mode and {"fp.technology_rate",
         {"fp." .. lib.gui.timescale_as_string(data.timescale)}} or
         {"fp.amount_per", {"fp." .. lib.gui.timescale_as_string(data.timescale)}}
+    if data.item_proto and data.item_proto.name == "custom-thrust" then
+        elements.amount_label.caption = {"fp.thrust_target", {data.quantity_total and "fp.impulse_unit" or "fp.thrust_unit"}}
+    end
     if elements.product_mode then
         elements.product_mode.toggled = not mode
         elements.technology_mode.toggled = mode

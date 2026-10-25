@@ -12,6 +12,7 @@ local ModuleSet = require("backend.data.ModuleSet")
 ---@field amount number
 ---@field mod_effects IntegerModuleEffects?
 ---@field total_effects IntegerModuleEffects
+---@field collector_rate number? Effective fragments/s per collector, including quality and placement
 ---@field effects_tooltip LocalisedString
 local Machine = Object.methods()
 Machine.__index = Machine
@@ -168,7 +169,7 @@ function Machine:get_speed()
 
     if category == nil or category == "mining_drill" then
         return speed
-    elseif category == "boiler" or category == "offshore_pump" or category == "generator" then
+    elseif category == "boiler" or category == "offshore_pump" or category == "generator" or category == "thruster" then
         return speed * self.quality_proto.default_multiplier
     elseif category == "launcher" then
         return LAUNCHER_DATA[self.proto.name][self.quality_proto.name].speed
@@ -180,6 +181,18 @@ function Machine:get_speed()
     else  -- "crafter"
         return speed * self.proto.crafting_speed_quality_multiplier[self.quality_proto.name]
     end
+end
+
+-- Effective throughput includes quality, placement, filters and resource availability.
+-- It is configured independently from the virtual source's composition coefficients.
+function Machine:get_collection_estimate()
+    local rate = self.collector_rate
+    if not self.proto.virtual_source or type(rate) ~= "number" or rate ~= rate or rate <= 0 or rate >= math.huge then return nil end
+    local required = self.parent.production_ratio or 0
+    if required ~= required or required >= math.huge then return nil end
+    local estimate = required / rate
+    if estimate >= math.huge then return nil end
+    return math.max(0, math.ceil(estimate - MAGIC_NUMBERS.margin_of_error))
 end
 
 ---@return double
@@ -323,6 +336,7 @@ function Machine:paste(object, player)
 
         self.parent:change_machine_to_proto(player, corresponding_proto)
         self.quality_proto = object.quality_proto
+        self.collector_rate = self.proto.virtual_source and object.collector_rate or nil
 
         if object.fuel then
             self.fuel = object.fuel
@@ -350,6 +364,7 @@ end
 ---@field quality_proto FPPackedPrototype
 ---@field fuel PackedFuel?
 ---@field module_set PackedModuleSet
+---@field collector_rate number?
 
 ---@param full boolean
 ---@return PackedMachine packed_self
@@ -360,6 +375,7 @@ function Machine:pack(full)
         quality_proto = prototyper.util.simplify_prototype(self.quality_proto, nil),
         fuel = self.fuel and self.fuel:pack(full),
         module_set = self.module_set:pack(full),
+        collector_rate = self.collector_rate,
 
         amount = (full) and self.amount or nil
     }
@@ -372,6 +388,8 @@ local function unpack(packed_self, parent)
     -- Prototypes are unpacked at validate
     local unpacked_self = init(parent, packed_self.proto)
     unpacked_self.quality_proto = packed_self.quality_proto
+    local rate = packed_self.collector_rate
+    unpacked_self.collector_rate = type(rate) == "number" and rate > 0 and rate < math.huge and rate or nil
 
     unpacked_self.fuel = packed_self.fuel and Fuel.unpack(packed_self.fuel, unpacked_self)
     unpacked_self.module_set = ModuleSet.unpack(packed_self.module_set, unpacked_self)

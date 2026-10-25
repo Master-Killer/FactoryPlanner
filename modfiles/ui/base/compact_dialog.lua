@@ -1,3 +1,4 @@
+local collection = require("ui.components.collection")
 local technology = require("util.technology")
 -- ** UTIL **
 ---@param player LuaPlayer
@@ -217,6 +218,7 @@ local function add_machine_flow(parent_flow, line, metadata)
                 tooltip={"", {"fp.asteroid_flow", lib.format.decimal(line.production_ratio * scale,
                     lib.format.precision(metadata.player)), {"fp.unit_" .. lib.gui.timescale_as_string(scale)}},
                     "\n", {"fp.asteroid_model_" .. line.recipe.proto.asteroid_collection}}}
+            collection.add_estimate(machine_flow, machine, metadata.player, metadata.archive_open)
             return
         end
 
@@ -328,8 +330,8 @@ local function add_item_flow(line, relevant_line, item_category, metadata)
                 item_category=item_category, item_index=index, context="compact_dialog", flags=flags}
 
             if flags.special then
-                if item_views.is_quantity_total(metadata.player) then goto skip_item end
-                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount)
+                if item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" then goto skip_item end
+                amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player))
             else
                 -- items/s/machine does not make sense for lines with subfloors, show items/s instead
                 local machine_amount = (line.class == "Line") and not line.machine.proto.virtual_source and line--[[@as Line]].machine.amount or nil
@@ -519,7 +521,7 @@ local function refresh_compact_header(player, factory)
             context="compact_dialog", flags=flags}
 
         if flags.special then
-            amount, number_tooltip = lib.format.special_amount(proto.name, ingredient.amount)
+            amount, number_tooltip = lib.format.special_amount(proto.name, ingredient.amount, lib.format.precision(player), item_views.is_quantity_total(player))
         else
             amount, number_tooltip, secondary_amount = item_views.process_item(player, proto, ingredient.amount, nil)
             if amount == -1 then goto skip_ingredient end  -- an amount of -1 means it was below the margin of error

@@ -120,6 +120,11 @@ end
 local function reset_machine(player)
     local modal_data = lib.globals.modal_data(player)  ---@as MachineDialogModalData
     local machine = modal_data.object
+    if machine.proto.virtual_source then
+        modal_data.modal_elements.collector_rate.text = ""
+        modal_dialog.set_submit_button_state(modal_data.modal_elements, true)
+        return
+    end
     machine:reset(player)
 
     -- Some manual refreshing which don't have their own method
@@ -248,6 +253,21 @@ local function open_machine_dialog(player, modal_data)
 
     local content_frame = modal_data.modal_elements.content_frame
 
+    if modal_data.object.proto.virtual_source then
+        content_frame.style.width = 460
+        local description = content_frame.add{type="label", caption={"fp.collector_rate_description"}}
+        description.style.single_line = false
+        description.style.maximal_width = 440
+        local row = content_frame.add{type="flow", direction="horizontal"}
+        row.style.vertical_align = "center"
+        row.add{type="label", caption={"fp.collector_rate_label"}}
+        local field = row.add{type="textfield", text=tostring(modal_data.object.collector_rate or ""),
+            tags={mod="fp", on_gui_text_changed="collector_rate_changed"}, tooltip={"fp.collector_rate_tt"}}
+        field.style.width = 100
+        modal_data.modal_elements.collector_rate = field
+        return
+    end
+
     -- Input quality stays editable here when its direct table control is hidden.
     local recipe = modal_data.line.recipe
     if not modal_data.line:can_improve_quality() and recipe.proto.can_set_quality
@@ -280,6 +300,11 @@ local function close_machine_dialog(player, action)
     local machine, line = modal_data.object, modal_data.line
 
     if action == "submit" then
+        local field = modal_data.modal_elements.collector_rate
+        if field then
+            local rate = lib.gui.parse_expression_field(field, true)
+            machine.collector_rate = rate and rate > 0 and rate < math.huge and rate or nil
+        end
         local selector = modal_data.modal_elements.recipe_quality_selector
         if selector then
             local quality = prototyper.util.find("qualities", selector.elem_value or "normal")
@@ -309,6 +334,16 @@ end
 local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
+    on_gui_text_changed = {{
+        name = "collector_rate_changed",
+        handler = function(player)
+            local elements = lib.globals.modal_elements(player)
+            local field = elements.collector_rate
+            local rate = lib.gui.parse_expression_field(field, true)
+            local valid = field.text == "" or rate and rate > 0 and rate < math.huge
+            modal_dialog.set_submit_button_state(elements, valid == true, {"fp.collector_rate_invalid"})
+        end
+    }},
     on_gui_elem_changed = {
         {
             name = "choose_machine",
@@ -320,6 +355,12 @@ listeners.gui = {
         }
     },
     on_gui_click = {
+        {
+            name = "configure_collection",
+            handler = function(player, tags)
+                lib.gui.open_dialog(player, {dialog="machine", modal_data={machine_id=tags.machine_id}})
+            end
+        },
         {
             name = "set_machine_default",
             handler = set_defaults
@@ -340,7 +381,8 @@ listeners.dialog = {
         local machine = OBJECT_INDEX[modal_data.machine_id]  ---@as Machine
         local recipe_name = machine.parent.recipe.proto.localised_name
         return {
-            caption = {"", {"fp.edit"}, " ", {"fp.pl_machine", 1}},
+            caption = machine.proto.virtual_source and {"fp.collector_estimate_title"}
+                or {"", {"fp.edit"}, " ", {"fp.pl_machine", 1}},
             subheader_text = {"fp.machine_dialog_description", recipe_name},
             show_submit_button = true,
             reset_handler_name = "reset_machine"

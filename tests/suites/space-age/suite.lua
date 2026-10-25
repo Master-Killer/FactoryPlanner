@@ -1,7 +1,11 @@
 ---@diagnostic disable
 
+local propulsion=require("suite.propulsion")
 local asteroids=require('suite.asteroids')
 return {{name="normal", cases={
+    testPropulsionCoefficients=propulsion.coefficients,
+    testPropulsionFactories=propulsion.factories,
+    testCollectorEstimates=propulsion.collectors,
     testAsteroidCatalog=asteroids.catalog,
     testAsteroidBalance=asteroids.balance,
     testAsteroidFactory=asteroids.factory,

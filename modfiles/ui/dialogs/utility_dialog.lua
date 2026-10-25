@@ -460,7 +460,9 @@ local function handle_item_combinator(player, tags, event)
         ---@param amount number
         local function describe_item(direction, proto, amount)
             local unit = (timescale == 1) and "/s" or "/m"
-            if proto.special then
+            if proto.name == "custom-thrust" then
+                unit = factory.quantity_total and " MN·s" or " MN"
+            elseif proto.special then
                 unit = lib.is_special_power_item(proto.name) and " W" or "/m"
             elseif proto.fixed_unit then
                 unit = ""

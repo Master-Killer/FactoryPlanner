@@ -113,8 +113,8 @@ local function prepare_item_buttons(player, factory, item_category)
         }
 
         if flags.special then
-            if item_views.is_quantity_total(player) then return end
-            amount, number_tooltip = lib.format.special_amount(item.proto.name, part_amount, lib.format.precision(player))
+            if item_views.is_quantity_total(player) and item.proto.name ~= "custom-thrust" then return end
+            amount, number_tooltip = lib.format.special_amount(item.proto.name, part_amount, lib.format.precision(player), item_views.is_quantity_total(player))
         else
             amount, number_tooltip, secondary_amount = item_views.process_item(player, item.proto, part_amount, nil)
             if amount == -1 then return end  -- an amount of -1 means it was below the margin of error
@@ -162,7 +162,7 @@ local function prepare_item_buttons(player, factory, item_category)
             }
 
             if flags.special then
-                amount, number_tooltip = lib.format.special_amount(item.proto.name, display_amount, lib.format.precision(player))
+                amount, number_tooltip = lib.format.special_amount(item.proto.name, display_amount, lib.format.precision(player), item_views.is_quantity_total(player))
             else
                 amount, number_tooltip, secondary_amount = item_views.process_item(player, item.proto,
                     display_amount, nil)

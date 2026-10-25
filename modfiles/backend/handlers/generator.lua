@@ -1,4 +1,5 @@
 local asteroid_profiles = require("backend.handlers.asteroid_profiles")
+local propulsion = require("backend.handlers.propulsion")
 local generator = {
     util = require("backend.handlers.generator_util"),
 
@@ -108,6 +109,7 @@ end
 ---@field enabling_technologies string[]?
 ---@field heat_capacity double?
 ---@field asteroid_collection "orbit" | "route"?
+---@field propulsion_fill number?
 ---@field custom boolean
 ---@field additional_unlock_requirements UnlockableID[]?
 ---@field unlock_without_machine boolean?
@@ -649,6 +651,32 @@ function generator.recipes.generate(context)
         insert_prototype(recipes, electricity_recipe, nil)
     end
 
+    context.propulsion_profiles = propulsion.profiles(prototypes)
+    for _, profile in ipairs(context.propulsion_profiles) do
+        local recipe = custom_recipe()
+        recipe.name = "impostor-propulsion-" .. profile.proto.name .. "-" .. profile.fill
+        recipe.localised_name = {"fp.propulsion_recipe", profile.proto.localised_name, profile.fill}
+        recipe.sprite = "entity/" .. profile.proto.name
+        recipe.factoriopedia_id = {type="entity", name=profile.proto.name}
+        recipe.categories = {["propulsion-" .. profile.proto.name]=true}
+        recipe.additional_unlock_requirements = {{type="entity", name=profile.proto.name}}
+        recipe.allowed_effects, recipe.maximum_productivity, recipe.energy = {}, 0, 1
+        recipe.propulsion_fill = profile.fill
+        recipe.order = "z-propulsion-" .. profile.proto.name .. "-" .. profile.fill
+        generator.util.add_entity_groups(recipe, profile.proto.name)
+        local function ingredient(fluid, minimum, maximum)
+            return {type="fluid", name=fluid.name, amount=profile.consumption,
+                minimum_temperature=minimum, maximum_temperature=maximum}
+        end
+        local ingredients = {
+            ingredient(profile.fuel, profile.proto.minimum_fuel_temperature, profile.proto.maximum_fuel_temperature),
+            ingredient(profile.oxidizer, profile.proto.minimum_oxidizer_temperature, profile.proto.maximum_oxidizer_temperature)
+        }
+        local products = {{type="entity", name="custom-thrust", amount=profile.thrust}}
+        generator.util.format_recipe(recipe, products, products[1], ingredients)
+        insert_prototype(recipes, recipe, nil)
+    end
+
     -- Collection sources describe a composition; their scale is a flow, not a machine count.
     local collectors = prototypes.get_entity_filtered{{filter="type", type="asteroid-collector"}}
     context.asteroid_collector = nil
@@ -837,6 +865,16 @@ function generator.items.generate(context)
         fixed_unit = {"fp.agriculture_unit"}
     }
     generator.util.add_default_groups(custom_items["custom-agriculture-square"])
+
+    local first_propulsion = context.propulsion_profiles and context.propulsion_profiles[1]
+    if first_propulsion then
+        local thrust = {name="custom-thrust", localised_name={"fp.thrust"},
+            sprite=helpers.is_valid_sprite_path("tooltip-category-thrust") and "tooltip-category-thrust"
+                or "entity/" .. first_propulsion.proto.name, hidden=false, order="z-c0", special=true,
+            fixed_unit={"fp.thrust_unit"}, factoriopedia_id={type="entity", name=first_propulsion.proto.name}}
+        generator.util.add_entity_groups(thrust, first_propulsion.proto.name)
+        custom_items[thrust.name] = thrust
+    end
 
     local electric_power = {
         name = "custom-electric-power",
@@ -1044,7 +1082,7 @@ end
 ---@field maximum_temperature float?
 
 ---@alias EmissionsMap table<string, double>
----@alias PrototypeCategory ("crafter" | "launcher" | "mining_drill" | "boiler" | "offshore_pump" | "generator" | "lab" | "container")
+---@alias PrototypeCategory ("crafter" | "launcher" | "mining_drill" | "boiler" | "offshore_pump" | "generator" | "lab" | "container" | "thruster")
 
 ---@param context GeneratorContext
 ---@return NamedPrototypesWithCategory<FPMachinePrototype>
@@ -1290,6 +1328,16 @@ function generator.machines.generate(context)
                 end
             end
 
+
+        elseif proto.type == "thruster" then
+            local machine = generate_category_entry("propulsion-" .. proto.name, proto, "thruster")
+            if machine then
+                machine.speed, machine.energy_type = 1, "void"
+                machine.energy_usage, machine.energy_drain = 0, 0
+                machine.effect_receiver = generator.util.format_effect_receiver()
+                machine.allowed_effects, machine.module_limit = {}, 0
+                insert_machine(machine)
+            end
 
         elseif proto.type == "mining-drill" then
             for category, _ in pairs(proto.resource_categories--[[@cast -nil]]) do

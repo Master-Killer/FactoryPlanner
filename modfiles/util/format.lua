@@ -122,7 +122,11 @@ end
 ---@param precision integer?
 ---@return number button_number
 ---@return LocalisedString tooltip_line
-function _format.special_amount(name, amount, precision)
+function _format.special_amount(name, amount, precision, quantity_total)
+    if name == "custom-thrust" then
+        return amount, {"", _format.decimal(amount, precision), " ",
+            {quantity_total and "fp.impulse_unit" or "fp.thrust_unit"}}
+    end
     local unit = lib.is_special_power_item(name) and "W" or "E/m"
     local magnitude, tier = math.abs(amount), 0
     while magnitude >= 1000 and tier < #prefixes - 1 do

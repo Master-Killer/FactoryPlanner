@@ -499,6 +499,10 @@ function _util.recipe_tooltip(recipe)
     local tooltip = {"", {"fp.recipe_title", recipe.sprite, recipe.localised_name}}  ---@type LocalisedString
     local current_table, next_index = tooltip, 3
 
+    if recipe.propulsion_fill then
+        current_table, next_index = lib.format.build_localised_string(
+            {"fp.propulsion_model", recipe.propulsion_fill}, current_table, next_index)
+    end
     if recipe.asteroid_collection then
         current_table, next_index = lib.format.build_localised_string(
             {"fp.asteroid_model_" .. recipe.asteroid_collection}, current_table, next_index)
