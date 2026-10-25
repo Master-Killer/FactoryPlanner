@@ -201,7 +201,7 @@ local function generate_line_data(player, factory, line, requirement, quality_en
     local power = 0.0
     local emissions = 0.0
     local calculate_emissions = lib.globals.preferences(player).calculate_emissions
-    local pollutant_type = (calculate_emissions) and factory.parent.location_proto.pollutant_type
+    local pollutant_type = (calculate_emissions) and factory.top_floor:get_current_location().pollutant_type
 
     local fuel_amount = 0.0
     local power_amount = 0.0
@@ -265,7 +265,7 @@ local function generate_line_data(player, factory, line, requirement, quality_en
     power_amount = power_amount + (line.beacon and line.beacon:get_power_per_machine() or 0)
 
     -- Get heat requirements (frozen surfaces e.g. Aquillo)
-    if factory.parent.location_proto.entities_require_heating then
+    if factory.top_floor:get_current_location().entities_require_heating then
         heating_amount = machine_proto.heating_energy
     end
 
@@ -864,7 +864,7 @@ function solver.update(player, factory)
                         and line.recipe.proto.quality_kind ~= "mining" then
                         quality_problem = "quality_synthetic_unsupported"
                     elseif not factory.quality_future_mode and (not player.force.is_quality_unlocked(
-                        line.recipe.quality_proto.name) or (line.machine.fuel and line.machine.fuel.quality_proto
+                        line.recipe.quality_proto.name) or (line.machine.ammo_quality and not player.force.is_quality_unlocked(line.machine.ammo_quality)) or (line.machine.fuel and line.machine.fuel.quality_proto
                         and not player.force.is_quality_unlocked(line.machine.fuel.quality_proto.name))) then
                         quality_problem = "quality_locked"
                     end

@@ -39,6 +39,8 @@ local generator = {
 ---@field pumped_tiles LuaTilePrototype[]
 ---@field tile_can_have_plant table<string, string[]>
 ---@field asteroid_collector LuaEntityPrototype?
+---@field asteroid_targets table<string, LuaEntityPrototype>
+---@field asteroid_weapons table[]
 ---@field research_sets table<string, ResearchSet>
 ---@field research_groups {group: ItemGroup, subgroup: ItemGroup}?
 ---@field recipe_surface_conditions SurfaceConditionsMap
@@ -111,6 +113,9 @@ end
 ---@field heat_capacity double?
 ---@field asteroid_collection "orbit" | "route"?
 ---@field propulsion_fill number?
+---@field asteroid_stage "collection" | "defence" | "arrivals"?
+---@field asteroid_target string?
+---@field asteroid_weapon table?
 ---@field custom boolean
 ---@field additional_unlock_requirements UnlockableID[]?
 ---@field unlock_without_machine boolean?
@@ -850,6 +855,7 @@ end
 ---@field group ItemGroup
 ---@field subgroup ItemGroup
 ---@field tooltip LocalisedString?
+---@field spatial boolean?
 ---@field fixed_unit LocalisedString?
 ---@field special boolean
 
@@ -1152,6 +1158,8 @@ end
 ---@field uses_quality_drain_modifier boolean?
 ---@field uses_force_mining_productivity_bonus boolean?
 ---@field virtual_source boolean?
+---@field environment_source boolean?
+---@field asteroid_collector boolean?
 ---@field heating_energy double
 
 ---@class FluidChannels

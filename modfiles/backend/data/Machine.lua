@@ -13,6 +13,9 @@ local ModuleSet = require("backend.data.ModuleSet")
 ---@field mod_effects IntegerModuleEffects?
 ---@field total_effects IntegerModuleEffects
 ---@field collector_rate number? Effective fragments/s per collector, including quality and placement
+---@field collector_distance number? Average capture distance in tiles
+---@field collector_utilization number? Useful cycle utilization in percent
+---@field ammo_quality string? Ammunition quality; does not affect asteroid outputs
 ---@field effects_tooltip LocalisedString
 local Machine = Object.methods()
 Machine.__index = Machine
@@ -345,6 +348,7 @@ function Machine:paste(object, player)
         self.parent:change_machine_to_proto(player, corresponding_proto)
         self.quality_proto = object.quality_proto
         self.collector_rate = self.proto.virtual_source and object.collector_rate or nil
+        self.collector_utilization = object.collector_utilization
         self.collector_distance = object.collector_distance
         self.ammo_quality = object.ammo_quality
 
@@ -387,6 +391,7 @@ function Machine:pack(full)
         module_set = self.module_set:pack(full),
         collector_rate = self.collector_rate,
         collector_distance = self.collector_distance,
+        collector_utilization = self.collector_utilization,
         ammo_quality = self.ammo_quality,
 
         amount = (full) and self.amount or nil
@@ -400,6 +405,8 @@ local function unpack(packed_self, parent)
     -- Prototypes are unpacked at validate
     local unpacked_self = init(parent, packed_self.proto)
     unpacked_self.quality_proto = packed_self.quality_proto
+    local utilization = packed_self.collector_utilization
+    unpacked_self.collector_utilization = type(utilization) == "number" and utilization > 0 and utilization <= 100 and utilization or nil
     local distance = packed_self.collector_distance
     unpacked_self.collector_distance = type(distance) == "number" and distance >= 2 and distance <= 100 and distance or nil
     unpacked_self.ammo_quality = prototypes.quality[packed_self.ammo_quality or ""] and packed_self.ammo_quality or nil

@@ -16,6 +16,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('archive', type=Path)
     parser.add_argument('--graphics', action='store_true')
+    parser.add_argument('--graphics-case', choices=['testCollectorEstimates', 'testAsteroidChain'],
+                        default='testCollectorEstimates')
     args = parser.parse_args()
     executable = Path(os.environ['FACTORIO']).resolve()
     read_data = executable.parent.parent / 'data'
@@ -45,7 +47,7 @@ def main():
         config = userdata / 'config.ini'
         config.write_text(f'[path]\nread-data={read_data}\nwrite-data={userdata}\n'
                           f'[general]\nlocale={language}\n[other]\nhide-achievement-popups=true\n')
-        case_filter = 'testCollectorEstimates' if graphics else ''
+        case_filter = args.graphics_case if graphics else ''
         (probe / 'options.lua').write_text('return {configuration="normal", filter="' + case_filter
             + '", screenshots=' + ('true' if graphics else 'false') + '}\n')
         ticks = 80 if graphics else 1
@@ -60,9 +62,13 @@ def main():
         results = re.findall(r'FPTEST_RESULT (\d+) (\d+)', log)
         completed = len(results) == 1 and int(results[0][0]) > 0 and results[0][1] == '0'
         if graphics:
-            images = userdata / 'script-output/propulsion-ui'
-            completed = completed and all((images / (name + '.png')).is_file() for name in
-                ['collectors', 'collector-settings', 'compact', 'thrust', 'target', 'impulse', 'factoriopedia'])
+            if args.graphics_case == 'testAsteroidChain':
+                images = userdata / 'script-output/asteroid-chain'
+                expected = ['chain', 'collector', 'environment']
+            else:
+                images = userdata / 'script-output/propulsion-ui'
+                expected = ['collectors', 'collector-settings', 'compact', 'thrust', 'target', 'impulse', 'factoriopedia']
+            completed = completed and all((images / (name + '.png')).is_file() for name in expected)
         else:
             completed = completed and f'Performed {ticks} updates' in log
         if run.returncode or not completed:

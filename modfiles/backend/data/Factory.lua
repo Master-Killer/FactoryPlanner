@@ -12,6 +12,7 @@ local FactoryItem = require("backend.data.FactoryItem")
 ---@field archived boolean
 ---@field name string
 ---@field quantity_total boolean?
+---@field space_context {kind: "orbit" | "route", name: string}?
 ---@field blueprints_inventory LuaInventory
 ---@field notes string
 ---@field productivity_boni table<string, IntegerEffectValue>
@@ -253,6 +254,7 @@ end
 ---@field class "Factory"
 ---@field name string
 ---@field quantity_total boolean?
+---@field space_context {kind: "orbit" | "route", name: string}?
 ---@field blueprint_strings table<integer, string> sparse
 ---@field notes string
 ---@field productivity_boni table<string, IntegerEffectValue>

@@ -1,6 +1,6 @@
 # Reprendre la chaine astéroïdes → défense → collecte
 
-Conception révisée du 25 octobre 2026. La correction de l’icône des trajets est appliquée dans les sources. Le graphe décrit ci-dessous est la refonte proposée ; il n’est pas encore implémenté.
+Conception révisée du 25 octobre 2026. La première implémentation de la chaine est livrée en 2.2.32 ; ses fonctions vérifiées et ses limites sont décrites dans [le compte rendu de livraison](45-chaine-spatiale-implementation.md). Le présent document conserve la conception complète, notamment les étapes futures de simulation du trajet.
 
 ## Changement de modèle
 
@@ -131,4 +131,4 @@ La correction du groupe et des icônes de recettes de trajets est vérifiée par
 
 [Capture du sélecteur corrigé](/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/docs/images/asteroid-chain/route-picker.jpg).
 
-La refonte des recettes, des machines et du contexte reste à réaliser suivant le modèle décrit ici. L’archive 2.2.31 déjà produite conserve son contenu ; elle n’est pas remplacée par une archive portant le même numéro.
+La refonte des recettes, des machines et du contexte par fabrique est décrite dans le compte rendu 2.2.32. La défense exhaustive du parcours, les autres types d’armes et la demande automatique de poussée restent à compléter. L’archive 2.2.31 déjà produite conserve son contenu ; elle n’est pas remplacée par une archive portant le même numéro.

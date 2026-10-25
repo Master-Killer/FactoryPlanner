@@ -62,7 +62,8 @@ local function match_recipes(player, modal_data, proto)
         for recipe_id, _ in pairs(map) do
             local recipe = prototyper.util.find("recipes", recipe_id, nil)  ---@as FPRecipePrototype
             local force_recipe = force_recipes[recipe.name]
-            if recipe.asteroid_collection and modal_data.quality_name and modal_data.quality_name ~= "normal" then
+            if (recipe.asteroid_collection or recipe.asteroid_stage == "collection")
+                and modal_data.quality_name and modal_data.quality_name ~= "normal" then
                 goto skip_recipe
             end
 

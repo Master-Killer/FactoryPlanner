@@ -275,7 +275,7 @@ function Line:is_temperature_fully_configured()
     return true
 end
 
----@alias LineBlocker "disabled" | "unavailable_recipe" | "incompatible_recipe" | "incompatible_machine" | "unconfigured_temperature"
+---@alias LineBlocker "disabled" | "unavailable_recipe" | "incompatible_recipe" | "incompatible_machine" | "unconfigured_temperature" | "unconfigured_environment"
 
 --- Returns why this line can't take part in the calculation, or nil if it can
 ---@return LineBlocker?
@@ -307,6 +307,7 @@ end
 function Line:get_status()
     local blocker = self:get_blocker()
     if blocker ~= nil then return blocker end
+    if self.recipe.proto.asteroid_stage == "defence" and self.ineffective_weapon then return "ineffective_weapon" end
     if self.is_linearly_dependent then return "linearly_dependent" end
     if self.production_ratio > 0 then return nil end
 

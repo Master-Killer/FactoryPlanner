@@ -6,6 +6,17 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.32
+Date: 25. 10. 2026
+  Features:
+    - Plan immediate asteroid fragmentation with gun turrets, ammunition consumption, resistances and research bonuses.
+    - Recover floating chunks with real collectors, estimated cycle times, adjustable distance and utilization, electricity and construction counts.
+    - Select a shared orbit or route per factory and copy older collection plans into the new production chain.
+  Changes:
+    - Keep floating chunks distinct from inventory items and preserve existing collection sources for compatibility.
+    - Use the thruster icon for route selection and keep propulsion available as a separate production target.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.31
 Date: 25. 10. 2026
   Features:

@@ -1,5 +1,8 @@
 local profiles = require("backend.handlers.asteroid_profiles")
 local chain = {}
+local harmless = {["create-explosion"]=true, ["create-particle"]=true, ["create-smoke"]=true,
+    ["create-trivial-smoke"]=true, ["play-sound"]=true, ["camera-effect"]=true, ["damage"]=true,
+    ["destroy-decoratives"]=true, ["create-decorative"]=true}
 
 function chain.name(kind, name)
     return "custom-space-" .. kind .. "-" .. name
@@ -19,11 +22,14 @@ function chain.children(proto, catalog)
             kind, name = "chunk", effect.asteroid_name
         elseif effect.type == "create-entity" then
             local child = catalog.entity[effect.entity_name]
-            if child and child.type == "asteroid" then kind, name = "asteroid", child.name end
-        end
+            if child and child.type == "asteroid" then kind, name = "asteroid", child.name
+            elseif not child or (child.type ~= "explosion" and child.type ~= "corpse"
+                and child.type ~= "particle-source" and child.type ~= "smoke-with-trigger") then return nil end
+        elseif not harmless[effect.type] then return nil end
         if kind then
             if (effect.repeat_count_deviation or 0) ~= 0 or effect.trigger_created_entity
-                or effect.only_when_visible or effect.protected or effect.check_buildability then return nil end
+                or effect.only_when_visible or effect.protected or effect.check_buildability
+                or effect.tile_collision_mask and next(effect.tile_collision_mask.layers or {}) then return nil end
             local key = chain.name(kind, name)
             result[key] = (result[key] or 0) + (effect.probability or 1)
                 * (effect.repeat_count or 1) * (effect.offsets and #effect.offsets or 1)
@@ -36,12 +42,14 @@ end
 function chain.direct_damage(ammo)
     local result = {}
     for _, action in pairs(list(ammo.action)) do
-        if action.type ~= "direct" or (action.repeat_count or 1) ~= 1 then return nil end
+        if action.type ~= "direct" or (action.repeat_count or 1) ~= 1 or (action.probability or 1) ~= 1 then return nil end
         for _, delivery in pairs(list(action.action_delivery)) do
             if delivery.type ~= "instant" then return nil end
             for _, effect in pairs(list(delivery.target_effects)) do
                 if effect.type == "damage" then
-                    if (effect.probability or 1) ~= 1 then return nil end
+                    if (effect.probability or 1) ~= 1 or (effect.repeat_count or 1) ~= 1
+                        or (effect.repeat_count_deviation or 0) ~= 0
+                        or (effect.lower_damage_modifier or 1) ~= 1 or (effect.upper_damage_modifier or 1) ~= 1 then return nil end
                     result[#result+1] = effect.damage
                 elseif effect.type ~= "create-entity" and effect.type ~= "create-explosion" and effect.type ~= "activate-impact" then return nil end
             end
@@ -150,15 +158,17 @@ function chain.resolve(line, factory, force)
     elseif recipe.asteroid_stage == "defence" then
         local shots = chain.shots(prototypes.entity[recipe.asteroid_target], recipe.asteroid_weapon,
             force, prototypes.quality[line.machine.ammo_quality or "normal"] or prototypes.quality.normal)
+        local speed_bonus = 1 + force.get_gun_speed_modifier(recipe.asteroid_weapon.category)
+        line.ineffective_weapon = not shots or speed_bonus <= 0
+        if line.ineffective_weapon then return {}, {}, 1 end
         local ingredients = {{type="entity", name=chain.name("asteroid", recipe.asteroid_target), amount=1},
             {type="item", name=recipe.asteroid_weapon.ammo, quality=line.machine.ammo_quality or "normal",
                 amount=shots * recipe.asteroid_weapon.consumption / recipe.asteroid_weapon.magazine_size}}
-        local speed_bonus = 1 + force.get_gun_speed_modifier(recipe.asteroid_weapon.category)
         return recipe.products, ingredients, shots * recipe.asteroid_weapon.cooldown / 60 / speed_bonus
     elseif recipe.asteroid_stage == "collection" then
         local proto = prototypes.entity[line.machine.proto.name]
         local cycle = chain.collector_cycle(proto, prototypes.quality[line.machine.quality_proto.name],
-            line.machine.collector_distance or 10)
+            line.machine.collector_distance or 10) / ((line.machine.collector_utilization or 100) / 100)
         return recipe.products, recipe.ingredients, cycle
     end
 end

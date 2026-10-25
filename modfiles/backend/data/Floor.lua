@@ -227,6 +227,11 @@ end
 
 ---@return FPLocationPrototype
 function Floor:get_current_location()
+    local factory = lib.get_ancestor(self, "Factory")
+    if factory.space_context then
+        local platform = prototyper.util.find("locations", "space-platform")
+        if platform then return platform end
+    end
     if not self.current_location then
         local district = lib.get_ancestor(self, "District")  ---@as District
         self.current_location = district.location_proto  ---@as FPLocationPrototype

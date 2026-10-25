@@ -126,7 +126,10 @@ local function reset_machine(player)
         return
     end
     machine:reset(player)
-    if modal_data.modal_elements.collector_distance then modal_data.modal_elements.collector_distance.text = "10" end
+    if modal_data.modal_elements.collector_distance then
+        modal_data.modal_elements.collector_distance.text = "10"
+        modal_data.modal_elements.collector_utilization.text = "100"
+    end
     if modal_data.modal_elements.ammo_quality then modal_data.modal_elements.ammo_quality.elem_value = "normal" end
 
     -- Some manual refreshing which don't have their own method
@@ -297,6 +300,13 @@ local function open_machine_dialog(player, modal_data)
             tags={mod="fp", on_gui_text_changed="collector_distance_changed"}, tooltip={"fp.collector_cycle_tt"}}
         field.style.width = 100
         modal_data.modal_elements.collector_distance = field
+        local usage_row = content_frame.add{type="flow", direction="horizontal"}
+        usage_row.style.vertical_align = "center"
+        usage_row.add{type="label", caption={"fp.collector_utilization"}, tooltip={"fp.collector_utilization_tt"}}
+        local usage = usage_row.add{type="textfield", text=tostring(modal_data.object.collector_utilization or 100),
+            tags={mod="fp", on_gui_text_changed="collector_distance_changed"}, tooltip={"fp.collector_utilization_tt"}}
+        usage.style.width = 100
+        modal_data.modal_elements.collector_utilization = usage
         local description = content_frame.add{type="label", caption={"fp.collector_cycle_summary"}, tooltip={"fp.collector_cycle_tt"}}
         description.style.single_line = false
         description.style.maximal_width = 550
@@ -331,7 +341,10 @@ local function close_machine_dialog(player, action)
             machine.collector_rate = rate and rate > 0 and rate < math.huge and rate or nil
         end
         local distance_field = modal_data.modal_elements.collector_distance
-        if distance_field then machine.collector_distance = lib.gui.parse_expression_field(distance_field, true) end
+        if distance_field then
+            machine.collector_distance = lib.gui.parse_expression_field(distance_field, true)
+            machine.collector_utilization = lib.gui.parse_expression_field(modal_data.modal_elements.collector_utilization, true)
+        end
         local ammo_selector = modal_data.modal_elements.ammo_quality
         if ammo_selector then machine.ammo_quality = ammo_selector.elem_value or "normal" end
         local selector = modal_data.modal_elements.recipe_quality_selector
@@ -368,7 +381,9 @@ listeners.gui = {
         handler = function(player)
             local elements = lib.globals.modal_elements(player)
             local distance = lib.gui.parse_expression_field(elements.collector_distance, true)
-            modal_dialog.set_submit_button_state(elements, distance ~= nil and distance >= 2 and distance <= 100,
+            local usage = lib.gui.parse_expression_field(elements.collector_utilization, true)
+            modal_dialog.set_submit_button_state(elements, distance ~= nil and distance >= 2 and distance <= 100
+                and usage ~= nil and usage > 0 and usage <= 100,
                 {"fp.collector_distance_invalid"})
         end
     },{

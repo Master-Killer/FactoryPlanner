@@ -142,7 +142,7 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
     if status == "disabled" then
         color = "red"
     elseif status == "unavailable_recipe" or status == "incompatible_recipe" or status == "incompatible_machine"
-            or status == "unconfigured_temperature" or status == "unconfigured_environment" or status == "linearly_dependent" or status == "solver_error" then
+            or status == "unconfigured_temperature" or status == "unconfigured_environment" or status == "ineffective_weapon" or status == "linearly_dependent" or status == "solver_error" then
         color = "orange"
     end
 

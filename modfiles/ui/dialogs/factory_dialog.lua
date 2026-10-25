@@ -1,3 +1,5 @@
+local collection = require("ui.components.collection")
+
 ---@class FactoryDialogModalData: ModalData
 ---@field factory_id ObjectID
 ---@field factory Factory?
@@ -27,6 +29,16 @@ local function open_factory_dialog(player, modal_data)
             caption={"fp.quality_future_mode"}, tooltip={"fp.quality_future_mode_tt"},
             state=modal_data.factory.quality_future_mode or false,
             enabled=not modal_data.factory.archived}
+    end
+
+    if modal_data.factory then
+        local context, count = collection.legacy_context(modal_data.factory)
+        if count > 0 then
+            table_content.add{type="label", caption={"fp.asteroid_legacy"}}
+            modal_data.modal_elements.convert_collection = table_content.add{type="checkbox", state=false,
+                caption={"fp.asteroid_convert_copy"}, tooltip={context and "fp.asteroid_convert_tt" or "fp.asteroid_convert_mixed"},
+                enabled=context ~= nil and not modal_data.factory.archived}
+        end
     end
 
     if #(storage.asteroid_environments or {}) > 0 then
@@ -104,6 +116,12 @@ local function close_factory_dialog(player, action)
                 lib.context.set(player, adjacent_factory or current_district)
                 solver.update(player, factory)  -- surface conditions change things
             end
+        end
+
+        local conversion = modal_data.modal_elements.convert_collection
+        if conversion and conversion.state then
+            local converted = collection.convert_factory(player, modal_data.factory)
+            if not converted then player.print({"fp.asteroid_convert_failed"}) end
         end
 
         lib.gui.run_refresh(player, "all")
