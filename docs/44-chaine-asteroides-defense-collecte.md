@@ -1,6 +1,6 @@
 # Reprendre la chaine astéroïdes → défense → collecte
 
-Conception révisée du 25 octobre 2026. La première implémentation de la chaine est livrée en 2.2.32 ; ses fonctions vérifiées et ses limites sont décrites dans [le compte rendu de livraison](45-chaine-spatiale-implementation.md). Le présent document conserve la conception complète, notamment les étapes futures de simulation du trajet.
+Conception révisée du 25 octobre 2026. Le parcours utilisateur actuel est décrit dans [la correction 2.2.33](46-collecte-automatique-orbite-trajet.md). La première implémentation de la chaine est livrée en 2.2.32 ; ses fonctions vérifiées et ses limites sont décrites dans [le compte rendu de livraison](45-chaine-spatiale-implementation.md). Le présent document conserve la conception complète, notamment les étapes futures de simulation du trajet.
 
 ## Changement de modèle
 

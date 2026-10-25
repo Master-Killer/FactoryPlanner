@@ -6,6 +6,17 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.33
+Date: 25. 10. 2026
+  Changes:
+    - Integrate orbital and route encounters directly into factory calculations, without a separate environment-source line.
+    - Calculate collector cycles automatically from capture geometry and machine quality, with no manual capture-rate or utilization input.
+    - Show the orbit or route selector in the factory header and migrate older collection lines automatically.
+  Bugfixes:
+    - Restore fragment recovery in the recipe picker and calculate the supplied space-science chain without external fragments.
+    - Exclude asteroid transformations unavailable in the selected orbit or route.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.32
 Date: 25. 10. 2026
   Features:

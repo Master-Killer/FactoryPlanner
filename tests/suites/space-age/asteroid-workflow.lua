@@ -122,6 +122,7 @@ return {check=function(context)
     assert(nested:validate(player));solver.update(player,nested)
     assert(not nested.top_floor.solver_error,tostring(nested.top_floor.solver_error))
     assert(helpers.approx(nested.first.amount,0.5),'Nested source migration '..nested.first.amount)
+    fragment_inputs(nested)
     -- New factories use the same workflow; choosing a context is the only setup required.
     for _,engine in ipairs{'sequential','gaussian','simplex'} do
         local other=c.Factory.init('Automatic collection '..engine,engine);attach(c,player,other)

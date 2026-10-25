@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify collection profiles across an actual save and a fresh Factorio process."""
+import argparse
 import hashlib
 import importlib.util
 import json
@@ -18,6 +19,9 @@ spec.loader.exec_module(native)
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upgrade-from", type=Path)
+    args=parser.parse_args()
     executable=Path(os.environ['FACTORIO']).resolve()
     os.environ.setdefault('FACTORIO_USERDATA','/private/tmp/fp-quality-no-user-config')
     os.environ.pop('FACTORIO_GUI_LAUNCH',None)
@@ -29,7 +33,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix='fp-asteroid-save-',dir='/private/tmp') as temporary:
         workspace=Path(temporary)
         mods=workspace/'mods';mods.mkdir()
-        shutil.copytree(ROOT/'modfiles',mods/'factoryplanner')
+        if args.upgrade_from:
+            shutil.copyfile(args.upgrade_from,mods/args.upgrade_from.name)
+        else:
+            shutil.copytree(ROOT/'modfiles',mods/'factoryplanner')
         tester=mods/'factoryplanner-test';tester.mkdir()
         (tester/'info.json').write_text(json.dumps({'name':'factoryplanner-test','version':'2.1.0',
             'title':'Asteroid persistence validation','author':'test','factorio_version':'2.1',
@@ -47,6 +54,9 @@ def main():
         source=ROOT/'tests/test.zip'
         fixture_digest=hashlib.sha256(source.read_bytes()).digest()
         for phase in ['seed','reloaded']:
+            if phase=='reloaded' and args.upgrade_from:
+                (mods/args.upgrade_from.name).unlink()
+                shutil.copytree(ROOT/'modfiles',mods/'factoryplanner')
             destination=instance/'saves'/f'{run_id}-{phase}.zip'
             assert not destination.exists()
             # Factorio also saves back to its input on /quit; preserve every reference archive.
@@ -60,7 +70,7 @@ def main():
             'Le premier importe l’usine de science spatiale fournie dans deux plans, ajoute une collecte '
             'en orbite de Nauvis et une collecte du trajet Nauvis–Vulcanus, puis écrit une sauvegarde réelle. '
             'Le second recharge cette sauvegarde et vérifie les deux profils, les débits enregistrés, '
-            'les qualités des machines et le résultat après recalcul. Les deux archives sauvegardées sont contrôlées.\n')
+            'les qualités des machines et le résultat après recalcul. En mode mise à jour, la seconde instance charge le nouveau code et vérifie la conversion automatique des anciennes sources. Les deux archives sauvegardées sont contrôlées.\n')
         print(f'Sauvegarde et rechargement natifs conformes ; rapport : {evidence / "report.md"}')
 
 

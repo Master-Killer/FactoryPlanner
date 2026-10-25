@@ -39,14 +39,27 @@ local function check()
                 if expected then
                     seen=seen+1
                     assert(factory.valid and factory.parent.location_proto.name=='space-platform')
-                    local source=factory.top_floor:find_last()
-                    assert(source.recipe.proto.name==expected.recipe and source.machine.proto.virtual_source)
-                    assert(close(source.production_ratio,expected.amount),'Saved collection flow must survive reload')
+                    local kind=expected.recipe:find('impostor%-asteroid%-orbit%-') and 'orbit' or 'route'
+                    local name=kind=='orbit' and 'nauvis' or 'nauvis-vulcanus'
+                    assert(factory.space_context and factory.space_context.kind==kind and factory.space_context.name==name,
+                        'The previous source must set the factory context during the actual load')
+                    for line in factory.top_floor:iterator() do
+                        assert(not line.machine.proto.virtual_source,'No environment source should remain after load')
+                    end
                     solver.update(player,factory)
                     assert(not factory.top_floor.solver_error and close(factory.first.amount,100))
-                    assert(close(source.production_ratio,expected.amount),'Recalculation must preserve the saved balance')
+                    local counts={}
                     for line in factory.top_floor:iterator() do
-                        if line~=source then assert(line.machine.quality_proto.name=='rare') end
+                        if line.recipe.proto.asteroid_stage then counts[line.recipe.proto.name]=line.machine.amount
+                        else assert(line.machine.quality_proto.name=='rare') end
+                    end
+                    solver.update(player,factory)
+                    for line in factory.top_floor:iterator() do
+                        local amount=counts[line.recipe.proto.name]
+                        if amount then assert(close(line.machine.amount,amount),'Repeated solve must preserve automatic collector counts') end
+                    end
+                    for _,item in pairs(factory.top_floor.ingredients) do
+                        assert(not item.proto.spatial and not item.proto.name:find('asteroid%-chunk'), 'No external asteroid fragments')
                     end
                 end
             end

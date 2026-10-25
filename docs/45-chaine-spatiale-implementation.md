@@ -1,5 +1,7 @@
 # Chaine spatiale de production — 2.2.32
 
+Ce document décrit la version 2.2.32. Le parcours et les réglages de collecte sont remplacés par [la correction 2.2.33](46-collecte-automatique-orbite-trajet.md).
+
 ## Comportement livré
 
 La collecte n’est plus proposée comme une source de fragments entièrement transformés. Le sélecteur présente les étapes de récupération et de fragmentation :

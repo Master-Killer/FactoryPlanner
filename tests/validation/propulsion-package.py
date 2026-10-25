@@ -16,8 +16,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('archive', type=Path)
     parser.add_argument('--graphics', action='store_true')
-    parser.add_argument('--graphics-case', choices=['testCollectorEstimates', 'testAsteroidChain'],
-                        default='testCollectorEstimates')
+    parser.add_argument('--graphics-case', choices=['testAsteroidWorkflow'],
+                        default='testAsteroidWorkflow')
     args = parser.parse_args()
     executable = Path(os.environ['FACTORIO']).resolve()
     read_data = executable.parent.parent / 'data'
@@ -62,12 +62,8 @@ def main():
         results = re.findall(r'FPTEST_RESULT (\d+) (\d+)', log)
         completed = len(results) == 1 and int(results[0][0]) > 0 and results[0][1] == '0'
         if graphics:
-            if args.graphics_case == 'testAsteroidChain':
-                images = userdata / 'script-output/asteroid-chain'
-                expected = ['chain', 'collector', 'environment']
-            else:
-                images = userdata / 'script-output/propulsion-ui'
-                expected = ['collectors', 'collector-settings', 'compact', 'thrust', 'target', 'impulse', 'factoriopedia']
+            images = userdata / 'script-output/asteroid-workflow'
+            expected = ['science', 'collector', 'picker', 'context']
             completed = completed and all((images / (name + '.png')).is_file() for name in expected)
         else:
             completed = completed and f'Performed {ticks} updates' in log
