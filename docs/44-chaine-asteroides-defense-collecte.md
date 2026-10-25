@@ -81,14 +81,9 @@ La valeur saisie « fragments/s par collecteur » de la 2.2.31 ne constitue donc
 
 Le choix de l’environnement doit quitter le sélecteur de recettes de fragments. Les recettes de destruction et de collecte sont les mêmes sur plusieurs parcours ; c’est la disponibilité des différentes matières et tailles, ainsi que les conditions de déplacement, qui changent.
 
-Deux emplacements possibles :
+**Décision validée le 25 octobre 2026 : par fabrique.** Chaque fabrique possède un contexte unique, partagé par sa défense, sa collecte et sa propulsion. Un même district peut ainsi comparer plusieurs parcours.
 
-| Emplacement | Conséquence |
-| --- | --- |
-| **Par fabrique — proposition recommandée** | Une chaine de plateforme possède un contexte unique, partagé par sa défense, sa collecte et sa propulsion. Un même district peut comparer plusieurs parcours. |
-| Par district | Toutes les fabriques du district partagent le parcours ; comparer deux variantes demande deux districts. |
-
-Le choix par fabrique s’ajouterait aux paramètres existants, sans créer une recette de collecte par destination :
+Le contexte devra être enregistré avec la fabrique et conservé lors de sa copie et de son export/import. Il s’ajoutera aux paramètres existants, sans créer une recette de collecte par destination :
 
 ```text
 Fabrique : Plateforme de science
