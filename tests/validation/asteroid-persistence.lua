@@ -41,11 +41,18 @@ local function check()
                     assert(factory.valid and factory.parent.location_proto.name=='space-platform')
                     local kind=expected.recipe:find('impostor%-asteroid%-orbit%-') and 'orbit' or 'route'
                     local name=kind=='orbit' and 'nauvis' or 'nauvis-vulcanus'
-                    assert(factory.space_context and factory.space_context.kind==kind and factory.space_context.name==name,
-                        'The previous source must set the factory context during the actual load')
+                    assert(not factory.space_context, 'Origins must be recipes after the actual load')
+                    local collectors, origins = 0, 0
                     for line in factory.top_floor:iterator() do
-                        assert(not line.machine.proto.virtual_source,'No environment source should remain after load')
+                        local recipe = line.recipe.proto
+                        assert(not recipe.asteroid_collection and recipe.asteroid_stage~='arrivals')
+                        if recipe.shared_collection then collectors=collectors+1 end
+                        if recipe.space_origin then
+                            assert(recipe.space_origin.kind==kind and recipe.space_origin.name==name)
+                            origins=origins+1
+                        end
                     end
+                    assert(collectors==1 and origins>0, 'One shared collector and explicit origins must survive loading')
                     solver.update(player,factory)
                     assert(not factory.top_floor.solver_error and close(factory.first.amount,100))
                     local counts={}

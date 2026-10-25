@@ -89,7 +89,7 @@ return {
         local collector
         for l in factory.top_floor:iterator() do
             if l.recipe.proto.asteroid_stage=='collection' then collector=l
-            else
+            elseif not l.recipe.proto.asteroid_stage then
                 assert(l.machine.quality_proto.name=='rare')
                 assert(l.machine.module_set:count()==1)
             end

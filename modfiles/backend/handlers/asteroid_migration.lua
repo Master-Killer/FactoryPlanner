@@ -2,67 +2,91 @@ local Line = require("backend.data.Line")
 local chain = require("backend.handlers.asteroid_chain")
 local migration = {}
 
--- Upgrade old collection lines in place; factory targets and unrelated production stay intact.
+-- Preserve production and settings while upgrading the previous collection models.
 function migration.run(factory, player)
-    local old_lines, selected, mixed = {}, nil, false
+    local changed = false
+    local function insert(floor, recipe, before, old)
+        local line = Line.init(recipe)
+        floor:insert(line, before, "previous")
+        line:change_machine_to_default(player)
+        if old then
+            line.active, line.done, line.comment = old.active, old.done, old.comment
+            if line.recipe.proto.shared_collection and old.machine.proto.asteroid_collector then
+                line.machine.quality_proto = old.machine.quality_proto
+            end
+        end
+        line:validate(player)
+        return line
+    end
     local function scan(floor)
+        local obsolete, collection, origins = {}, nil, {}
         for line in floor:iterator() do
-            if line.class == "Floor" then scan(line)
-            elseif line.recipe.proto.asteroid_collection or line.recipe.proto.asteroid_stage == "arrivals" then
-                old_lines[#old_lines+1] = line
-                local kind = line.recipe.proto.asteroid_collection
-                if kind then
-                    local name = line.recipe.proto.name:sub(#("impostor-asteroid-" .. kind .. "-") + 1)
-                    if selected and (selected.kind ~= kind or selected.name ~= name) then mixed = true end
-                    selected = {kind=kind, name=name}
+            local recipe = line.class == "Line" and line.recipe.proto
+            if not recipe then scan(line)
+            elseif recipe.shared_collection then collection = line
+            elseif recipe.asteroid_stage == "collection" or recipe.asteroid_stage == "arrivals" or recipe.asteroid_collection then
+                obsolete[#obsolete+1] = line
+                local origin = factory.space_context
+                if recipe.asteroid_collection then
+                    local kind = recipe.asteroid_collection
+                    origin = {kind=kind, name=recipe.name:sub(#("impostor-asteroid-" .. kind .. "-")+1)}
                 end
+                if origin then origins[origin.kind .. "-" .. origin.name] = origin end
+            end
+        end
+        for _, old in ipairs(obsolete) do
+            if old.recipe.proto.asteroid_stage ~= "arrivals" and not collection then
+                collection = insert(floor, assert(prototyper.util.find("recipes", "impostor-collect-asteroids")), old, old)
+            elseif collection and old.comment ~= "" then
+                collection.comment = collection.comment == "" and old.comment or collection.comment .. "\n" .. old.comment
+            end
+            floor:remove(old, true)
+            changed = true
+        end
+        for key, origin in pairs(origins) do
+            local environment = chain.environment(origin)
+            local sizes = {}
+            for _, product in ipairs(environment and environment.products or {}) do
+                local size = product.name:find("custom-space-chunk-", 1, true) and "chunks"
+                    or product.name:match("^custom%-space%-asteroid%-(%w+)%-")
+                if size then sizes[size] = true end
+            end
+            if environment then
+                for size in pairs(sizes) do
+                    local recipe = prototyper.util.find("recipes", "impostor-space-" .. key .. "-" .. size)
+                    local exists = false
+                    for line in floor:iterator() do
+                        if line.class == "Line" and line.recipe.proto.name == recipe.name then exists = true end
+                    end
+                    if not exists then insert(floor, recipe) end
+                end
+                -- Legacy flattened recipes implicitly included every destruction size.
+                local seen = {}
+                local function visit(name)
+                    if seen[name] then return end
+                    seen[name] = true
+                    local asteroid = name:match("^custom%-space%-asteroid%-(.+)$")
+                    if not asteroid then return end
+                    local destruction = prototyper.util.find("recipes", "impostor-destroy-" .. asteroid .. "-gun-turret-firearm-magazine")
+                    if not destruction then return end
+                    for _, child in ipairs(destruction.products) do visit(child.name) end
+                    for line in floor:iterator() do
+                        if line.class == "Line" and line.recipe.proto.asteroid_target == asteroid then return end
+                    end
+                    insert(floor, destruction)
+                end
+                local environment = chain.environment(origin)
+                for _, product in ipairs(environment and environment.products or {}) do visit(product.name) end
             end
         end
     end
     scan(factory.top_floor)
-    if #old_lines == 0 then return false end
-    if not factory.space_context and selected and not mixed then factory.space_context = selected end
-    for _, old in ipairs(old_lines) do
-        local floor = old.parent
-        if old.recipe.proto.asteroid_collection then
-            local recipes, seen = {}, {}
-            local function include(name)
-                if seen[name] then return end
-                seen[name] = true
-                local chunk = name:match("^custom%-space%-chunk%-(.+)$")
-                local asteroid = name:match("^custom%-space%-asteroid%-(.+)$")
-                local recipe_name = chunk and "impostor-collect-" .. chunk or asteroid
-                    and "impostor-destroy-" .. asteroid .. "-gun-turret-firearm-magazine"
-                local recipe = recipe_name and prototyper.util.find("recipes", recipe_name)
-                if not recipe then return end
-                for _, product in ipairs(recipe.products) do
-                    if product.type == "entity" then include(product.name) end
-                end
-                recipes[#recipes+1] = recipe
-            end
-            local environment = chain.environment(factory.space_context)
-            if environment then
-                for _, product in ipairs(environment.products) do include(product.name) end
-            else
-                for _, product in ipairs(old.recipe.proto.products) do
-                    if product.type == "item" then include(chain.name("chunk", product.name)) end
-                end
-            end
-            for index, recipe in ipairs(recipes) do
-                local line = Line.init(recipe)
-                floor:insert(line, old, "previous")
-                line:change_machine_to_default(player)
-                line:validate(player)
-                line.active, line.done = old.active, old.done
-                if index == 1 then line.comment = old.comment end
-            end
-        end
-        floor:remove(old, true)
-        if not floor.first and floor.level > 1 then floor.parent:remove(floor, true) end
+    if changed then
+        factory.space_context = nil
+        factory.top_floor:reset_location()
+        factory:clear_solver_cache()
     end
-    factory.top_floor:reset_location()
-    factory:clear_solver_cache()
-    return true
+    return changed
 end
 
 return migration

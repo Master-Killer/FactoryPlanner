@@ -1,4 +1,3 @@
-local asteroid_chain = require("backend.handlers.asteroid_chain")
 local Object = require("backend.data.Object")
 local Recipe = require("backend.data.Recipe")
 local Machine = require("backend.data.Machine")
@@ -285,13 +284,6 @@ function Line:get_blocker()
     ---@cast self.recipe.proto FPRecipePrototype
     ---@cast self.machine.proto FPMachinePrototype
 
-    if self.recipe.proto.asteroid_stage then
-        local factory = self.parent
-        while factory.class ~= "Factory" do factory = factory.parent end
-        if not asteroid_chain.environment(factory.space_context) then return "unconfigured_environment" end
-        if not asteroid_chain.recipe_available(self.recipe.proto, factory.space_context) then return "incompatible_environment" end
-    end
-
     local location = self.parent:get_current_location().name
     if not self.recipe.proto.compatible_locations[location] then return "incompatible_recipe" end
     if not self.machine.proto.compatible_locations[location] then return "incompatible_machine" end
@@ -309,6 +301,7 @@ function Line:get_status()
     local blocker = self:get_blocker()
     if blocker ~= nil then return blocker end
     if self.recipe.proto.asteroid_stage == "defence" and self.ineffective_weapon then return "ineffective_weapon" end
+    if self.missing_spatial_source then return "missing_spatial_source" end
     if self.is_linearly_dependent then return "linearly_dependent" end
     if self.production_ratio > 0 then return nil end
 

@@ -228,7 +228,7 @@ end
 ---@return FPLocationPrototype
 function Floor:get_current_location()
     local factory = lib.get_ancestor(self, "Factory")
-    if factory.space_context then
+    if factory.space_context or factory:has_spatial_recipes() then
         local platform = prototyper.util.find("locations", "space-platform")
         if platform then return platform end
     end

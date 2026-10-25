@@ -1,4 +1,3 @@
-local asteroid_chain = require("backend.handlers.asteroid_chain")
 local Line = require("backend.data.Line")
 
 local RECIPES_PER_ROW = 6
@@ -68,10 +67,8 @@ local function match_recipes(player, modal_data, proto)
                 goto skip_recipe
             end
 
-            if recipe.asteroid_stage == "arrivals" or recipe.asteroid_collection then goto skip_recipe end
-            local factory = lib.context.get(player, "Factory")
-            if recipe.asteroid_stage and factory.space_context
-                and not asteroid_chain.recipe_available(recipe, factory.space_context) then goto skip_recipe end
+            if recipe.asteroid_stage == "arrivals" or recipe.asteroid_collection
+                or recipe.asteroid_stage == "collection" and not recipe.shared_collection then goto skip_recipe end
 
             if recipe.custom then
                 local recipe_enabled = lib.availability.is_recipe_unlocked(force, recipe, unlock_cache)

@@ -48,6 +48,8 @@ function simplex_engine.solve_floor(factory_data, floor_id)
             cost = cost * objective_vector.fluid_modifier
         end
         if item.type == "entity" then
+            -- Uncaptured fragments and untargeted asteroids have no disposal cost.
+            if direction == "out" and item.name:sub(1, 13) == "custom-space-" then return 0 end
             if lib.is_special_power_item(item.name) then
                 cost = cost * objective_vector.energy_modifier
             elseif direction == "in" then  -- assume ingredient entity is a resource
@@ -152,13 +154,13 @@ function simplex_engine.solve_floor(factory_data, floor_id)
         for _, line_data in pairs(relevant_line_data) do
             if line_data.machine_requirement then
                 local limit = line_data.machine_requirement.count
-                tableau:add_line_constraint(line_data.id, "==", limit, objective_vector.machine_limit)
+                tableau:add_line_constraint(line_data.id, "==", limit, objective_vector.machine_limit, line_data.collection_capacity)
             end
         end
     else
         -- Artificially limit the top line to one machine so we get a solution for this subfloor
         local _, line_data = next(relevant_line_data)  ---@cast line_data -nil
-        tableau:add_line_constraint(line_data.id, "==", 1, objective_vector.target_machine)
+        tableau:add_line_constraint(line_data.id, "==", 1, objective_vector.target_machine, line_data.collection_capacity)
     end
 
     -- Solve the tableau

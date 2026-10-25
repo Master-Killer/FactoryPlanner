@@ -29,22 +29,6 @@ local function open_factory_dialog(player, modal_data)
             enabled=not modal_data.factory.archived}
     end
 
-    if #(storage.asteroid_environments or {}) > 0 then
-        table_content.add{type="label", caption={"fp.space_context"}, tooltip={"fp.space_context_tt"}}
-        local items, selected = {{"fp.space_context_none"}}, 1
-        modal_data.space_contexts = {}
-        for _, environment in ipairs(storage.asteroid_environments) do
-            local proto = (environment.kind == "orbit" and prototypes.space_location or prototypes.space_connection)[environment.name]
-            local icon = environment.kind == "route" and "entity/thruster" or "space-location/" .. environment.name
-            items[#items+1] = {"", "[img=" .. icon .. "] ", {"fp.space_context_" .. environment.kind, proto.localised_name}}
-            modal_data.space_contexts[#items] = {kind=environment.kind, name=environment.name}
-            local current = modal_data.factory and modal_data.factory.space_context
-            if current and current.kind == environment.kind and current.name == environment.name then selected = #items end
-        end
-        modal_data.modal_elements.space_context = table_content.add{type="drop-down", items=items,
-            selected_index=selected, enabled=not modal_data.factory or not modal_data.factory.archived}
-    end
-
     if modal_data.factory then
         table_content.add{type="label", caption={"fp.info_label", {"fp.pu_district", 1}},
             tooltip={"fp.factory_dialog_district_tt"}}
@@ -75,13 +59,9 @@ local function close_factory_dialog(player, action)
 
         if modal_data.factory == nil then
             local factory = factory_list.add_factory(player, factory_name, nil)
-            local selector = modal_data.modal_elements.space_context
-            factory.space_context = selector and modal_data.space_contexts[selector.selected_index] or nil
         else
             local factory = modal_data.factory
             factory.name = factory_name
-            local selector = modal_data.modal_elements.space_context
-            if selector then factory.space_context = modal_data.space_contexts[selector.selected_index] end
             factory:clear_solver_cache()
             solver.update(player, factory)
             if modal_data.modal_elements.quality_future_mode then

@@ -369,4 +369,18 @@ function Factory:repair(player)
     return self.valid
 end
 
+
+-- Spatial recipes carry their own provenance and require a platform location.
+function Factory:has_spatial_recipes()
+    local function scan(floor)
+        for line in floor:iterator() do
+            if line.class == "Floor" then
+                if scan(line) then return true end
+            elseif line.recipe.proto.asteroid_stage or line.recipe.proto.propulsion_fill then return true end
+        end
+        return false
+    end
+    return scan(self.top_floor)
+end
+
 return {init = init, unpack = unpack}

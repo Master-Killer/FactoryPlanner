@@ -36,16 +36,6 @@ local function refresh_production_bar(player)
         production_bar_elements.validity_label.visible = invalid_factory_selected
     end
 
-    local selector = production_bar_elements.space_context
-    selector.visible = not districts_view and factory ~= nil and #(storage.asteroid_environments or {}) > 0
-    if selector.visible then
-        local context = factory.space_context
-        local proto = context and (context.kind == "orbit" and prototypes.space_location or prototypes.space_connection)[context.name]
-        selector.caption = proto and {"", "[img=" .. (context.kind == "route" and "entity/thruster" or "space-location/" .. context.name)
-            .. "] ", {"fp.space_context_" .. context.kind, proto.localised_name}, " ▾"} or {"fp.space_context_choose"}
-        selector.enabled = not factory.archived
-    end
-
     ui_state.main_elements.views_flow.visible = not invalid_factory_selected
 end
 
@@ -78,12 +68,6 @@ local function build_production_bar(player)
     label_invalid.style.top_margin = 4
     main_elements.production_bar["validity_label"] = label_invalid
 
-    main_elements.production_bar.space_context = flow_factory.add{type="button", style="tool_button",
-        caption={"fp.space_context_choose"}, tooltip={"fp.space_context_automatic_tt"},
-        tags={mod="fp", on_gui_click="choose_factory_space_context"}}
-    main_elements.production_bar.space_context.style.height = 26
-    main_elements.production_bar.space_context.style.maximal_width = 410
-
     -- District bar
     local flow_districts = subheader.add{type="flow", direction="horizontal"}
     main_elements.production_bar["district_flow"] = flow_districts
@@ -110,13 +94,7 @@ end
 local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
-    on_gui_click = {{
-        name="choose_factory_space_context",
-        handler=function(player)
-            local factory = lib.context.get(player, "Factory")
-            if factory then lib.gui.open_dialog(player, {dialog="factory", modal_data={factory_id=factory.id}}) end
-        end
-    },
+    on_gui_click = {
         {
             name = "refresh_production",
             timeout = 20,

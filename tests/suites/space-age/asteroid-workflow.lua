@@ -23,125 +23,127 @@ end
 return {check=function(context)
     local c,player=context.classes,game.players[1]
     player.force.research_all_technologies()
-    -- The user's actual export, retaining rare machines/modules and the 100 science/s target.
     local imported,err=lib.porter.process_export_string(player,export);assert(imported,err)
-    local factory=imported.factories[1];attach(c,player,factory)
-    assert(factory:validate(player))
+    local factory=imported.factories[1];attach(c,player,factory);assert(factory:validate(player))
     local original={}
     for line in factory.top_floor:iterator() do original[line.id]={quality=line.machine.quality_proto.name,modules=line.machine.module_set:count()} end
-    local old=add(c,player,factory,'impostor-asteroid-orbit-nauvis')
-    old.comment='Original collection comment'
-    local legacy_export=lib.porter.generate_export_string({factory})
-    local legacy_import=assert(lib.porter.process_export_string(player,legacy_export)).factories[1]
-    attach(c,player,legacy_import);assert(legacy_import:validate(player));solver.update(player,legacy_import)
-    assert(legacy_import.space_context.name=='nauvis' and helpers.approx(legacy_import.first.amount,100))
-    for l in legacy_import.top_floor:iterator() do assert(not l.machine.proto.virtual_source) end
-    attach(c,player,factory)
+    local old=add(c,player,factory,'impostor-asteroid-orbit-nauvis');old.comment='Original collection comment'
     solver.update(player,factory)
-    assert(factory.space_context.kind=='orbit' and factory.space_context.name=='nauvis')
+    assert(not factory.space_context)
     assert(not factory.top_floor.solver_error,tostring(factory.top_floor.solver_error))
     assert(helpers.approx(factory.first.amount,100),'Science target '..factory.first.amount)
     fragment_inputs(factory)
-    local collector, count
-    count=0
+    local collector,source,count=nil,nil,0
     for line in factory.top_floor:iterator() do
-        assert(not line.recipe.proto.asteroid_collection and line.recipe.proto.asteroid_stage~='arrivals')
         if original[line.id] then
             assert(line.machine.quality_proto.name==original[line.id].quality)
             assert(line.machine.module_set:count()==original[line.id].modules)
-        elseif line.recipe.proto.asteroid_stage=='collection' then
-            count=count+1;collector=line
-            assert(line.machine.amount>0)
-        end
+        elseif line.recipe.proto.shared_collection then count=count+1;collector=line
+        elseif line.recipe.proto.asteroid_stage=='source' then source=line end
     end
-    assert(count==3)
-    local comment_preserved=false
-    for l in factory.top_floor:iterator() do comment_preserved=comment_preserved or l.comment=='Original collection comment' end
-    assert(comment_preserved)
-    -- The obsolete source from 2.2.32 is removed even in an already assembled chain.
-    add(c,player,factory,'impostor-asteroid-arrivals')
-    solver.update(player,factory)
-    for line in factory.top_floor:iterator() do assert(not line.machine.proto.virtual_source) end
-    assert(helpers.approx(factory.first.amount,100))
-    -- No manual estimate is present and old calibration fields cannot change the result.
+    assert(count==1 and collector.machine.amount>0)
+    assert(collector.comment=='Original collection comment')
+    local total=0
+    for _,item in pairs(collector.products) do total=total+item.amount end
+    assert(total>0)
+    assert(helpers.approx(collector.machine.amount,total*chain.collector_cycle(
+        prototypes.entity['asteroid-collector'],prototypes.quality[collector.machine.quality_proto.name])))
     local before=collector.machine.amount
-    collector.machine.collector_distance=100;collector.machine.collector_utilization=0.1;collector.machine.collector_rate=0.001
+    collector.machine.collector_distance=100;collector.machine.collector_rate=0.001
     solver.update(player,factory);assert(helpers.approx(collector.machine.amount,before))
-    lib.gui.open_dialog(player,{dialog='machine',modal_data={machine_id=collector.machine.id}})
-    local elements=lib.globals.modal_elements(player)
-    assert(not elements.collector_rate and not elements.collector_distance and not elements.collector_utilization)
-    lib.gui.close_dialog(player,'cancel')
-    -- The actual fragment picker must offer recovery, not the old global sources.
-    local item=prototyper.util.find('items','oxide-asteroid-chunk','item')
-    lib.gui.open_dialog(player,{dialog='recipe',modal_data={production_type='produce',product_id=item.id,
-        category_id=item.category_id,quality_name='normal'}})
-    local relevant=lib.globals.modal_data(player).relevant_recipes
-    local recovery=false
-    for _,entry in ipairs(relevant) do
-        assert(not entry.proto.asteroid_collection and entry.proto.asteroid_stage~='arrivals')
-        if entry.proto.name=='impostor-collect-oxide-asteroid-chunk' then recovery=true end
+    -- Inventory fragments offer the same multi-material collection recipe.
+    for _,name in ipairs{'oxide','metallic','carbonic'} do
+        local item=prototyper.util.find('items',name..'-asteroid-chunk','item')
+        lib.gui.open_dialog(player,{dialog='recipe',modal_data={production_type='produce',product_id=item.id,
+            category_id=item.category_id,quality_name='normal'}})
+        local found=false
+        for _,entry in ipairs(lib.globals.modal_data(player).relevant_recipes) do
+            if entry.proto.shared_collection then found=true end
+            assert(not (entry.proto.asteroid_stage=='collection' and not entry.proto.shared_collection))
+        end
+        assert(found);lib.gui.close_dialog(player,'cancel')
     end
-    assert(recovery,'Fragment recovery missing from the real picker')
-    lib.gui.close_dialog(player,'cancel')
-    -- Context selection through the visible header controls the calculation directly.
-    main_dialog.rebuild(player,true);lib.gui.run_refresh(player,'all')
-    local header=lib.globals.main_elements(player).production_bar.space_context
-    assert(header.visible)
-    GUI_HANDLERS.choose_factory_space_context.handler(player,{}, {})
-    elements=lib.globals.modal_elements(player)
-    local choices=lib.globals.modal_data(player).space_contexts
-    for index,choice in pairs(choices) do
-        if choice.kind=='route' and choice.name=='nauvis-vulcanus' then elements.space_context.selected_index=index end
+    -- Floating fragments expose both orbital origins and small-asteroid destruction.
+    local floating=prototyper.util.find('items',chain.name('chunk','oxide-asteroid-chunk'),'entity')
+    local function open_picker(item)
+        lib.gui.open_dialog(player,{dialog='recipe',modal_data={production_type='produce',product_id=item.id,
+            category_id=item.category_id,quality_name='normal'}})
     end
-    lib.gui.close_dialog(player,'submit')
-    assert(factory.space_context.kind=='route' and factory.space_context.name=='nauvis-vulcanus')
-    assert(not factory.top_floor.solver_error,tostring(factory.top_floor.solver_error))
-    assert(helpers.approx(factory.first.amount,100))
-    fragment_inputs(factory)
-    -- Switching back restores the orbit without adding or changing any recipe.
-    factory.space_context={kind='orbit',name='nauvis'};solver.update(player,factory)
-    assert(helpers.approx(factory.first.amount,100))
-    local encoded=lib.porter.generate_export_string({factory})
-    local restored=assert(lib.porter.process_export_string(player,encoded)).factories[1]
+    open_picker(floating)
+    local origin,destruction=false,false
+    for _,entry in ipairs(lib.globals.modal_data(player).relevant_recipes) do
+        origin=origin or entry.proto.name=='impostor-space-orbit-nauvis-chunks'
+        destruction=destruction or entry.proto.asteroid_target=='small-oxide-asteroid'
+    end
+    assert(origin and destruction);lib.gui.close_dialog(player,'cancel')
+    -- Exact reported trigger: original rare chain, Nauvis-Fulgora and small oxide destruction.
+    factory.top_floor:remove(source,true)
+    local small=add(c,player,factory,'impostor-destroy-small-oxide-asteroid-gun-turret-firearm-magazine')
+    add(c,player,factory,'impostor-destroy-small-metallic-asteroid-gun-turret-firearm-magazine')
+    add(c,player,factory,'impostor-destroy-small-carbonic-asteroid-gun-turret-firearm-magazine')
+    for _,name in ipairs{'oxide','metallic','carbonic'} do
+        add(c,player,factory,'impostor-destroy-medium-'..name..'-asteroid-gun-turret-firearm-magazine')
+    end
+    source=add(c,player,factory,'impostor-space-route-nauvis-fulgora-medium')
+    solver.update(player,factory)
+    assert(not factory.top_floor.solver_error,'USER REPRO: '..tostring(factory.top_floor.solver_error))
+    assert(helpers.approx(factory.first.amount,100));fragment_inputs(factory)
+    assert(small.machine.amount>0)
+    -- A medium-asteroid recipe can be selected for the next size in the same picker.
+    local small_item=prototyper.util.find('items',chain.name('asteroid','small-oxide-asteroid'),'entity')
+    open_picker(small_item);local medium=false
+    for _,entry in ipairs(lib.globals.modal_data(player).relevant_recipes) do
+        medium=medium or entry.proto.asteroid_target=='medium-oxide-asteroid'
+    end
+    assert(medium);lib.gui.close_dialog(player,'cancel')
+    local restored=assert(lib.porter.process_export_string(player,lib.porter.generate_export_string({factory}))).factories[1]
     attach(c,player,restored);assert(restored:validate(player));solver.update(player,restored)
-    assert(restored.space_context.name=='nauvis' and helpers.approx(restored.first.amount,100))
+    assert(not restored.top_floor.solver_error and helpers.approx(restored.first.amount,100))
     fragment_inputs(restored)
-    factory=restored
-    -- Existing flow policies cannot silently import unavailable space resources.
-    local impossible=add(c,player,factory,'impostor-destroy-huge-oxide-asteroid-gun-turret-firearm-magazine')
-    solver.update(player,factory)
-    assert(impossible:get_blocker()=='incompatible_environment' and impossible.machine.amount==0)
-    factory.top_floor:remove(impossible)
-    solver.update(player,factory)
-    local nested=c.Factory.init('Nested orbit collection','simplex');attach(c,player,nested)
-    local nested_target=c.FactoryItem.init(prototyper.util.find('items','metallic-asteroid-chunk','item'))
-    nested_target.definition.amount=0.5;nested:insert(nested_target)
-    local subfloor=c.Floor.init(2,'simplex');nested.top_floor:insert(subfloor)
-    local nested_source=c.Line.init(prototyper.util.find('recipes','impostor-asteroid-orbit-nauvis'))
-    subfloor:insert(nested_source);nested_source:change_machine_to_default(player)
-    assert(nested:validate(player));solver.update(player,nested)
-    assert(not nested.top_floor.solver_error,tostring(nested.top_floor.solver_error))
-    assert(helpers.approx(nested.first.amount,0.5),'Nested source migration '..nested.first.amount)
-    fragment_inputs(nested)
-    -- New factories use the same workflow; choosing a context is the only setup required.
+    -- Every ordinary crushing recipe is available in the existing utility overrides.
+    for _,name in ipairs{'metallic-asteroid-crushing','carbonic-asteroid-crushing','oxide-asteroid-crushing'} do
+        assert(PRODUCTIVITY_RECIPES[name],name)
+    end
+    lib.gui.open_dialog(player,{dialog='utility'})
+    local bonus_table=lib.globals.modal_elements(player).productivity_boni_table
+    local field
+    for _,element in pairs(bonus_table.children) do
+        if element.tags.recipe_name=='oxide-asteroid-crushing' then field=element end
+    end
+    assert(field,'Crushing bonus missing from utilities')
+    local before_collector
+    for line in restored.top_floor:iterator() do if line.recipe.proto.shared_collection then before_collector=line.machine.amount end end
+    field.text='100'
+    GUI_HANDLERS.productivity_bonus.handler(player,field.tags,{element=field})
+    lib.gui.close_dialog(player,'cancel')
+    assert(not restored.top_floor.solver_error and helpers.approx(restored.first.amount,100))
+    for line in restored.top_floor:iterator() do
+        if line.recipe.proto.shared_collection then assert(line.machine.amount<before_collector) end
+    end
+    restored.productivity_boni['oxide-asteroid-crushing']=nil;solver.update(player,restored)
+    -- Three independently requested materials share one collector with unequal rates.
     for _,engine in ipairs{'sequential','gaussian','simplex'} do
-        local other=c.Factory.init('Automatic collection '..engine,engine);attach(c,player,other)
-        local target=c.FactoryItem.init(prototyper.util.find('items','metallic-asteroid-chunk','item'))
-        target.definition.amount=0.5;other:insert(target)
-        local line=add(c,player,other,'impostor-collect-metallic-asteroid-chunk')
-        solver.update(player,other);assert(line:get_blocker()=='unconfigured_environment')
-        other.space_context={kind='orbit',name='nauvis'};solver.update(player,other)
+        local other=c.Factory.init('Shared collection '..engine,engine);attach(c,player,other)
+        for index,name in ipairs{'metallic','carbonic','oxide'} do
+            local target=c.FactoryItem.init(prototyper.util.find('items',name..'-asteroid-chunk','item'))
+            target.definition.amount=index;other:insert(target)
+        end
+        local line=add(c,player,other,'impostor-collect-asteroids')
+        add(c,player,other,'impostor-space-orbit-nauvis-chunks');solver.update(player,other)
         assert(not other.top_floor.solver_error,engine..' '..tostring(other.top_floor.solver_error))
-        assert(helpers.approx(target.amount,0.5) and line.machine.amount>0)
+        for target in other:iterator() do assert(helpers.approx(target.amount,target.definition.amount),engine.." "..target.proto.name.."="..target.amount.." expected="..target.definition.amount) end
+        assert(helpers.approx(line.machine.amount,6*chain.collector_cycle(prototypes.entity['asteroid-collector'],
+            prototypes.quality[line.machine.quality_proto.name])),engine..' shared capacity')
         fragment_inputs(other)
     end
-    attach(c,player,factory)
-    factory.name='Science spatiale — collecte automatique'
+    factory=restored;attach(c,player,factory)
+    for line in factory.top_floor:iterator() do if line.recipe.proto.shared_collection then collector=line end end
+    factory.name='Science spatiale — collecte partagée'
     lib.globals.preferences(player).timescale=1
     main_dialog.rebuild(player,true);compact_dialog.rebuild(player,false);lib.gui.run_refresh(player,'all')
+    assert(not lib.globals.main_elements(player).production_bar.space_context)
     if options.screenshots then
         lib.globals.preferences(player).pause_on_interface=false;game.tick_paused=false
-        for line in factory.top_floor:iterator() do if line.recipe.proto.asteroid_stage=='collection' then collector=line;break end end
         local start=game.tick
         local function capture(name)
             game.take_screenshot{player=player,force_render=true,path='asteroid-workflow/'..name..'.png',
@@ -155,16 +157,11 @@ return {check=function(context)
             elseif tick==12 then capture('science')
             elseif tick==20 then lib.gui.open_dialog(player,{dialog='machine',modal_data={machine_id=collector.machine.id}})
             elseif tick==28 then capture('collector')
-            elseif tick==34 then
-                lib.gui.close_dialog(player,'cancel')
-                local item=prototyper.util.find('items','oxide-asteroid-chunk','item')
-                lib.gui.open_dialog(player,{dialog='recipe',modal_data={production_type='produce',product_id=item.id,
-                    category_id=item.category_id,quality_name='normal'}})
+            elseif tick==34 then lib.gui.close_dialog(player,'cancel');open_picker(floating)
             elseif tick==42 then capture('picker')
-            elseif tick==48 then lib.gui.close_dialog(player,'cancel');GUI_HANDLERS.choose_factory_space_context.handler(player,{}, {})
+            elseif tick==48 then lib.gui.close_dialog(player,'cancel');lib.gui.open_dialog(player,{dialog='utility'})
             elseif tick==56 then capture('context')
-            elseif tick==62 then lib.gui.close_dialog(player,'cancel')
-            end
+            elseif tick==62 then lib.gui.close_dialog(player,'cancel') end
         end)
     end
 end}

@@ -123,31 +123,6 @@ function chain.collector_cycle(proto, quality)
     return 2 * math.max(distance / math.max(samples, 1) - proto.deposit_radius, 1) / speed / arms
 end
 
--- Reachable transformations depend on the selected orbit/route, not the recipe picker.
-function chain.available(context)
-    local environment = chain.environment(context)
-    if not environment then return nil end
-    local available = {}
-    local function visit(name)
-        if available[name] then return end
-        available[name] = true
-        local asteroid = name:match("^custom%-space%-asteroid%-(.+)$")
-        if asteroid then
-            for child in pairs(chain.children(prototypes.entity[asteroid], prototypes) or {}) do visit(child) end
-        end
-    end
-    for _, product in ipairs(environment.products) do visit(product.name) end
-    return available
-end
-
-function chain.recipe_available(recipe, context)
-    local available = chain.available(context)
-    if not available then return false end
-    if recipe.asteroid_stage == "defence" then return available[chain.name("asteroid", recipe.asteroid_target)] == true end
-    if recipe.asteroid_stage == "collection" then return available[recipe.ingredients[1].name] == true end
-    return true
-end
-
 function chain.environments(catalog)
     local result = {}
     local function build(kind, proto)
@@ -187,10 +162,12 @@ function chain.environment(context)
     end
 end
 
--- Resolve force-dependent ammunition and the factory's common environment before all solvers.
+-- Resolve force-dependent ammunition and collection cycles before all solvers.
 function chain.resolve(line, factory, force)
     local recipe = line.recipe.proto
-    if recipe.asteroid_stage == "arrivals" then
+    if recipe.asteroid_stage == "source" then
+        return recipe.products, {}, 1
+    elseif recipe.asteroid_stage == "arrivals" then
         local environment = chain.environment(factory.space_context)
         return environment and environment.products or {}, {}, 1
     elseif recipe.asteroid_stage == "defence" then

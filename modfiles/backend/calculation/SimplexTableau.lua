@@ -170,8 +170,18 @@ end
 ---@param type InequalityType
 ---@param limit number must be non-negative (`>=0`)
 ---@param objective number?
-function SimplexTableau:add_line_constraint(line_id, type, limit, objective)
+---@param capacity_parts LineData[]?
+function SimplexTableau:add_line_constraint(line_id, type, limit, objective, capacity_parts)
     self:_add_constraint(pack_line_variable(line_id), type, limit, objective)
+    if capacity_parts then
+        local row = self.rows[pack_generic_constraint(pack_line_variable(line_id))]
+        if row then
+            for _, part in ipairs(capacity_parts) do
+                local column = self.cols[pack_line_variable(part.id)]
+                if column then self.matrix[column][row] = 1 end
+            end
+        end
+    end
 end
 
 ---@param key VariableKey

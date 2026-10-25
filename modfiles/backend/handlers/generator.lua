@@ -113,7 +113,9 @@ end
 ---@field heat_capacity double?
 ---@field asteroid_collection "orbit" | "route"?
 ---@field propulsion_fill number?
----@field asteroid_stage "collection" | "defence" | "arrivals"?
+---@field asteroid_stage "collection" | "defence" | "arrivals" | "source"?
+---@field shared_collection boolean?
+---@field space_origin {kind: string, name: string, size: string}?
 ---@field asteroid_target string?
 ---@field asteroid_weapon table?
 ---@field custom boolean
@@ -204,7 +206,7 @@ function generator.recipes.generate(context)
                 allowed_module_categories = proto.allowed_module_categories,  -- can be nil
                 maximum_productivity = math.floor(proto.maximum_productivity
                     * MAGIC_NUMBERS.effect_precision + 1e-4),
-                productivity_recipe = (productivity_recipes[proto.name]) and proto.name or nil,
+                productivity_recipe = (productivity_recipes[proto.name] or categories["crushing"] and (not proto.allowed_effects or proto.allowed_effects.productivity)) and proto.name or nil,
                 compatible_locations = {},
                 recycling = recycling_recipes[proto.name],
                 barreling = compacting_recipes[proto.name],
@@ -743,6 +745,10 @@ function generator.recipes.generate(context)
         recipe.order = "z-space-" .. name
         recipe.group = {name="fp_asteroid_chain", localised_name={"fp.asteroid_chain"},
             sprite="entity/" .. context.asteroid_collector.name, order="z-space-chain", valid=true}
+        if stage == "defence" then
+            recipe.group = {name="fp_asteroid_" .. category, localised_name={"fp.asteroid_stage_defence"},
+                sprite="entity/" .. category:sub(#"asteroid-defence-" + 1), order="z-space-defence", valid=true}
+        end
         recipe.subgroup = {name="fp_asteroid_" .. stage, localised_name={"fp.asteroid_stage_" .. stage},
             order=stage, valid=true}
         generator.util.format_recipe(recipe, products, products[1], ingredients)
@@ -750,6 +756,7 @@ function generator.recipes.generate(context)
         return recipe
     end
     if context.asteroid_collector then
+        local recovered, floating = {}, {}
         for name, chunk in pairs(prototypes.asteroid_chunk) do
             local products = {}
             for _, product in pairs(chunk.mineable_properties.products or {}) do
@@ -765,7 +772,18 @@ function generator.recipes.generate(context)
                     "collection", "asteroid-recovery", products,
                     {{type="entity", name=asteroid_chain.name("chunk", name), amount=1}})
                 recipe.additional_unlock_requirements = {{type="entity", name=context.asteroid_collector.name}}
+                recipe.hidden = true -- Retained for migration of the previous single-material model.
+                for _, product in ipairs(products) do recovered[#recovered+1] = product end
+                floating[#floating+1] = {type="entity", name=asteroid_chain.name("chunk", name), amount=1}
             end
+        end
+        table.sort(recovered, function(a,b) return a.name < b.name end)
+        table.sort(floating, function(a,b) return a.name < b.name end)
+        if #recovered > 0 then
+            local recipe = spatial_recipe("impostor-collect-asteroids", {"fp.asteroid_collect_all"},
+                "entity/" .. context.asteroid_collector.name, "collection", "asteroid-recovery", recovered, floating)
+            recipe.shared_collection = true
+            recipe.additional_unlock_requirements = {{type="entity", name=context.asteroid_collector.name}}
         end
         for name, asteroid in pairs(context.asteroid_targets) do
             local children = asteroid_chain.children(asteroid, prototypes)
@@ -787,6 +805,33 @@ function generator.recipes.generate(context)
         end
         local seen, products = {}, {}
         for _, environment in ipairs(storage.asteroid_environments) do
+            local proto = (environment.kind == "orbit" and prototypes.space_location or prototypes.space_connection)[environment.name]
+            local sprite = environment.kind == "orbit" and "space-location/" .. environment.name or "entity/thruster"
+            local sizes = {}
+            for _, product in ipairs(environment.products) do
+                local size = product.name:find("custom-space-chunk-", 1, true) and "chunks"
+                    or product.name:match("^custom%-space%-asteroid%-(%w+)%-")
+                if size then
+                    sizes[size] = sizes[size] or {}
+                    table.insert(sizes[size], product)
+                end
+            end
+            for size, products in pairs(sizes) do
+                local total = 0
+                for _, product in ipairs(products) do total = total + product.amount end
+                local normalized = {}
+                for _, product in ipairs(products) do
+                    normalized[#normalized+1] = {type=product.type, name=product.name, amount=product.amount / total}
+                end
+                local source = spatial_recipe("impostor-space-" .. environment.kind .. "-" .. environment.name .. "-" .. size,
+                    {"fp.asteroid_origin", {"fp.space_context_" .. environment.kind, proto.localised_name}, {"fp.asteroid_size_" .. size}},
+                    sprite, "source", "asteroid-arrivals", normalized, {})
+                source.unlock_without_machine = true
+                source.space_origin = {kind=environment.kind, name=environment.name, size=size}
+                source.group = {name="fp_space_" .. environment.kind, localised_name={"fp.asteroid_origins_" .. environment.kind},
+                    sprite=environment.kind == "route" and "entity/thruster" or "space-location/nauvis",
+                    order="z-space-" .. environment.kind, valid=true}
+            end
             for _, product in ipairs(environment.products) do
                 if not seen[product.name] then
                     seen[product.name] = true

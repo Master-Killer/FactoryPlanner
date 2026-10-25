@@ -81,6 +81,7 @@ local function resolve_machine_requirements(factory, line_data_map)
             local recipe_items = data and {product=structures.map.list(data.products),
                 ingredient=structures.map.list(data.ingredients)}
                 or {product=line.recipe.products, ingredient=line.recipe.ingredients}
+            if data and data.collection_parts then recipe_items = {product=line.recipe.products, ingredient=line.recipe.ingredients} end
             for category, items in pairs(recipe_items) do
                 for _, item in pairs(items) do
                     local name = (category == "ingredient") and line.recipe:get_name_with_temperature(item) or item.name
@@ -443,32 +444,59 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
                 -- A blocked defining recipe disables the entire subtree
                 if line == floor.first and floor.level > 1 then break end
             else
+                local data = generate_line_data(player, factory, line, requirement, quality_enabled)
+                line_data_map[line.id] = data
                 table.insert(floor_data.line_ids, line.id)
-                line_data_map[line.id] = generate_line_data(player, factory, line, requirement, quality_enabled)
+                if line.recipe.proto.shared_collection then
+                    -- Independent material flows share one displayed collector capacity.
+                    -- Each variable represents the same machine's time spent on one fragment type.
+                    if floor.solver == "gaussian" or floor.level > 1 then
+                        -- Shared capacity with optional materials requires nonnegative allocation.
+                        floor:set_solver("simplex", false)
+                        floor_data.solver_choice = "simplex"
+                    end
+                    for _, product in ipairs(line.recipe.proto.products) do
+                        local key = structures.pack_item(product)
+                        if not floor_data.flow_constraints[key] then
+                            local target = factory:find{proto=prototyper.util.find("items", product.name, product.type), category="product"}
+                            floor_data.flow_constraints[key] = target and target.definition.type == "machines" and "output" or "balance"
+                        end
+                    end
+                    local parts = {}
+                    for index, input in ipairs(line.recipe.proto.ingredients) do
+                        local id = index == 1 and line.id or -(line.id * (#line.recipe.proto.ingredients + 1) + index)
+                        local name = input.name:match("^custom%-space%-chunk%-(.+)$")
+                        local recovery = prototyper.util.find("recipes", "impostor-collect-" .. name)
+                        local products, ingredients = {}, {}
+                        for _, product in ipairs(recovery.products) do
+                            local key = structures.pack_item{type=product.type, name=product.name, quality="normal"}
+                            products[key] = product.amount * data.crafts_per_second
+                        end
+                        for key, amount in pairs(data.ingredients) do
+                            if key:sub(1, 20) ~= "entity/custom-space-" or key == structures.pack_item(input) then
+                                ingredients[key] = amount
+                            end
+                        end
+                        local part = {id=id, floor_id=floor.id, crafts_per_second=data.crafts_per_second,
+                            products=products, ingredients=ingredients, machine_requirement=index == 1 and requirement or nil}
+                        parts[#parts+1] = part
+                        if index > 1 then
+                            line_data_map[id] = part
+                            table.insert(floor_data.line_ids, id)
+                        end
+                    end
+                    for _, part in ipairs(parts) do part.collection_capacity = parts end
+                    local first = parts[1]
+                    first.collection_parts = parts
+                    line_data_map[line.id] = first
+                end
             end
         end
     end
 
-    local environment = asteroid_chain.environment(factory.space_context)
-    local has_spatial_recipe = false
     for _, data in pairs(line_data_map) do
         if data.floor_id == floor.id then
-            for key in pairs(data.ingredients) do
-                if key:sub(1, 20) == "entity/custom-space-" then has_spatial_recipe = true end
-            end
-        end
-    end
-    if environment and has_spatial_recipe then
-        local id = -floor.id
-        local products = {}
-        for _, product in ipairs(environment.products) do structures.map.add(products, product) end
-        line_data_map[id] = {id=id, floor_id=floor.id, crafts_per_second=1, products=products, ingredients={}}
-        table.insert(floor_data.line_ids, id)
-    end
-
-    for _, data in pairs(line_data_map) do
-        if data.floor_id == floor.id then
-            for _, items in ipairs{data.products, environment and data.ingredients or {}} do
+            for _, items in ipairs{data.products, data.ingredients} do
                 for key in pairs(items) do
                     local item = structures.unpack_item(key)
                     if item.type == "entity" and item.name:sub(1, 13) == "custom-space-"
@@ -510,7 +538,16 @@ local function generate_factory_data(player, factory)
     local floor_data_map, line_data_map =
         generate_floor_data(player, factory, factory.top_floor, {}, quality_enabled)
     for id, requirement in pairs(resolve_machine_requirements(factory, line_data_map)) do
-        if line_data_map[id] then line_data_map[id].machine_requirement = requirement end
+        local data = line_data_map[id]
+        if data then
+            data.machine_requirement = requirement
+            if data.collection_parts then
+                local floor_data = floor_data_map[data.floor_id]
+                OBJECT_INDEX[data.floor_id]:set_solver("simplex", false)
+                floor_data.solver_choice = "simplex"
+
+            end
+        end
     end
 
     local products, ingredients = get_factory_items(factory)
@@ -716,6 +753,23 @@ local function update_floor(factory_data, result_map, floor_id, scale_factor)
         local line_result = result and result.line_result_map[line_object.id]
         if line_object.class == "Line" then
             local line_data = factory_data.line_data_map[line_object.id]
+            if line_data and line_data.collection_parts and result then
+                local products, ingredients, machines = {}, {}, 0
+                for _, part in ipairs(line_data.collection_parts) do
+                    local part_result = result.line_result_map[part.id]
+                    local count = part_result and part_result.machine_amount or 0
+                    machines = machines + count
+                    for key, amount in pairs(part.products) do products[key] = (products[key] or 0) + amount * count end
+                    for key, amount in pairs(part.ingredients) do ingredients[key] = (ingredients[key] or 0) + amount * count end
+                end
+                if machines > 0 then
+                    for key, amount in pairs(products) do products[key] = amount / machines end
+                    for key, amount in pairs(ingredients) do ingredients[key] = amount / machines end
+                end
+                line_data = {products=products, ingredients=ingredients, crafts_per_second=line_data.crafts_per_second,
+                    machine_requirement=line_data.machine_requirement}
+                line_result = {machine_amount=machines}
+            end
             local line_machines = update_line(line_object.id, line_data, line_result, scale_factor)
             floor_machines = floor_machines + math.ceil(line_machines - MAGIC_NUMBERS.margin_of_error)
         else  -- Floor
@@ -802,13 +856,13 @@ local function update_factory(factory_data, result_map)
 end
 
 
--- Collection surplus is useful even when every item has normal quality.
+-- Asteroid targets require a complete provenance chain even at normal quality.
 function solver.has_collection(factory)
     local function scan(floor)
         for line in floor:iterator() do
             if line.class == "Floor" then
                 if scan(line) then return true end
-            elseif line.active and (line.recipe.proto.asteroid_collection or line.recipe.proto.asteroid_stage == "arrivals") then return true end
+            elseif line.active and (line.recipe.proto.asteroid_collection or line.recipe.proto.asteroid_stage) then return true end
         end
         return false
     end
@@ -847,6 +901,60 @@ function solver.uses_quality(factory)
         return false
     end
     return floor_uses_quality(factory.top_floor)
+end
+
+local function prune_spatial_lines(floor_data, line_data_map)
+    -- A transformation whose spatial inputs have no source must remain at zero.
+    -- Remove these variables before solving, including unused collector materials.
+    -- This avoids artificial zero-only rows in the matrix without importing space resources.
+    for _, id in ipairs(floor_data.line_ids) do
+        local line = OBJECT_INDEX[id]
+        if line and line.class == "Line" then line.missing_spatial_source = nil end
+    end
+    local available, pending = {}, true
+    while pending do
+        pending = false
+        for _, id in ipairs(floor_data.line_ids) do
+            local data, reachable = line_data_map[id], true
+            for key in pairs(data.ingredients) do
+                if key:sub(1, 20) == "entity/custom-space-" and not available[key] then reachable = false end
+            end
+            if reachable then
+                for key in pairs(data.products) do
+                    if key:sub(1, 20) == "entity/custom-space-" and not available[key] then
+                        available[key], pending = true, true
+                    end
+                end
+            end
+        end
+    end
+    for index = #floor_data.line_ids, 1, -1 do
+        local id = floor_data.line_ids[index]
+        for key in pairs(line_data_map[id].ingredients) do
+            if key:sub(1, 20) == "entity/custom-space-" and not available[key] then
+                table.remove(floor_data.line_ids, index)
+                local line = OBJECT_INDEX[id]
+                if line and line.class == "Line" and not line.recipe.proto.shared_collection then
+                    line.missing_spatial_source = true
+                end
+                break
+            end
+        end
+    end
+
+    for _, data in pairs(line_data_map) do
+        if data.floor_id == floor_data.id and data.collection_parts and data.machine_requirement then
+            local requirement = data.machine_requirement
+            for _, part in ipairs(data.collection_parts) do part.machine_requirement = nil end
+            for _, id in ipairs(floor_data.line_ids) do
+                for _, part in ipairs(data.collection_parts) do
+                    if part.id == id then part.machine_requirement = requirement; goto assigned end
+                end
+            end
+            ::assigned::
+            data.machine_requirement = requirement
+        end
+    end
 end
 
 --- Updates the whole factory calculations from top to bottom
@@ -921,6 +1029,7 @@ function solver.update(player, factory)
                 end
             end
 
+            prune_spatial_lines(floor_data, factory_data.line_data_map)
             local result = nil
             if floor_data.solver_choice == "sequential" then
                 result = sequential_engine.solve_floor(factory_data, floor_id)
@@ -941,13 +1050,13 @@ function solver.update(player, factory)
 
         solve_floor(factory.top_floor.id)
         update_factory(factory_data, result_map)
-        if (solver.uses_quality(factory) or next(factory.simplex_flow_constraints or {}))
+        if (solver.uses_quality(factory) or solver.has_collection(factory) or next(factory.simplex_flow_constraints or {}))
                 and not factory.top_floor.solver_error then
             for product in factory:iterator() do
                 local target = product:get_defined_amount()
                 if product.active and target and product.amount < target - math.abs(target) * MAGIC_NUMBERS.margin_of_error then
                     factory.top_floor.solver_error = next(factory.simplex_flow_constraints or {})
-                        and "flow_target_unsatisfied" or "quality_target_unsatisfied"
+                        and "flow_target_unsatisfied" or solver.has_collection(factory) and "spatial_target_unsatisfied" or "quality_target_unsatisfied"
                     break
                 end
             end

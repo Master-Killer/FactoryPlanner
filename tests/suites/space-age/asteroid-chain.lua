@@ -28,19 +28,20 @@ return {check=function(context)
     assert(chain.shots(prototypes.entity['small-metallic-asteroid'],found,player.force,prototypes.quality.normal)==20)
     assert(chain.shots(prototypes.entity['medium-metallic-asteroid'],found,player.force,prototypes.quality.normal)==89)
     -- Controlled encounter input isolates the military chain from orbital spawn proportions.
-    local environment=chain.environment{kind='route',name='nauvis-vulcanus'}
+    local environment=assert(prototyper.util.find('recipes','impostor-space-route-nauvis-vulcanus-medium'))
     local original=environment.products
     environment.products={{type='entity',name=chain.name('asteroid','medium-metallic-asteroid'),amount=1}}
     local ok,err=xpcall(function()
         local last,collector,small
         for _,engine in ipairs{'sequential','gaussian','simplex'} do
             local factory=c.Factory.init('Controlled defence '..engine,engine);attach(c,player,factory)
-            factory.space_context={kind='route',name='nauvis-vulcanus'}
+
             local target=c.FactoryItem.init(prototyper.util.find('items','metallic-asteroid-chunk','item'))
             target.definition.amount=6;factory:insert(target)
-            collector=add(c,player,factory,'impostor-collect-metallic-asteroid-chunk')
+            collector=add(c,player,factory,'impostor-collect-asteroids')
             small=add(c,player,factory,'impostor-destroy-small-metallic-asteroid-gun-turret-firearm-magazine')
             local medium=add(c,player,factory,'impostor-destroy-medium-metallic-asteroid-gun-turret-firearm-magazine')
+            add(c,player,factory,'impostor-space-route-nauvis-vulcanus-medium')
             solver.update(player,factory)
             assert(not factory.top_floor.solver_error,engine..' '..tostring(factory.top_floor.solver_error))
             assert(helpers.approx(target.amount,6))
@@ -53,7 +54,7 @@ return {check=function(context)
             assert(collector.machine.amount<6*chain.collector_cycle(prototypes.entity['asteroid-collector'],prototypes.quality.normal))
             local imported=assert(lib.porter.process_export_string(player,lib.porter.generate_export_string({factory})))
             local restored=imported.factories[1];attach(c,player,restored);assert(restored:validate(player));solver.update(player,restored)
-            assert(helpers.approx(restored.first.amount,6) and restored.space_context.name=='nauvis-vulcanus')
+            assert(helpers.approx(restored.first.amount,6))
             small.active=false;solver.update(player,factory);assert(small.machine.amount==0)
             small.active=true;last=factory
         end
