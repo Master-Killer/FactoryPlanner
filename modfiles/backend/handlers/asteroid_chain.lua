@@ -1,4 +1,6 @@
 local profiles = require("backend.handlers.asteroid_profiles")
+local platform = require("backend.handlers.space_platform")
+local generator_util = require("backend.handlers.generator_util")
 local chain = {}
 local harmless = {["create-explosion"]=true, ["create-particle"]=true, ["create-smoke"]=true,
     ["create-trivial-smoke"]=true, ["play-sound"]=true, ["camera-effect"]=true, ["damage"]=true,
@@ -126,13 +128,15 @@ end
 function chain.environments(catalog)
     local result = {}
     local function build(kind, proto)
-        local weights = {}
+        local weights, route_weights, endpoint_weights = {}, {}, {}
         local function include(definitions, factor, route)
             for _, definition in pairs(definitions or {}) do
                 local weight = factor * (route and profiles.integrate(definition.spawn_points) or definition.probability)
                 if weight > 0 then
                     local name = chain.name(definition.type == "asteroid-chunk" and "chunk" or "asteroid", definition.asteroid)
                     weights[name] = (weights[name] or 0) + weight
+                    local component = route and route_weights or endpoint_weights
+                    component[name] = (component[name] or 0) + weight
                 end
             end
         end
@@ -147,12 +151,41 @@ function chain.environments(catalog)
         local products = {}
         for name, weight in pairs(weights) do products[#products+1] = {type="entity", name=name, amount=weight/total} end
         table.sort(products, function(a,b) return a.name < b.name end)
-        result[#result+1] = {kind=kind, name=proto.name, products=products}
+        result[#result+1] = {kind=kind, name=proto.name, products=products, weights=weights,
+            route_weights=route_weights, endpoint_weights=endpoint_weights}
     end
     for _, proto in pairs(catalog.space_location) do if not proto.hidden then build("orbit", proto) end end
     for _, proto in pairs(catalog.space_connection) do if not proto.hidden then build("route", proto) end end
     table.sort(result, function(a,b) return a.kind..a.name < b.kind..b.name end)
     return result
+end
+
+-- Project immediate arrivals only as far as the size selected in the picker.
+-- The returned transformations are inserted as real production rows, not hidden yields.
+function chain.project(environment, size)
+    local products, targets, seen = {}, {}, {}
+    local function visit(name, amount)
+        local chunk = name:match("^custom%-space%-chunk%-(.+)$")
+        local asteroid = name:match("^custom%-space%-asteroid%-(.+)$")
+        local matches = chunk and size == "chunks" or asteroid and asteroid:match("^(%w+)%-") == size
+        if matches then
+            products[name] = (products[name] or 0) + amount
+        elseif asteroid then
+            local children = chain.children(prototypes.entity[asteroid], prototypes)
+            if children then
+                local relevant = false
+                for child, count in pairs(children) do relevant = visit(child, amount * count) or relevant end
+                if relevant and not seen[asteroid] then targets[#targets+1] = asteroid; seen[asteroid] = true end
+                return relevant
+            end
+        end
+        return matches or false
+    end
+    for _, product in ipairs(environment.products) do visit(product.name, product.amount) end
+    local list = {}
+    for name, amount in pairs(products) do list[#list+1] = {type="entity", name=name, amount=amount} end
+    table.sort(list, function(a,b) return a.name < b.name end)
+    return list, targets
 end
 
 function chain.environment(context)
@@ -162,11 +195,79 @@ function chain.environment(context)
     end
 end
 
--- Resolve force-dependent ammunition and collection cycles before all solvers.
+function chain.collection_profile(factory)
+    local inputs, defenses, origins = {}, {}, {}
+    local function scan(floor)
+        for line in floor:iterator() do
+            if line.class == "Floor" then scan(line)
+            elseif line.active then
+                if line.recipe.proto.asteroid_target then defenses[line.recipe.proto.asteroid_target] = true end
+                if line.recipe.proto.space_origin then origins[#origins+1] = line.recipe.proto.space_origin end
+            end
+        end
+    end
+    scan(factory.top_floor)
+    local geometry = platform.parameters(factory)
+    local state = factory._platform_solution or {}
+    geometry.width, geometry.length = state.width or geometry.width, state.length or geometry.length
+    local speed = state.speed or 0
+    local total_rate, incident = 0, 0
+    local function visit(name, rate)
+        local chunk = name:match("^custom%-space%-chunk%-(.+)$")
+        local asteroid = name:match("^custom%-space%-asteroid%-(.+)$")
+        if chunk then inputs[chunk] = (inputs[chunk] or 0) + rate
+        elseif asteroid and defenses[asteroid] then
+            for child, amount in pairs(chain.children(prototypes.entity[asteroid], prototypes) or {}) do visit(child, rate * amount) end
+        end
+    end
+    for _, origin in ipairs(origins) do
+        local environment = chain.environment(origin)
+        if environment then
+            for name, rate in pairs(platform.rates(environment, geometry, origin.kind == "orbit" and 0 or speed)) do visit(name, rate) end
+            local offsets = prototypes.utility_constants.asteroid_spawning_offset
+            local width = geometry.width + offsets.right_bottom.x - offsets.left_top.x
+            local length = geometry.length + offsets.right_bottom.y - offsets.left_top.y
+            incident = math.max(incident, (origin.kind == "orbit" or speed < 12) and 2*(width+length) or width)
+        end
+    end
+    for _, rate in pairs(inputs) do total_rate = total_rate + rate end
+    if total_rate <= 0 then return nil end
+    local products, ingredients = {}, {}
+    for name, rate in pairs(inputs) do
+        ingredients[#ingredients+1] = {type="entity", name=chain.name("chunk", name), amount=rate/total_rate}
+        for _, product in pairs(prototypes.asteroid_chunk[name].mineable_properties.products or {}) do
+            local formatted = generator_util.format_product(product)
+            products[#products+1] = {type=product.type, name=product.name, amount=formatted.amount*rate/total_rate,
+                affected_by_quality=false, quality_min="normal", quality_max="normal"}
+        end
+    end
+    return products, ingredients, total_rate, incident
+end
+
+-- Resolve native arrival rates and the physical characteristics required by each source.
 function chain.resolve(line, factory, force)
     local recipe = line.recipe.proto
-    if recipe.asteroid_stage == "source" then
-        return recipe.products, {}, 1
+    if recipe.platform_model then
+        local geometry, state = platform.parameters(factory), factory._platform_solution or {}
+        local speed, width, length = state.speed or 0, state.width or geometry.width, state.length or geometry.length
+        geometry.width, geometry.length = width, length
+        return {{type="entity", name="custom-platform-speed", amount=speed},
+            {type="entity", name="custom-platform-width", amount=width},
+            {type="entity", name="custom-platform-length", amount=length}},
+            {{type="entity", name="custom-thrust", amount=platform.thrust(speed, geometry) or 0}}, 1
+    elseif recipe.asteroid_stage == "source" then
+        local geometry, state = platform.parameters(factory), factory._platform_solution or {}
+        geometry.width, geometry.length = state.width or geometry.width, state.length or geometry.length
+        local speed = recipe.space_origin.kind == "orbit" and 0 or state.speed or 0
+        local environment = chain.environment(recipe.space_origin)
+        local products = {}
+        for name, amount in pairs(platform.rates(environment, geometry, speed)) do
+            products[#products+1] = {type="entity", name=name, amount=amount}
+        end
+        return products, {{type="entity", name="custom-platform-speed", amount=speed},
+            {type="entity", name="custom-platform-width", amount=geometry.width},
+            {type="entity", name="custom-platform-length", amount=geometry.length},
+            {type="entity", name=platform.capacity_item, amount=1}}, 1
     elseif recipe.asteroid_stage == "arrivals" then
         local environment = chain.environment(factory.space_context)
         return environment and environment.products or {}, {}, 1
@@ -183,6 +284,16 @@ function chain.resolve(line, factory, force)
     elseif recipe.asteroid_stage == "collection" then
         local proto = prototypes.entity[line.machine.proto.name]
         local cycle = chain.collector_cycle(proto, prototypes.quality[line.machine.quality_proto.name])
+        if recipe.shared_collection then
+            local products, ingredients, arrival_rate, incident = chain.collection_profile(factory)
+            if products then
+                local radius = prototypes.mod_data["fp-collector-geometry"].get(proto.name).radius
+                    + prototypes.quality[line.machine.quality_proto.name].asteroid_collector_collection_radius_bonus
+                local arrival_capacity = arrival_rate * math.min(1, 2*radius/incident)
+                cycle = math.max(cycle, 1/arrival_capacity)
+                return products, ingredients, cycle
+            end
+        end
         return recipe.products, recipe.ingredients, cycle
     end
 end

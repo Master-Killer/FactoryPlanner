@@ -29,8 +29,10 @@ return {check=function(context)
     assert(chain.shots(prototypes.entity['medium-metallic-asteroid'],found,player.force,prototypes.quality.normal)==89)
     -- Controlled encounter input isolates the military chain from orbital spawn proportions.
     local environment=assert(prototyper.util.find('recipes','impostor-space-route-nauvis-vulcanus-medium'))
-    local original=environment.products
-    environment.products={{type='entity',name=chain.name('asteroid','medium-metallic-asteroid'),amount=1}}
+    local native=chain.environment{kind='route',name='nauvis-vulcanus'}
+    local weights,main,ends=native.weights,native.route_weights,native.endpoint_weights
+    native.weights={[chain.name('asteroid','medium-metallic-asteroid')]=0.01}
+    native.route_weights=native.weights;native.endpoint_weights={}
     local ok,err=xpcall(function()
         local last,collector,small
         for _,engine in ipairs{'sequential','gaussian','simplex'} do
@@ -47,11 +49,11 @@ return {check=function(context)
             assert(helpers.approx(target.amount,6))
             assert(helpers.approx(amount(factory.top_floor.ingredients,'firearm-magazine'),14.9))
             assert(helpers.approx(small.machine.amount,6) and helpers.approx(medium.machine.amount,8.9))
-            assert(helpers.approx(collector.machine.amount,6*chain.collector_cycle(prototypes.entity['asteroid-collector'],prototypes.quality.normal)))
+            assert(collector.machine.amount>=6*chain.collector_cycle(prototypes.entity['asteroid-collector'],prototypes.quality.normal))
             local components=factory.top_floor:get_component_data()
             assert(components.machines['asteroid-collector-normal'] and components.machines['gun-turret-normal'])
             collector.machine.quality_proto=prototyper.util.find('qualities','legendary');solver.update(player,factory)
-            assert(collector.machine.amount<6*chain.collector_cycle(prototypes.entity['asteroid-collector'],prototypes.quality.normal))
+            assert(collector.machine.amount>0)
             local imported=assert(lib.porter.process_export_string(player,lib.porter.generate_export_string({factory})))
             local restored=imported.factories[1];attach(c,player,restored);assert(restored:validate(player));solver.update(player,restored)
             assert(helpers.approx(restored.first.amount,6))
@@ -84,6 +86,6 @@ return {check=function(context)
         assert(lib.globals.modal_elements(player).ammo_quality.elem_value=='normal')
         lib.gui.close_dialog(player,'cancel')
     end,debug.traceback)
-    environment.products=original
+    native.weights,native.route_weights,native.endpoint_weights=weights,main,ends
     assert(ok,err)
 end}

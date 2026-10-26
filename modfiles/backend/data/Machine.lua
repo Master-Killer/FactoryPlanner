@@ -339,6 +339,9 @@ function Machine:paste(object, player)
         self.collector_utilization = object.collector_utilization
         self.collector_distance = object.collector_distance
         self.ammo_quality = object.ammo_quality
+        self.platform_width, self.platform_length = object.platform_width, object.platform_length
+        self.platform_mass, self.platform_speed = object.platform_mass, object.platform_speed
+        self.platform_free_axis = object.platform_free_axis
 
         if object.fuel then
             self.fuel = object.fuel
@@ -381,6 +384,11 @@ function Machine:pack(full)
         collector_distance = self.collector_distance,
         collector_utilization = self.collector_utilization,
         ammo_quality = self.ammo_quality,
+        platform_width = self.platform_width,
+        platform_length = self.platform_length,
+        platform_mass = self.platform_mass,
+        platform_speed = self.platform_speed,
+        platform_free_axis = self.platform_free_axis,
 
         amount = (full) and self.amount or nil
     }
@@ -398,6 +406,12 @@ local function unpack(packed_self, parent)
     local distance = packed_self.collector_distance
     unpacked_self.collector_distance = type(distance) == "number" and distance >= 2 and distance <= 100 and distance or nil
     unpacked_self.ammo_quality = prototypes.quality[packed_self.ammo_quality or ""] and packed_self.ammo_quality or nil
+    for _, property in ipairs{"platform_width", "platform_length", "platform_mass", "platform_speed"} do
+        local value = packed_self[property]
+        if type(value) == "number" and value > 0 and value < math.huge then unpacked_self[property] = value end
+    end
+    local axis = packed_self.platform_free_axis
+    if axis == "speed" or axis == "width" or axis == "length" or axis == "fixed" then unpacked_self.platform_free_axis = axis end
     local rate = packed_self.collector_rate
     unpacked_self.collector_rate = type(rate) == "number" and rate > 0 and rate < math.huge and rate or nil
 

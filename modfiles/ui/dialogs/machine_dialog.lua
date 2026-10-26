@@ -125,7 +125,7 @@ local function reset_machine(player)
 
     -- Some manual refreshing which don't have their own method
     local modal_elements = lib.globals.modal_elements(player)
-    modal_elements["machine_button"].elem_value = machine:elem_value()
+    modal_elements["machine_button"].elem_value = machine.proto.platform_model and {name="space-platform-hub", quality="normal"} or machine:elem_value()
 
     refresh_fuel_frame(player)
     module_configurator.refresh_modules_flow(player, false)
@@ -156,8 +156,10 @@ local function add_machine_frame(parent_frame, player, line)
 
     local button_machine = flow_choices.add{type="choose-elem-button", elem_type="entity-with-quality",
         tags={mod="fp", on_gui_elem_changed="choose_machine"}, style="fp_sprite-button_inset",
-        elem_filters=line:compile_machine_filter(player.force--[[@as LuaForce]])}
-    button_machine.elem_value = line.machine:elem_value()
+        elem_filters=line.recipe.proto.platform_model and {{filter="name",name="space-platform-hub"}}
+            or line:compile_machine_filter(player.force--[[@as LuaForce]])}
+    button_machine.elem_value = line.recipe.proto.platform_model and {name="space-platform-hub", quality="normal"} or line.machine:elem_value()
+    button_machine.locked = line.recipe.proto.platform_model or false
     button_machine.style.size = 40
     modal_elements["machine_button"] = button_machine
     add_defaults_buttons(flow_choices, modal_elements, "machine")
@@ -268,7 +270,31 @@ local function open_machine_dialog(player, modal_data)
     add_machine_frame(flow_machine, player, modal_data.line)
     add_fuel_frame(flow_machine, player)
 
-    if modal_data.object.proto.asteroid_collector then
+    if modal_data.line.recipe.proto.platform_model then
+        local table = content_frame.add{type="table", column_count=2}
+        table.style.horizontal_spacing = 12
+        table.style.vertical_spacing = 6
+        table.add{type="label", caption={"fp.platform_solve"}}
+        local axis = modal_data.object.platform_free_axis or "speed"
+        local factory = lib.get_ancestor(modal_data.line, "Factory")
+        local result = factory._platform_solution or {}
+        modal_data.platform_fixed_propulsion = result.fixed_propulsion
+        local axes = {speed=1, width=2, length=3, fixed=4}
+        modal_data.modal_elements.platform_axis = table.add{type="drop-down", items={
+            {"fp.platform_speed"}, {"fp.platform_width"}, {"fp.platform_length"}, {"fp.platform_fixed"}}, selected_index=axes[axis],
+            tags={mod="fp", on_gui_selection_state_changed="platform_axis"}}
+        for _, entry in ipairs{{"width",20},{"length",20},{"mass",1000},{"speed",100}} do
+            local name, default = entry[1], entry[2]
+            table.add{type="label", caption={"fp.platform_parameter_" .. name}}
+            local calculated = name == axis or name == "speed" and result.fixed_propulsion
+            local value = calculated and result[name] or modal_data.object["platform_"..name] or default
+            local field = table.add{type="textfield", text=lib.format.decimal(value or default, 3)}
+            field.enabled = not calculated
+            lib.gui.setup_numeric_textfield(field, true, false)
+            field.style.width = 110
+            modal_data.modal_elements["platform_" .. name] = field
+        end
+    elseif modal_data.object.proto.asteroid_collector then
         local description = content_frame.add{type="label", caption={"fp.collector_automatic"}}
         description.style.single_line = false
         description.style.maximal_width = 500
@@ -297,6 +323,13 @@ local function close_machine_dialog(player, action)
     local machine, line = modal_data.object, modal_data.line
 
     if action == "submit" then
+        if modal_data.modal_elements.platform_axis then
+            machine.platform_free_axis = ({"speed", "width", "length", "fixed"})[modal_data.modal_elements.platform_axis.selected_index]
+            for _, name in ipairs{"width", "length", "mass", "speed"} do
+                local value = tonumber(modal_data.modal_elements["platform_" .. name].text)
+                if value and value > 0 then machine["platform_" .. name] = value end
+            end
+        end
         local ammo_selector = modal_data.modal_elements.ammo_quality
         if ammo_selector then machine.ammo_quality = ammo_selector.elem_value or "normal" end
         local selector = modal_data.modal_elements.recipe_quality_selector
@@ -328,6 +361,14 @@ end
 local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
+    on_gui_selection_state_changed = {{name="platform_axis", handler=function(player)
+        local elements = lib.globals.modal_elements(player)
+        local axis = ({"speed", "width", "length", "fixed"})[elements.platform_axis.selected_index]
+        local modal_data = lib.globals.modal_data(player)
+        for _, name in ipairs{"width", "length", "mass", "speed"} do
+            elements["platform_"..name].enabled = name ~= axis and not (name == "speed" and modal_data.platform_fixed_propulsion)
+        end
+    end}},
     on_gui_elem_changed = {
         {
             name = "choose_machine",

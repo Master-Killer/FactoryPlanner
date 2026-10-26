@@ -360,11 +360,13 @@ end
 ---@param item_proto FPItemPrototype?
 local function set_item_proto(modal_data, item_proto)
     local modal_elements = modal_data.modal_elements
-    local was_thrust = modal_data.item_proto and modal_data.item_proto.name == "custom-thrust"
     modal_data.item_proto = item_proto
     if item_proto and item_proto.name == "custom-thrust" then
         modal_elements.amount_label.caption = {"fp.thrust_target", {modal_data.quantity_total and "fp.impulse_unit" or "fp.thrust_unit"}}
-    elseif was_thrust then
+    elseif item_proto and item_proto.name:match("^custom%-platform%-%a+$") then
+        local name = item_proto.name:match("^custom%-platform%-(.+)$")
+        modal_elements.amount_label.caption = {"fp.platform_target", {"fp.platform_"..name}, {"fp.platform_unit_"..name}}
+    else
         modal_elements.amount_label.caption = modal_data.quantity_total and {"fp.quantity_total"}
             or {"fp.amount_per", {"fp." .. lib.gui.timescale_as_string(modal_data.timescale)}}
     end
@@ -463,6 +465,9 @@ local function set_picker_mode(player, mode)
         {"fp.amount_per", {"fp." .. lib.gui.timescale_as_string(data.timescale)}}
     if data.item_proto and data.item_proto.name == "custom-thrust" then
         elements.amount_label.caption = {"fp.thrust_target", {data.quantity_total and "fp.impulse_unit" or "fp.thrust_unit"}}
+    elseif data.item_proto and data.item_proto.name:match("^custom%-platform%-%a+$") then
+        local name = data.item_proto.name:match("^custom%-platform%-(.+)$")
+        elements.amount_label.caption = {"fp.platform_target", {"fp.platform_"..name}, {"fp.platform_unit_"..name}}
     end
     if elements.product_mode then
         elements.product_mode.toggled = not mode

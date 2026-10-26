@@ -81,7 +81,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     local intermediates = solver.util.set.intersection(products, ingredients)  ---@type SolverSet
 
     local unconstrained_products = {}  ---@type SolverSet
-    if floor_data.quality_enabled and floor_data.level == 1 and next(factory_data.products)
+    if (floor_data.quality_enabled or factory_data.platform_model) and floor_data.level == 1 and next(factory_data.products)
             and objective_vector.product == 0 then
         local targets = {}  ---@type SolverSet
         for _, item in pairs(factory_data.products) do targets[structures.pack_item(item)] = true end
@@ -121,6 +121,9 @@ function simplex_engine.solve_floor(factory_data, floor_id)
 
         local import_allowed = policy and (policy == "free" or policy == "input")
             or not policy and ingredients[item_key]
+        local item = structures.unpack_item(item_key)
+        if (floor_data.level == 1 or products[item_key]) and item.type == "entity" and (item.name:match("^custom%-platform%-") and item.name ~= "custom-platform-capacity"
+            or item.name == "custom-thrust" and factory_data.platform_model and not factory_data.platform_preview_fixed and products[item_key]) then import_allowed = false end
         if import_allowed then
             local objective = item_cost(item_key, "in") * (intermediates[item_key]
                 and objective_vector.intermediate_in or objective_vector.ingredient)
@@ -146,10 +149,10 @@ function simplex_engine.solve_floor(factory_data, floor_id)
             if ingredients[item_key] and policy ~= "balance" and policy ~= "output" then
                 local objective = item_cost(item_key, "in") * objective_vector.limited_ingredient
                 tableau:add_item_variable(item_key, "input", objective)
-                tableau:add_item_constraint(item_key, "input", "<=", item.amount, objective)
+                tableau:add_item_constraint(item_key, "input", item.name == "custom-platform-capacity" and "==" or "<=", item.amount, objective)
             end
         end
-    
+
         -- Add aditional constraint for machine requirements
         for _, line_data in pairs(relevant_line_data) do
             if line_data.machine_requirement then

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare native spawning with the collection model on five controlled route positions."""
+"""Compare absolute native spawning across fifteen geometry and motion cases."""
 import json
 import math
 import os
@@ -32,44 +32,37 @@ def main():
         config = workspace / 'config.ini'
         config.write_text(f'[path]\nread-data={read_data}\nwrite-data={workspace}\n')
         run = subprocess.run([str(executable), '-c', str(config), '--mod-directory', str(mods),
-            '--benchmark', str(ROOT / 'tests/test.zip'), '--benchmark-ticks', '24000'],
+            '--disable-audio', '--benchmark', str(ROOT / 'tests/test.zip'), '--benchmark-ticks', '24000'],
             text=True, capture_output=True, timeout=120)
         log = run.stdout + run.stderr
         (output / 'asteroid-spawning.log').write_text(log)
-        rows = re.findall(r'ASTEROID_SAMPLE ([0-9.]+) (\d+) (\d+) (\d+)', log)
-        assert run.returncode == 0 and len(rows) == 5, 'Native probe did not complete'
-        report = ['# Vérification native des apparitions d’astéroïdes', '',
-            'Méthode : cinq plateformes identiques maintenues à 10, 30, 50, 70 et 90 % d’une connexion synthétique. '
-            'Après 2 000 ticks d’amorçage, comptage pendant 22 000 ticks avec suppression des fragments à chaque tick '
-            'pour ne compter chaque apparition qu’une fois. Paramètre de fréquence artificiellement réglé à 300 ; '
-            'vitesses des fragments identiques. Ce contrôle ne mesure pas la capacité de collecte d’une plateforme.', '',
-            'Les deux orbites produisent exclusivement du métal et de l’oxyde, avec des influences de 0,6 et 0,4. '
-            'La connexion produit exclusivement du carbone, avec un maximum à 40 % du trajet. '
-            'Comparaison à l’addition des trois contributions interpolées linéairement. '
-            'Tolérance par proportion : cinq écarts types binomiaux plus 0,5 point de pourcentage ; '
-            'au moins 1 000 apparitions par position.', '',
-            '| Position | Apparitions | Métal observé / attendu | Carbone observé / attendu | Oxyde observé / attendu |',
-            '| --- | ---: | ---: | ---: | ---: |']
+        rows = re.findall(r'SPAWN_ABSOLUTE (orbit|route) (\d+) (\d+) ([0-9.]+) (\d+) (\d+) (\d+) (\d+)', log)
+        assert run.returncode == 0 and len(rows) == 15, 'Native probe did not complete'
+        report = ['# Débits natifs d’apparition', '',
+            'Méthode : quinze plateformes isolées, trois dimensions et cinq états (orbite, trajet arrêté, '
+            'trajet à 6, 12 ou 120 km/s), position maintenue à 50 %. Fragments supprimés à chaque tick pour '
+            'compter chaque apparition une seule fois. Amorçage 2 000 ticks, mesure 22 000 ticks ; fréquence '
+            'de carte fixée à 25 pour obtenir un échantillon suffisant. Comparaison des nombres absolus '
+            'à la formule publiée par Rseding, tolérance de cinq écarts types de Poisson plus une apparition. '
+            'Ce contrôle ne mesure pas les captures.', '',
+            '| Origine | Dimensions | Vitesse | Apparitions observées / attendues |', '|---|---|---:|---:|']
         total_count = 0
-        for position, *counts in rows:
-            x = float(position)
-            counts = list(map(int, counts))
-            count = sum(counts)
-            assert count >= 1000, f'Insufficient sample at {x}: {count}'
-            total_count += count
-            raw = [max(0, 1-x/0.6), x/0.4 if x<=0.4 else (1-x)/0.6,
-                   max(0, 1-(1-x)/0.4)]
-            expected = [value/sum(raw) for value in raw]
-            cells = []
-            for actual, probability in zip(counts, expected):
-                observed = actual/count
-                tolerance = 5*math.sqrt(probability*(1-probability)/count) + 0.005
-                assert abs(observed-probability) <= tolerance, f'Unexpected composition at {x}'
-                cells.append(f'{observed*100:.2f} % / {probability*100:.2f} %')
-            report.append(f'| {x*100:.0f} % | {count} | ' + ' | '.join(cells) + ' |')
-        report.extend(['', f'Total : **{total_count} apparitions distinctes**. Les comparaisons sont conformes.', '',
-            'Limites : les apparitions modifiées par script, les vitesses variables, les effets conditionnels, '
-            'la géométrie des plateformes réelles et les rendements des collecteurs ne sont pas validés par ce contrôle.', ''])
+        for kind, width, height, speed, *tail in rows:
+            width,height,speed=int(width),int(height),float(speed)
+            counts=list(map(int,tail[:3]));ticks=int(tail[3])
+            span=width+height+216; moving=span+(width+96)*speed/6
+            if kind=='orbit': expected=[.01*span,0,0]
+            else:
+                main=.1*span if speed<12 else moving
+                endpoint=moving if speed>0 else .1*span
+                expected=[.01*(1-.5/.6)*endpoint,.01*((1-.5)/.6)*main,0]
+            expected=[x*25/1024*ticks for x in expected]
+            for observed,mean in zip(counts,expected):
+                assert abs(observed-mean)<=5*math.sqrt(mean)+1, (kind,width,height,speed,observed,mean)
+            count=sum(counts);total_count+=count
+            report.append(f'| {kind} | {width} × {height} | {speed:g} km/s | {count} / {sum(expected):.1f} |')
+        report.extend(['',f'Total : **{total_count} apparitions distinctes**. Quinze comparaisons conformes.',
+            '', 'Source primaire : https://gist.github.com/Rseding91/aecc426adc32039844f6d43bf3f3c63f', ''])
         destination = output / 'asteroid-spawning.md'
         destination.write_text('\n'.join(report))
         print(f'Contrôle natif conforme ; rapport : {destination}')

@@ -23,14 +23,13 @@ return {check=function(context)
     add(f,'impostor-space-orbit-nauvis-chunks');solver.update(player,f)
     assert(not f.top_floor.solver_error,tostring(f.top_floor.solver_error))
     assert(helpers.approx(collector.machine.amount,3),'Shared machine limit '..collector.machine.amount)
-    local rate=1/chain.collector_cycle(prototypes.entity['asteroid-collector'],
-        prototypes.quality[collector.machine.quality_proto.name])
-    assert(helpers.approx(t.amount,3*rate))
+    local available=t.amount
+    assert(available>0 and available<1,'Arrival-limited collector capacity '..available)
     assert(collector.machine_requirement.count==3)
     -- An incomplete branch does not invalidate unrelated, fully supplied collection.
     local unsupported=add(f,'impostor-destroy-small-oxide-asteroid-gun-turret-firearm-magazine')
     solver.update(player,f)
-    assert(not f.top_floor.solver_error and helpers.approx(t.amount,3*rate))
+    assert(not f.top_floor.solver_error and helpers.approx(t.amount,available))
     assert(unsupported.machine.amount==0 and unsupported:get_status()=="missing_spatial_source")
     -- Actual 2.2.33 plans consolidate their three old material rows on load/update.
     local legacy=factory('Three old collectors');target(legacy,'metallic',1)
@@ -58,7 +57,7 @@ return {check=function(context)
         assert(line:change_machine_to_default(player))
     end
     solver.update(player,grouped)
-    assert(not grouped.top_floor.solver_error and helpers.approx(ore.amount,1))
+    assert(not grouped.top_floor.solver_error and ore.amount>=1-1e-6)
     assert(grouped.top_floor.first.class=='Floor')
     for _,item in pairs(grouped.top_floor.ingredients) do assert(not item.proto.name:find('asteroid%-chunk')) end
     -- A missing provenance cannot silently become an imported inventory fragment.

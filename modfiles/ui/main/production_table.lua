@@ -237,10 +237,11 @@ function builders.machine(line, parent_flow, metadata)
     else  ---@cast line Line
         local machine = line.machine
         local machine_proto, quality_proto = machine.proto, machine.quality_proto
-        if machine_proto.virtual_source then
+        if machine_proto.virtual_source and not line.recipe.proto.platform_model then
             return
         end
         local amount, tooltip_line = lib.format.machine_amount(machine.amount, lib.format.precision(metadata.player))
+        if line.recipe.proto.platform_model then amount, tooltip_line = nil, "" end
 
         local style = "fflib_slot_button_default"
         if line.machine_requirement then
@@ -257,7 +258,7 @@ function builders.machine(line, parent_flow, metadata)
 
         local flags = {
             archived = metadata.archive_open,
-            cursor = lib.cursor.can_set_entity(machine_proto--[[@as FPMachinePrototype]])
+            cursor = not machine_proto.virtual_source and lib.cursor.can_set_entity(machine_proto--[[@as FPMachinePrototype]])
         }
         ---@class ActOnLineMachineTags
         ---@field machine_id ObjectID
@@ -442,7 +443,7 @@ function builders.products(line, parent_flow, metadata)
             tags.flags.target = target
 
             if proto.type == "entity" and proto.special then
-                if item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" and not proto.spatial then goto skip_product end
+                if item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" and not proto.spatial and not proto.fixed_unit then goto skip_product end
                 relevant_flow = special_flow
 
                 amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player), lib.globals.preferences(metadata.player).timescale)
@@ -559,7 +560,7 @@ function builders.ingredients(line, parent_flow, metadata)
 
             local proto = ingredient.proto
             local special = (proto.type == "entity" and proto.special)
-            if special and item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" and not proto.spatial then goto skip_ingredient end
+            if special and item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" and not proto.spatial and not proto.fixed_unit then goto skip_ingredient end
             local relevant_flow = special and special_flow or items_flow
             local style = target and "fflib_slot_button_green"
                 or (special and "fflib_slot_button_blue" or "fflib_slot_button_default")

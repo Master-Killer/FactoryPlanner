@@ -239,7 +239,7 @@ function Factory:set_quantity_total(enabled, timescale)
     local multiplier = enabled and timescale or (1 / timescale)
     for product in self:iterator() do
         local amount = product:get_defined_amount() or product.amount
-        product.definition = {type="amount", amount=amount * multiplier}
+        product.definition = {type="amount", amount=amount * (product.proto.name:match("^custom%-platform%-") and 1 or multiplier)}
     end
     self.quantity_total = enabled
     self:clear_solver_cache()

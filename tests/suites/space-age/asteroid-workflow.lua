@@ -46,8 +46,8 @@ return {check=function(context)
     local total=0
     for _,item in pairs(collector.products) do total=total+item.amount end
     assert(total>0)
-    assert(helpers.approx(collector.machine.amount,total*chain.collector_cycle(
-        prototypes.entity['asteroid-collector'],prototypes.quality[collector.machine.quality_proto.name])))
+    assert(collector.machine.amount>total*chain.collector_cycle(
+        prototypes.entity['asteroid-collector'],prototypes.quality[collector.machine.quality_proto.name]))
     local before=collector.machine.amount
     collector.machine.collector_distance=100;collector.machine.collector_rate=0.001
     solver.update(player,factory);assert(helpers.approx(collector.machine.amount,before))
@@ -85,6 +85,7 @@ return {check=function(context)
         add(c,player,factory,'impostor-destroy-medium-'..name..'-asteroid-gun-turret-firearm-magazine')
     end
     source=add(c,player,factory,'impostor-space-route-nauvis-fulgora-medium')
+    for line in factory.top_floor:iterator() do if line.recipe.proto.platform_model then line.machine.platform_free_axis='speed' end end
     solver.update(player,factory)
     assert(not factory.top_floor.solver_error,'USER REPRO: '..tostring(factory.top_floor.solver_error))
     assert(helpers.approx(factory.first.amount,100));fragment_inputs(factory)
@@ -131,13 +132,20 @@ return {check=function(context)
         local line=add(c,player,other,'impostor-collect-asteroids')
         add(c,player,other,'impostor-space-orbit-nauvis-chunks');solver.update(player,other)
         assert(not other.top_floor.solver_error,engine..' '..tostring(other.top_floor.solver_error))
-        for target in other:iterator() do assert(helpers.approx(target.amount,target.definition.amount),engine.." "..target.proto.name.."="..target.amount.." expected="..target.definition.amount) end
-        assert(helpers.approx(line.machine.amount,6*chain.collector_cycle(prototypes.entity['asteroid-collector'],
-            prototypes.quality[line.machine.quality_proto.name])),engine..' shared capacity')
+        for target in other:iterator() do assert(target.amount>=target.definition.amount-1e-6,engine..' shared mixture target') end
+        assert(line.machine.amount>6*chain.collector_cycle(prototypes.entity['asteroid-collector'],
+            prototypes.quality[line.machine.quality_proto.name]),engine..' arrival-limited capacity')
         fragment_inputs(other)
     end
     factory=restored;attach(c,player,factory)
     for line in factory.top_floor:iterator() do if line.recipe.proto.shared_collection then collector=line end end
+    -- Reported click path: opening a destruction subfloor must calculate without crashing.
+    local defence
+    for line in factory.top_floor:iterator() do if line.recipe.proto.asteroid_target then defence=line;break end end
+    GUI_HANDLERS.act_on_line_recipe.handler(player,{line_id=defence.id},'open_subfloor')
+    assert(defence.parent.class=='Floor' and defence.parent.level==2)
+    lib.context.set(player,factory.top_floor);solver.update(player,factory)
+    assert(not factory.top_floor.solver_error,tostring(factory.top_floor.solver_error))
     factory.name='Science spatiale — collecte partagée'
     lib.globals.preferences(player).timescale=1
     main_dialog.rebuild(player,true);compact_dialog.rebuild(player,false);lib.gui.run_refresh(player,'all')
@@ -159,7 +167,11 @@ return {check=function(context)
             elseif tick==28 then capture('collector')
             elseif tick==34 then lib.gui.close_dialog(player,'cancel');open_picker(floating)
             elseif tick==42 then capture('picker')
-            elseif tick==48 then lib.gui.close_dialog(player,'cancel');lib.gui.open_dialog(player,{dialog='utility'})
+            elseif tick==48 then
+                lib.gui.close_dialog(player,'cancel')
+                local model
+                for line in factory.top_floor:iterator() do if line.class=="Line" and line.recipe.proto.platform_model then model=line end end
+                lib.gui.open_dialog(player,{dialog='machine',modal_data={machine_id=model.machine.id}})
             elseif tick==56 then capture('context')
             elseif tick==62 then lib.gui.close_dialog(player,'cancel') end
         end)

@@ -209,12 +209,13 @@ local function add_machine_flow(parent_flow, line, metadata)
         local machine_flow = parent_flow.add{type="flow", direction="horizontal"}
         local machine, machine_proto = line.machine, line.machine.proto
         local quality_proto = machine.quality_proto
-        if machine_proto.virtual_source then
+        if machine_proto.virtual_source and not line.recipe.proto.platform_model then
             return
         end
         local title_line = (not quality_proto.always_show) and {"fp.tt_title", machine_proto.localised_name}
             or {"fp.tt_title_with_note", machine_proto.localised_name, quality_proto.rich_text}
         local amount, tooltip_line = lib.format.machine_amount(machine.amount, lib.format.precision(metadata.player))
+        if line.recipe.proto.platform_model then amount, tooltip_line = nil, "" end
         local color = "default"
         if line.machine_requirement then
             color = "blue"
@@ -225,7 +226,7 @@ local function add_machine_flow(parent_flow, line, metadata)
         local tooltip = {"", title_line, tooltip_line}
         local style = "fflib_slot_button_" .. color .. ((line.done) and "_grayscale" or "")
 
-        local flags = {cursor=lib.cursor.can_set_entity(machine_proto--[[@as FPMachinePrototype]])}
+        local flags = {cursor=not machine_proto.virtual_source and lib.cursor.can_set_entity(machine_proto--[[@as FPMachinePrototype]])}
         ---@class ActOnCompactMachineTags
         ---@field line_id ObjectID
         ---@field context "compact_dialog"
@@ -320,7 +321,7 @@ local function add_item_flow(line, relevant_line, item_category, metadata)
                 item_category=item_category, item_index=index, context="compact_dialog", flags=flags}
 
             if flags.special then
-                if item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" and not proto.spatial then goto skip_item end
+                if item_views.is_quantity_total(metadata.player) and proto.name ~= "custom-thrust" and not proto.spatial and not proto.fixed_unit then goto skip_item end
                 amount, number_tooltip = lib.format.special_amount(proto.name, part_amount, lib.format.precision(metadata.player), item_views.is_quantity_total(metadata.player), lib.globals.preferences(metadata.player).timescale)
             else
                 -- items/s/machine does not make sense for lines with subfloors, show items/s instead

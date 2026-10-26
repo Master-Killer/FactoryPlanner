@@ -397,7 +397,6 @@ end
 ---@return boolean
 ---@return LocalisedString? warning
 local function can_paste_recipe(flags)
-    if flags.shared_collection then return false, {"fp.asteroid_shared_subfloor"} end
     if flags.defining_recipe then return false, {"fp.subfloor_defining_recipe_paste"} end
     return lib.actions.can_edit_factory(flags)
 end
@@ -422,7 +421,6 @@ end
 ---@return boolean
 ---@return LocalisedString? warning
 local function can_open_subfloor(flags)
-    if flags.shared_collection then return false, {"fp.asteroid_shared_subfloor"} end
     if flags.archived and not flags.subfloor then return false, {"fp.subfloor_archived_factory"} end
     return true
 end

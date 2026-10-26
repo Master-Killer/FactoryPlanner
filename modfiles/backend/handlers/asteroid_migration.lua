@@ -1,5 +1,6 @@
 local Line = require("backend.data.Line")
 local chain = require("backend.handlers.asteroid_chain")
+local provenance = require("backend.handlers.asteroid_provenance")
 local migration = {}
 
 -- Preserve production and settings while upgrading the previous collection models.
@@ -19,10 +20,11 @@ function migration.run(factory, player)
         return line
     end
     local function scan(floor)
-        local obsolete, collection, origins = {}, nil, {}
+        local obsolete, choices, collection, origins = {}, {}, nil, {}
         for line in floor:iterator() do
             local recipe = line.class == "Line" and line.recipe.proto
             if not recipe then scan(line)
+            elseif recipe.origin_selection then choices[#choices+1] = line
             elseif recipe.shared_collection then collection = line
             elseif recipe.asteroid_stage == "collection" or recipe.asteroid_stage == "arrivals" or recipe.asteroid_collection then
                 obsolete[#obsolete+1] = line
@@ -43,43 +45,17 @@ function migration.run(factory, player)
             floor:remove(old, true)
             changed = true
         end
-        for key, origin in pairs(origins) do
-            local environment = chain.environment(origin)
-            local sizes = {}
-            for _, product in ipairs(environment and environment.products or {}) do
-                local size = product.name:find("custom-space-chunk-", 1, true) and "chunks"
-                    or product.name:match("^custom%-space%-asteroid%-(%w+)%-")
-                if size then sizes[size] = true end
-            end
-            if environment then
-                for size in pairs(sizes) do
-                    local recipe = prototyper.util.find("recipes", "impostor-space-" .. key .. "-" .. size)
-                    local exists = false
-                    for line in floor:iterator() do
-                        if line.class == "Line" and line.recipe.proto.name == recipe.name then exists = true end
-                    end
-                    if not exists then insert(floor, recipe) end
-                end
-                -- Legacy flattened recipes implicitly included every destruction size.
-                local seen = {}
-                local function visit(name)
-                    if seen[name] then return end
-                    seen[name] = true
-                    local asteroid = name:match("^custom%-space%-asteroid%-(.+)$")
-                    if not asteroid then return end
-                    local destruction = prototyper.util.find("recipes", "impostor-destroy-" .. asteroid .. "-gun-turret-firearm-magazine")
-                    if not destruction then return end
-                    for _, child in ipairs(destruction.products) do visit(child.name) end
-                    for line in floor:iterator() do
-                        if line.class == "Line" and line.recipe.proto.asteroid_target == asteroid then return end
-                    end
-                    insert(floor, destruction)
-                end
-                local environment = chain.environment(origin)
-                for _, product in ipairs(environment and environment.products or {}) do visit(product.name) end
-            end
+        for _, line in ipairs(choices) do
+            local source = provenance.add(player, floor, line.recipe.proto, line.previous)
+            if line.comment ~= "" then source.comment = line.comment end
+            floor:remove(line, true)
+            changed = true
         end
-        if floor.level > 1 and floor.first and floor.first.class == "Line" and floor.first.recipe.proto.shared_collection then
+        for key in pairs(origins) do
+            local choice = prototyper.util.find("recipes", "impostor-space-" .. key .. "-chunks")
+            if choice then provenance.add(player, floor, choice) end
+        end
+        if #obsolete > 0 and floor.level > 1 and floor.first and floor.first.class == "Line" and floor.first.recipe.proto.shared_collection then
             unfold[#unfold+1] = floor
         end
     end

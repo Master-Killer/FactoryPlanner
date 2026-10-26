@@ -113,9 +113,12 @@ end
 ---@field heat_capacity double?
 ---@field asteroid_collection "orbit" | "route"?
 ---@field propulsion_fill number?
----@field asteroid_stage "collection" | "defence" | "arrivals" | "source"?
+---@field asteroid_stage "collection" | "defence" | "arrivals" | "source" | "origin" | "platform"?
 ---@field shared_collection boolean?
----@field space_origin {kind: string, name: string, size: string}?
+---@field space_origin {kind: string, name: string}?
+---@field origin_selection {kind: string, name: string, size: string}?
+---@field origin_targets string[]?
+---@field platform_model boolean?
 ---@field asteroid_target string?
 ---@field asteroid_weapon table?
 ---@field custom boolean
@@ -783,8 +786,15 @@ function generator.recipes.generate(context)
             local recipe = spatial_recipe("impostor-collect-asteroids", {"fp.asteroid_collect_all"},
                 "entity/" .. context.asteroid_collector.name, "collection", "asteroid-recovery", recovered, floating)
             recipe.shared_collection = true
+            recipe.factoriopedia_id = {type="entity", name=context.asteroid_collector.name}
             recipe.additional_unlock_requirements = {{type="entity", name=context.asteroid_collector.name}}
         end
+        local motion = spatial_recipe("impostor-space-platform", {"fp.platform_recipe"}, "entity/space-platform-hub",
+            "platform", "platform-model", {{type="entity", name="custom-platform-speed", amount=1},
+                {type="entity", name="custom-platform-width", amount=1}, {type="entity", name="custom-platform-length", amount=1}},
+            {{type="entity", name="custom-thrust", amount=1}})
+        motion.platform_model, motion.unlock_without_machine = true, true
+        motion.factoriopedia_id = {type="entity", name="space-platform-hub"}
         for name, asteroid in pairs(context.asteroid_targets) do
             local children = asteroid_chain.children(asteroid, prototypes)
             if children then
@@ -799,6 +809,7 @@ function generator.recipes.generate(context)
                         {{type="entity", name=asteroid_chain.name("asteroid", name), amount=1},
                          {type="item", name=weapon.ammo, amount=1}})
                     recipe.asteroid_target, recipe.asteroid_weapon = name, weapon
+                    recipe.factoriopedia_id = {type="entity", name=name}
                     recipe.additional_unlock_requirements = {{type="entity", name=weapon.turret}, {type="item", name=weapon.ammo}}
                 end
             end
@@ -806,31 +817,26 @@ function generator.recipes.generate(context)
         local seen, products = {}, {}
         for _, environment in ipairs(storage.asteroid_environments) do
             local proto = (environment.kind == "orbit" and prototypes.space_location or prototypes.space_connection)[environment.name]
-            local sprite = environment.kind == "orbit" and "space-location/" .. environment.name or "entity/thruster"
-            local sizes = {}
-            for _, product in ipairs(environment.products) do
-                local size = product.name:find("custom-space-chunk-", 1, true) and "chunks"
-                    or product.name:match("^custom%-space%-asteroid%-(%w+)%-")
-                if size then
-                    sizes[size] = sizes[size] or {}
-                    table.insert(sizes[size], product)
+            local sprite = environment.kind == "orbit" and "space-location/" .. environment.name or "space-connection/" .. environment.name
+            local source = spatial_recipe("impostor-space-origin-" .. environment.kind .. "-" .. environment.name,
+                {"fp.space_context_" .. environment.kind, proto.localised_name}, sprite, "source", "asteroid-arrivals", environment.products, {})
+            source.space_origin = {kind=environment.kind, name=environment.name}
+            source.hidden, source.unlock_without_machine = true, true
+            source.factoriopedia_id = {type=environment.kind == "orbit" and "space-location" or "space-connection", name=environment.name}
+            for _, size in ipairs{"chunks", "small", "medium", "big", "huge"} do
+                local projected, targets = asteroid_chain.project(environment, size)
+                if #projected > 0 then
+                    local choice = spatial_recipe("impostor-space-" .. environment.kind .. "-" .. environment.name .. "-" .. size,
+                        {"fp.space_context_" .. environment.kind, proto.localised_name}, sprite,
+                        "origin", "asteroid-arrivals", projected, {})
+                    choice.origin_selection = {kind=environment.kind, name=environment.name, size=size}
+                    choice.origin_targets = targets
+                    choice.unlock_without_machine = true
+                    choice.factoriopedia_id = source.factoriopedia_id
+                    choice.group = {name="fp_space_" .. environment.kind, localised_name={"fp.asteroid_origins_" .. environment.kind},
+                        sprite=environment.kind == "route" and "entity/thruster" or "space-location/nauvis",
+                        order="z-space-" .. environment.kind, valid=true}
                 end
-            end
-            for size, products in pairs(sizes) do
-                local total = 0
-                for _, product in ipairs(products) do total = total + product.amount end
-                local normalized = {}
-                for _, product in ipairs(products) do
-                    normalized[#normalized+1] = {type=product.type, name=product.name, amount=product.amount / total}
-                end
-                local source = spatial_recipe("impostor-space-" .. environment.kind .. "-" .. environment.name .. "-" .. size,
-                    {"fp.asteroid_origin", {"fp.space_context_" .. environment.kind, proto.localised_name}, {"fp.asteroid_size_" .. size}},
-                    sprite, "source", "asteroid-arrivals", normalized, {})
-                source.unlock_without_machine = true
-                source.space_origin = {kind=environment.kind, name=environment.name, size=size}
-                source.group = {name="fp_space_" .. environment.kind, localised_name={"fp.asteroid_origins_" .. environment.kind},
-                    sprite=environment.kind == "route" and "entity/thruster" or "space-location/nauvis",
-                    order="z-space-" .. environment.kind, valid=true}
             end
             for _, product in ipairs(environment.products) do
                 if not seen[product.name] then
@@ -999,12 +1005,22 @@ function generator.items.generate(context)
             local name = asteroid_chain.name(kind, proto.name)
             local item = {name=name, localised_name=kind == "chunk" and {"fp.asteroid_floating", proto.localised_name}
                     or proto.localised_name, sprite=sprite, hidden=false, special=true, spatial=true, order="z-space-" .. name,
-                factoriopedia_id=kind == "asteroid" and {type="entity", name=proto.name} or nil}
+                factoriopedia_id={type=kind == "asteroid" and "entity" or "asteroid-chunk", name=proto.name}}
             generator.util.add_entity_groups(item, context.asteroid_collector.name)
             custom_items[name] = item
         end
         for _, proto in pairs(context.asteroid_targets) do spatial_item("asteroid", proto, "entity/" .. proto.name) end
         for _, proto in pairs(prototypes.asteroid_chunk) do spatial_item("chunk", proto, "asteroid-chunk/" .. proto.name) end
+    end
+
+    if context.asteroid_collector then
+        for _, name in ipairs{"speed", "width", "length", "capacity"} do
+            local item = {name="custom-platform-" .. name, localised_name={"fp.platform_" .. name},
+                sprite="entity/space-platform-hub", hidden=name == "capacity", special=true, order="z-platform-" .. name,
+                fixed_unit={"fp.platform_unit_" .. name}, factoriopedia_id={type="entity", name="space-platform-hub"}}
+            generator.util.add_entity_groups(item, context.asteroid_collector.name)
+            custom_items[item.name] = item
+        end
     end
 
     local first_propulsion = context.propulsion_profiles and context.propulsion_profiles[1]
@@ -1614,6 +1630,20 @@ function generator.machines.generate(context)
             source.effect_receiver = generator.util.format_effect_receiver()
             source.allowed_effects, source.module_limit = {}, 0
             insert_machine(source)
+        end
+    end
+
+    if context.asteroid_collector then
+        local model = generate_category_entry("platform-model", prototypes.entity["space-platform-hub"])
+        if model then
+            model.name, model.localised_name = "custom-space-platform", {"fp.platform_recipe"}
+            model.virtual_source, model.platform_model = true, true
+            model.factoriopedia_id = {type="entity", name="space-platform-hub"}
+            model.speed, model.energy_type, model.energy_usage, model.energy_drain = 1, "void", 0, 0
+            model.built_by_item_name, model.heating_energy, model.burner = nil, 0, nil
+            model.effect_receiver = generator.util.format_effect_receiver()
+            model.allowed_effects, model.module_limit = {}, 0
+            insert_machine(model)
         end
     end
 

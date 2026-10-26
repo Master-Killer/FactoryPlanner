@@ -68,7 +68,8 @@ local function match_recipes(player, modal_data, proto)
             end
 
             if recipe.asteroid_stage == "arrivals" or recipe.asteroid_collection
-                or recipe.asteroid_stage == "collection" and not recipe.shared_collection then goto skip_recipe end
+                or recipe.asteroid_stage == "collection" and not recipe.shared_collection
+                or recipe.asteroid_stage == "source" then goto skip_recipe end
 
             if recipe.custom then
                 local recipe_enabled = lib.availability.is_recipe_unlocked(force, recipe, unlock_cache)
@@ -135,6 +136,13 @@ end
 ---@return boolean success
 local function attempt_adding_line(player, recipe_id, modal_data, skip_update)
     local recipe_proto = prototyper.util.find("recipes", recipe_id, nil)  ---@as FPRecipePrototype
+    if recipe_proto.origin_selection then
+        local relative = OBJECT_INDEX[modal_data.add_after_line_id]
+        local floor = relative and relative.parent or lib.context.get(player, "Floor")
+        require("backend.handlers.asteroid_provenance").add(player, floor, recipe_proto, relative)
+        if not skip_update then solver.update(player); lib.gui.run_refresh(player, "production") end
+        return true
+    end
     local line = Line.init(recipe_proto)
     local requested_quality = modal_data.quality_name or "normal"
     local selected_quality = requested_quality

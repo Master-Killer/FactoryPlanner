@@ -125,8 +125,12 @@ end
 function _format.special_amount(name, amount, precision, quantity_total, timescale)
     if name:sub(1, 13) == "custom-space-" then
         local value = amount * (quantity_total and 1 or timescale or 1)
-        return value, {"", _format.decimal(value, precision), quantity_total and "" or
+        return value, {"", _format.decimal(value, precision), quantity_total and "" or " ", quantity_total and "" or
             {"fp.per_timescale", {"fp." .. lib.gui.timescale_as_string(timescale or 1)}}}
+    end
+    local characteristic = name:match("^custom%-platform%-(.+)$")
+    if characteristic then
+        return amount, {"", _format.decimal(amount, precision), " ", {"fp.platform_unit_" .. characteristic}}
     end
     if name == "custom-thrust" then
         return amount, {"", _format.decimal(amount, precision), " ",
