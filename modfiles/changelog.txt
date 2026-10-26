@@ -6,6 +6,22 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.35
+Date: 26. 10. 2026
+  Features:
+    - Add a platform recipe with configurable dimensions and mass, calculating speed and thrust from asteroid demand.
+    - Derive speed and achievable throughput from a fixed number of thrusters, or solve a platform dimension.
+  Changes:
+    - Use absolute native asteroid spawning probabilities, map frequency, platform geometry and speed.
+    - Collect all fragment types in their arrival proportions and retain surplus materials.
+    - Expand selected orbital and route origins into explicit fragmentation recipes.
+    - Use connection icons for routes and add Factoriopedia links for spatial recipes and materials.
+  Bugfixes:
+    - Avoid a missing-line-data crash when opening asteroid destruction subfloors.
+    - Include arrival density in collector sizing and separate it from the mechanical cycle estimate.
+    - Restore the space before spatial rate units and shorten collector configuration text.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.34
 Date: 25. 10. 2026
   Changes:

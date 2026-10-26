@@ -1,5 +1,7 @@
 # Collecte partagée et provenances par recette — 2.2.34
 
+> Historique de la version 2.2.34. Le modèle de débits indépendants est remplacé en [2.2.35](48-plateforme-debits-asteroides.md).
+
 La collecte utilise une seule ligne pour toutes les matières. Le choix de provenance se fait dans le sélecteur de recettes, sur les ingrédients spatiaux. Le bouton « Orbite / trajet » de l’en-tête et le contexte du dialogue de fabrique sont retirés.
 
 ## Parcours
