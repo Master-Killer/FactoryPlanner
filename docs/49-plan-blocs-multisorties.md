@@ -34,13 +34,15 @@ Ne pas commencer par une résolution itérative des sous-blocs indépendants : e
 
 ### Compatibilité et activation
 
-- Ajouter au plan un choix explicite de calcul des sous-blocs : **Proportionnel** / **Blocs à sorties ajustables**. Ces libellés sont proposés et devront être vérifiés dans une maquette.
-- Conserver le mode proportionnel pour tous les plans existants, y compris après import. Ne pas modifier silencieusement leurs résultats.
-- Le nouveau mode utilise Simplex sur tout le plan. Le séquentiel et le gaussien restent disponibles dans le fonctionnement existant ; leur mélange avec des blocs ajustables est hors du premier périmètre.
-- Avant activation, indiquer que le calcul sera commun et que les solveurs individuels ne seront plus utilisés. Conserver leurs choix pour un retour au mode proportionnel ; ne pas afficher ces choix comme actifs dans le nouveau mode.
-- Conserver les politiques locales lors d’un retour au mode proportionnel, mais les présenter comme inactives. Empêcher leur application partielle ou silencieuse.
-- Conserver les états d’activation enregistrés sans les réécrire lors d’un changement de mode. Annoncer que le retour au mode proportionnel rétablit le rôle particulier de la première recette : sa désactivation peut alors exclure le bloc entier. La réversibilité garantit la conservation des réglages, pas des résultats identiques entre les deux modes.
-- L’activation doit être réversible sans déplacer de recette. Vérifier la compatibilité des contraintes propres aux plateformes avant d’autoriser leur conversion ; ne pas activer un cas non validé.
+Révision demandée après la première implémentation, toujours dans la version 2.2.37 :
+
+- Le calcul commun est le fonctionnement normal de Simplex pour les nouveaux plans. Aucun sélecteur « Proportionnel / Sorties ajustables » n’est présenté.
+- Les anciens plans, y compris importés, conservent leur calcul. Lorsqu’un tel plan est ouvert avec Simplex, présenter **Convertir le plan** et **Conserver le calcul existant**, avec une explication des changements possibles de production.
+- La décision de conserver le calcul existant est persistante. Le bouton de conversion reste accessible si l’utilisateur change d’avis ; aucun recalcul commun n’est appliqué avant son accord explicite.
+- La conversion conserve les recettes, contraintes, états d’activation, anciens choix de solveurs et poids enregistrés. Les poids sont inactifs dans le calcul commun.
+- Séquentiel et gaussien restent des choix ordinaires de solveur. Choisir Simplex dans un nouveau plan active son calcul commun à l’échelle du plan, même depuis un sous-bloc. Le calcul commun ne mélange pas les trois moteurs.
+- Un changement de solveur ne déplace pas les recettes et ne réécrit pas leurs états d’activation. Le calcul classique conserve le rôle particulier de la première recette d’un sous-bloc.
+- Les plans spatiaux conservent automatiquement leur calcul validé et ne proposent pas de conversion tant que le calcul commun n’est pas validé pour eux.
 
 ## Modèle mathématique
 
@@ -141,7 +143,7 @@ Avant de coder l’interface, présenter une maquette compacte de la barre dans 
 | 2. Données et compatibilité | Ajouter le mode du plan, les politiques et l’état d’activation propre de `Floor`, leurs valeurs absentes par défaut, copie, import/export et validation des prototypes. | Un ancien plan garde son comportement ; les nouvelles données survivent à une sauvegarde et à une réouverture. |
 | 3. Construction du problème commun | Étendre les clés et la construction du tableau pour les bilans par bloc et les transferts ; reprendre les coefficients des lignes existantes. | Le cas de référence satisfait toutes les demandes sans import global interdit, avec bilans conservés à chaque frontière. |
 | 4. Restitution hiérarchique | Répartir les résultats absolus sur les lignes ; reconstruire les bilans des blocs et les totaux ; adapter allocations et caches. | Ouvrir, replier ou déplacer visuellement un bloc ne multiplie pas ses résultats et ne compte aucun flux deux fois. |
-| 5. Interface | Ajouter activation du mode, portée et édition locale dans la barre existante ; distinguer les commandes d’activation du bloc et des recettes ainsi que leurs états ; adapter infobulles, erreurs et surfaces de résultats. | Parcours complet vérifié graphiquement, commandes accessibles après échec et absence d’ambigüité entre bloc et usine. |
+| 5. Interface | Ajouter conversion explicite des anciens plans, portée et édition locale dans la barre existante ; distinguer les commandes d’activation du bloc et des recettes ainsi que leurs états ; adapter infobulles, erreurs et surfaces de résultats. | Parcours complet vérifié graphiquement, commandes accessibles après échec et absence d’ambigüité entre bloc et usine. |
 | 6. Validation et livraison | Exécuter les essais ciblés puis les suites concernées ; mesurer le cout sur un ensemble représentatif ; vérifier sauvegardes et archive finale. | Critères fonctionnels ci-dessous satisfaits et limites documentées avant toute annonce de version disponible. |
 
 Faire des commits limités à chaque étape achevée. L’implémentation a été autorisée explicitement après la mise à jour de ce plan.
