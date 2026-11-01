@@ -73,7 +73,7 @@ Conserver l’identité complète des flux : type, prototype, qualité et conven
 
 - Préserver la priorité des objectifs finaux et la vérification qu’ils sont effectivement satisfaits. L’absence d’erreur numérique ne suffit pas à déclarer le plan résolu.
 - Ne pas facturer un transfert interne comme un nouvel import extérieur : cela favoriserait artificiellement certaines profondeurs de classement.
-- Auditer les poids actuels : les poids du plan s’appliquent à sa frontière ; les poids locaux s’appliquent à la frontière du bloc concerné. Les effets sont explicites et testés, sans recopier automatiquement les poids du parent dans les descendants.
+- Les contraintes sont le mécanisme de référence pour configurer les choix du solveur. Les poids configurables constituent une solution alternative conservée pour compatibilité ; leur application aux frontières du nouveau mode n’est pas une exigence. S’ils compliquent le problème commun, compromettent la neutralité des transferts ou interfèrent avec les contraintes, les désactiver dans ce mode plutôt que d’adapter le modèle pour les préserver. Conserver leurs valeurs enregistrées pour le retour au mode proportionnel et les présenter comme inactifs lorsqu’ils sont désactivés. Cette décision concerne les poids configurables, pas la fonction objectif nécessaire au solveur ni la priorité des objectifs finaux.
 - Éviter les transferts opposés artificiels : supprimer les directions interdites dès la construction ; pour un flux libre, restituer un échange net canonique et vérifier à nouveau tous les bilans. Ne pas ajouter une pénalité arbitraire qui modifierait les choix de production.
 - Supprimer, uniquement dans le nouveau mode, la fixation automatique à une machine de la recette qui définit le sous-bloc. Elle reste la recette représentative dans l’interface, sans imposer les proportions des autres sorties.
 - Appliquer les nombres de machines explicitement demandés aux vraies lignes concernées. Préserver la résolution actuelle des objectifs définis par machines ; ne pas inventer un nombre de machines unique représentant tout un bloc.
@@ -153,7 +153,8 @@ Utiliser d’abord des recettes synthétiques déterministes, puis un exemple na
 - Deux fournisseurs du même objet ; échanges croisés ; cycles ; absence de création de matière et de transferts opposés artificiels dans le résultat restitué.
 - Objets de qualités différentes, sous-produits et recyclage ; fluides et températures prises en charge par le modèle existant ; combustibles et énergie.
 - Objectifs par débit, ingrédients limités, nombres de machines imposés, lignes désactivées et sous-blocs vides.
-- Poids au niveau global et local ; déplacement de recettes entre blocs ; nouvelle base de calcul après chaque changement de structure ou de politique.
+- Poids configurables : vérifier leur absence d’effet et leur affichage inactif s’ils sont désactivés dans le nouveau mode, ainsi que la conservation de leurs valeurs au retour au mode proportionnel. S’ils restent actifs, vérifier leur compatibilité avec les contraintes et la neutralité des transferts sans préférence explicite.
+- Déplacement de recettes entre blocs ; nouvelle base de calcul après chaque changement de structure ou de politique.
 - Quantités totales, unités d’affichage, allocations des besoins, repli et ouverture des blocs.
 - Sauvegarde, réouverture, duplication, copier-coller, export/import et disparition d’un prototype ou d’une qualité.
 - Anciens plans proportionnels avec les trois solveurs ; retour du nouveau mode vers l’ancien sans perte des choix enregistrés.
@@ -166,7 +167,7 @@ Pour toute mesure de performance, annoncer d’abord le corpus, les dimensions d
 ## Risques et limites du premier périmètre
 
 - Le tableau commun sera plus grand que chaque tableau local actuel ; mesurer mémoire, temps de construction et résolution avant de généraliser.
-- Les bilans et coûts internes peuvent modifier le choix entre solutions équivalentes. La conservation des objectifs et les vérifications de frontière priment sur une répartition visuelle particulière.
+- Plusieurs répartitions entre fournisseurs peuvent satisfaire les mêmes contraintes. La conservation des objectifs et les vérifications de frontière priment sur une répartition visuelle particulière ; préserver les poids configurables ne doit pas compliquer le moteur commun.
 - Les chemins actuels de restitution multiplient les résultats des enfants ; les conserver tels quels avec des résultats absolus serait incorrect.
 - La quantité à produire est calculée, mais l’itinéraire précis, les capacités de transport et l’attribution exclusive d’un fournisseur à un consommateur ne sont pas modélisés.
 - Pas de mélange des trois moteurs dans le nouveau mode, pas de nouveau moteur d’optimisation et pas de migration automatique des anciens plans.
