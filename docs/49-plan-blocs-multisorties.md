@@ -78,6 +78,7 @@ Conserver l’identité complète des flux : type, prototype, qualité et conven
 - Les contraintes sont le mécanisme de référence pour configurer les choix du solveur. Les poids configurables constituent une solution alternative conservée pour compatibilité ; leur application aux frontières du nouveau mode n’est pas une exigence. S’ils compliquent le problème commun, compromettent la neutralité des transferts ou interfèrent avec les contraintes, les désactiver dans ce mode plutôt que d’adapter le modèle pour les préserver. Conserver leurs valeurs enregistrées pour le retour au mode proportionnel et les présenter comme inactifs lorsqu’ils sont désactivés. Cette décision concerne les poids configurables, pas la fonction objectif nécessaire au solveur ni la priorité des objectifs finaux.
 - Éviter les transferts opposés artificiels : supprimer les directions interdites dès la construction ; pour un flux libre, restituer un échange net canonique et vérifier à nouveau tous les bilans. Ne pas ajouter une pénalité arbitraire qui modifierait les choix de production.
 - Supprimer, uniquement dans le nouveau mode, la fixation automatique à une machine de la recette qui définit le sous-bloc. Elle reste la recette représentative dans l’interface, sans imposer les proportions des autres sorties.
+- Dans le nouveau mode, séparer l’activation du bloc de celle de ses recettes selon les règles ci-dessous. La première recette ne commande plus l’activation du bloc. Conserver le fonctionnement actuel en mode proportionnel.
 - Appliquer les nombres de machines explicitement demandés aux vraies lignes concernées. Préserver la résolution actuelle des objectifs définis par machines ; ne pas inventer un nombre de machines unique représentant tout un bloc.
 - Étudier les directions sans borne et les solutions multiples. Ne pas présenter une répartition particulière entre fournisseurs équivalents comme une règle garantie.
 
@@ -98,6 +99,20 @@ Le résultat doit annoncer sa frontière : **« Sortie du bloc : …/s »**, **�
 - Conserver les unités et le mode quantité totale du plan.
 - Ne pas ajouter de saisie de débit obligatoire pour une sortie intermédiaire : la consommation des autres blocs la détermine.
 - Ne pas créer de choix de fournisseur, de liaison manuelle entre chaque paire de blocs, ni de configuration de convoyeurs dans cette première version. Les échanges utilisent le parent commun ; le modèle ne garantit pas un itinéraire physique entre deux fournisseurs autorisés.
+
+### Activation indépendante des blocs et des recettes
+
+Choix retenu : proposer simultanément les deux actions, selon leur cible, sans ajouter un réglage de comportement.
+
+- Sur la ligne du bloc replié, la commande active ou désactive le bloc entier, avec les libellés « Activer le bloc » / « Désactiver le bloc ».
+- Sur une recette à l’intérieur du bloc, la commande ne modifie que cette recette, y compris lorsqu’il s’agit de la première, avec les libellés « Activer la recette » / « Désactiver la recette ».
+- Le bloc possède un état d’activation propre et persistant. Sa désactivation exclut ses recettes et ses descendants du calcul sans modifier leurs états individuels. Sa réactivation retrouve donc les réglages précédents ; un descendant désactivé individuellement reste désactivé.
+- Une recette participe au calcul uniquement si elle est active, utilisable et si tous ses blocs ancêtres sont actifs. La première recette conserve son rôle représentatif, mais sa désactivation ou son incompatibilité n’exclut plus les autres recettes du bloc. Toute demande devenue impossible à satisfaire reste signalée comme telle.
+- Distinguer visuellement une recette désactivée individuellement d’une recette suspendue par un bloc ancêtre. Replier ou ouvrir le bloc ne change aucun état d’activation.
+
+Exemple de validation : désactiver les circuits rouges laisse les recettes de verts et de cuivre disponibles. Désactiver ensuite le bloc circuits suspend tout le bloc. Le réactiver rend à nouveau les verts et le cuivre disponibles, tandis que les rouges restent désactivés.
+
+Ces règles concernent le mode « Blocs à sorties ajustables ». Prévoir la persistance et la copie de l’état propre du bloc, ainsi qu’un test de passage entre modes sans perte des états enregistrés ; conserver la sémantique existante en mode proportionnel.
 
 ### Configuration du cas demandé
 
@@ -156,6 +171,7 @@ Utiliser d’abord des recettes synthétiques déterministes, puis un exemple na
 - Deux fournisseurs du même objet ; échanges croisés ; cycles ; absence de création de matière et de transferts opposés artificiels dans le résultat restitué.
 - Objets de qualités différentes, sous-produits et recyclage ; fluides et températures prises en charge par le modèle existant ; combustibles et énergie.
 - Objectifs par débit, ingrédients limités, nombres de machines imposés, lignes désactivées et sous-blocs vides.
+- Activation indépendante : première recette désactivée ou incompatible sans exclusion des autres recettes ; bloc désactivé puis réactivé sans perte des états individuels ; blocs imbriqués ; persistance, duplication et passage entre modes. Vérifier les libellés et les états visuels sur le bloc replié et les recettes à l’intérieur.
 - Poids configurables : vérifier leur absence d’effet et leur affichage inactif s’ils sont désactivés dans le nouveau mode, ainsi que la conservation de leurs valeurs au retour au mode proportionnel. S’ils restent actifs, vérifier leur compatibilité avec les contraintes et la neutralité des transferts sans préférence explicite.
 - Déplacement de recettes entre blocs ; nouvelle base de calcul après chaque changement de structure ou de politique.
 - Quantités totales, unités d’affichage, allocations des besoins, repli et ouverture des blocs.
