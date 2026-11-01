@@ -39,6 +39,7 @@ Ne pas commencer par une résolution itérative des sous-blocs indépendants : e
 - Le nouveau mode utilise Simplex sur tout le plan. Le séquentiel et le gaussien restent disponibles dans le fonctionnement existant ; leur mélange avec des blocs ajustables est hors du premier périmètre.
 - Avant activation, indiquer que le calcul sera commun et que les solveurs individuels ne seront plus utilisés. Conserver leurs choix pour un retour au mode proportionnel ; ne pas afficher ces choix comme actifs dans le nouveau mode.
 - Conserver les politiques locales lors d’un retour au mode proportionnel, mais les présenter comme inactives. Empêcher leur application partielle ou silencieuse.
+- Conserver les états d’activation enregistrés sans les réécrire lors d’un changement de mode. Annoncer que le retour au mode proportionnel rétablit le rôle particulier de la première recette : sa désactivation peut alors exclure le bloc entier. La réversibilité garantit la conservation des réglages, pas des résultats identiques entre les deux modes.
 - L’activation doit être réversible sans déplacer de recette. Vérifier la compatibilité des contraintes propres aux plateformes avant d’autoriser leur conversion ; ne pas activer un cas non validé.
 
 ## Modèle mathématique
@@ -62,6 +63,8 @@ Au niveau racine, le parent est remplacé par l’extérieur de l’usine. Les o
 | Apport uniquement | Oui | Non |
 | Sortie uniquement | Non | Oui |
 | Règles par défaut | Selon les ingrédients présents dans le bloc et ses descendants | Selon les produits présents dans le bloc et ses descendants |
+
+Déterminer les autorisations par défaut à partir des recettes effectivement disponibles pour le calcul : actives, utilisables et sans bloc ancêtre désactivé. Une recette inactive ne doit pas, à elle seule, autoriser un apport ou un excédent. Conserver les politiques explicites enregistrées et laisser les objets inactifs consultables dans l’interface.
 
 Au niveau du plan entier, conserver les règles actuelles et les libellés existants. Au niveau d’un bloc, proposer « Entrée uniquement » / « Sortie uniquement » pour éviter de confondre une sortie utile avec un excédent global.
 
@@ -119,6 +122,8 @@ Ces règles concernent le mode « Blocs à sorties ajustables ». Prévoir la pe
 | Portée | Objet | Réglage |
 | --- | --- | --- |
 | Plan entier | Circuits verts | Contraint |
+| Plan entier | Circuits rouges | Contraint |
+| Plan entier | Plaques de cuivre | Contraint |
 | Bloc circuits | Circuits verts | Sortie uniquement |
 | Bloc circuits | Circuits rouges | Sortie uniquement |
 | Bloc circuits | Plaques de cuivre | Sortie uniquement |
@@ -133,10 +138,10 @@ Avant de coder l’interface, présenter une maquette compacte de la barre dans 
 | Étape | Travaux | Condition de passage |
 | --- | --- | --- |
 | 1. Cas de référence et maquette | Construire un petit plan déterministe représentant circuits, cuivre et consommateurs ; fixer les bilans attendus ; maquetter le sélecteur de portée. | Les besoins et règles sont vérifiables sans dépendre d’un calcul opaque ; la proposition d’interface est validée. |
-| 2. Données et compatibilité | Ajouter le mode du plan et les politiques de `Floor`, leurs valeurs absentes par défaut, copie, import/export et validation des prototypes. | Un ancien plan garde son comportement ; les nouvelles données survivent à une sauvegarde et à une réouverture. |
+| 2. Données et compatibilité | Ajouter le mode du plan, les politiques et l’état d’activation propre de `Floor`, leurs valeurs absentes par défaut, copie, import/export et validation des prototypes. | Un ancien plan garde son comportement ; les nouvelles données survivent à une sauvegarde et à une réouverture. |
 | 3. Construction du problème commun | Étendre les clés et la construction du tableau pour les bilans par bloc et les transferts ; reprendre les coefficients des lignes existantes. | Le cas de référence satisfait toutes les demandes sans import global interdit, avec bilans conservés à chaque frontière. |
 | 4. Restitution hiérarchique | Répartir les résultats absolus sur les lignes ; reconstruire les bilans des blocs et les totaux ; adapter allocations et caches. | Ouvrir, replier ou déplacer visuellement un bloc ne multiplie pas ses résultats et ne compte aucun flux deux fois. |
-| 5. Interface | Ajouter activation, portée et édition locale dans la barre existante ; adapter infobulles, erreurs et surfaces de résultats. | Parcours complet vérifié graphiquement, commandes accessibles après échec et absence d’ambigüité entre bloc et usine. |
+| 5. Interface | Ajouter activation du mode, portée et édition locale dans la barre existante ; distinguer les commandes d’activation du bloc et des recettes ainsi que leurs états ; adapter infobulles, erreurs et surfaces de résultats. | Parcours complet vérifié graphiquement, commandes accessibles après échec et absence d’ambigüité entre bloc et usine. |
 | 6. Validation et livraison | Exécuter les essais ciblés puis les suites concernées ; mesurer le cout sur un ensemble représentatif ; vérifier sauvegardes et archive finale. | Critères fonctionnels ci-dessous satisfaits et limites documentées avant toute annonce de version disponible. |
 
 Faire des commits limités à chaque étape achevée. Le présent document n’autorise pas encore l’implémentation.
@@ -165,6 +170,8 @@ Utiliser d’abord des recettes synthétiques déterministes, puis un exemple na
 
 - Deux puis trois sorties indépendantes ; demande nulle sur une sortie ; demande modifiée sans déplacement de recettes.
 - Aucun import global de circuits verts, tout en autorisant leur sortie du bloc circuits et leur entrée dans le bloc consommateur.
+- Dans le cas de référence, interdire aussi les apports extérieurs de circuits rouges et de plaques de cuivre pour vérifier que le bloc circuits fournit effectivement les trois sorties.
+- Règles par défaut recalculées après désactivation ou indisponibilité d’une recette ou d’un bloc ; politiques explicites conservées et objets inactifs consultables.
 - Objet global « Contraint » avec un objectif final explicite : satisfaire cet objectif sans apport extérieur ni excédent de cet objet. Vérifier séparément qu’une frontière de bloc fermée empêche toujours sa livraison depuis ce bloc.
 - Sortie interdite ou recette manquante : diagnostic d’échec, sans débit courant trompeur. Ne pas promettre l’identification automatique de la contrainte responsable sans outil de diagnostic dédié.
 - Blocs imbriqués : le transfert traverse toutes les frontières nécessaires ; bloquer une frontière intermédiaire empêche l’échange.
