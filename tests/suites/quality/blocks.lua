@@ -1,5 +1,6 @@
 ---@diagnostic disable
 local helpers=require("helpers")
+local options=script and require("options") or {}
 local structures=script and require("__factoryplanner__.backend.calculation.structures")
 return {check=function(context)
     local c,player=context.classes,game.players[1]
@@ -56,4 +57,19 @@ return {check=function(context)
     f:set_quantity_total(false,60);solve();assert(helpers.approx(logistic.amount,2))
     lib.context.set(player,f);main_dialog.rebuild(player,false);lib.gui.run_refresh(player,"all")
     assert(circuits.simplex_item_weights[1].weight==5)
+    if options.screenshots then
+        lib.context.set(player,circuits)
+        local state=lib.globals.ui_state(player)
+        state.block_flow_selections=state.block_flow_selections or {}
+        state.block_flow_selections[circuits.id]={factory_id=f.id,item_key=structures.pack_item{
+            type="item",name="electronic-circuit",quality="uncommon"}}
+        lib.gui.run_refresh(player,"all")
+        local frame=lib.globals.main_elements(player).main_frame
+        frame.visible=true;frame.location={24,24}
+        script.on_nth_tick(604,function()
+            script.on_nth_tick(604,nil)
+            game.take_screenshot{player=player,show_gui=true,force_render=true,
+                resolution={player.display_resolution.width,player.display_resolution.height},path="quality-ui/adjustable-native-quality.png"}
+        end)
+    end
 end}

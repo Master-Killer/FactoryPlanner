@@ -26,7 +26,7 @@ local function get_flow_items(factory, floor, scope)
     local items = {}
     local recent = OBJECT_INDEX[factory.last_recipe_line_id or 0] or floor:find_last()
     if recent and recent.class == "Floor" then recent = recent.first end
-    local function add(item, is_recent)
+    local function add(item, is_recent, active)
         local proto = item.proto or prototyper.util.find("items", item.name, item.type)
         if not proto or (proto.type ~= "item" and proto.type ~= "fluid") then return end
         local name = item.proto and proto.name or item.name
@@ -34,20 +34,22 @@ local function get_flow_items(factory, floor, scope)
             quality=item.quality_proto and item.quality_proto.name or item.quality}
         local quality_name = structures.unpack_item(key).quality
         items[key] = items[key] or {key=key, proto=proto,
-            quality=quality_name and prototyper.util.find("qualities", quality_name), active=true}
+            quality=quality_name and prototyper.util.find("qualities", quality_name), active=false}
+        items[key].active = items[key].active or active ~= false
         items[key].recent = items[key].recent or is_recent
     end
     local function scan(current)
         for line in current:iterator() do
             if line.class == "Floor" then scan(line)
-            elseif not line:get_blocker() then
-                for _, item in pairs(line.recipe.products or {}) do add(item, line == recent) end
+            elseif factory.adjustable_blocks or not line:get_blocker() then
+                local active = not line:get_blocker()
+                for _, item in pairs(line.recipe.products or {}) do add(item, line == recent, active) end
                 for _, item in pairs(line.recipe.ingredients or {}) do
-                    add({type=item.type, name=line.recipe:get_name_with_temperature(item), quality=item.quality}, line == recent)
+                    add({type=item.type, name=line.recipe:get_name_with_temperature(item), quality=item.quality}, line == recent, active)
                 end
                 if line.machine.fuel then
                     local fuel = line.machine.fuel
-                    add({type=fuel.proto.type, name=fuel:get_name_with_temperature(), quality_proto=fuel.quality_proto}, line == recent)
+                    add({type=fuel.proto.type, name=fuel:get_name_with_temperature(), quality_proto=fuel.quality_proto}, line == recent, active)
                 end
             end
         end
@@ -170,7 +172,7 @@ local function refresh_simplex_flows(player, factory, floor, parent)
     local items = get_flow_items(factory, floor, scope)
     local row = parent.add{type="flow", direction="horizontal"}
     row.style.vertical_align = "center"
-    row.add{type="label", caption={"fp.flow_choices"}, tooltip={"fp.flow_choices_tt"}, style="bold_label"}
+    row.add{type="label", caption={"fp.flow_choices"}, tooltip={scope.class == "Floor" and "fp.block_flow_choices_tt" or "fp.flow_choices_tt"}, style="bold_label"}
     if factory.adjustable_blocks and floor.level > 1 then
         local path, current = {""}, floor
         while current and current.class == "Floor" and current.level > 1 do
@@ -181,6 +183,7 @@ local function refresh_simplex_flows(player, factory, floor, parent)
             current = current.parent
         end
         table.insert(path, 2, factory.name or "")
+        if scope.class == "Factory" then path = {"", factory.name or ""} end
         row.add{type="drop-down", items={{"fp.blocks_scope_current"},{"fp.blocks_scope_global"}},
             selected_index=scope.class == "Floor" and 1 or 2, tooltip=path,
             tags={mod="fp", on_gui_selection_state_changed="choose_block_flow_scope"}}
@@ -226,7 +229,7 @@ local function refresh_simplex_flows(player, factory, floor, parent)
             if policies[selected_item.key] == mode then index=i end
         end
         editor.add{type="drop-down", items=labels, selected_index=index,
-            tooltip={"fp.flow_direction_tt"},
+            tooltip={scope.class == "Floor" and "fp.block_flow_choices_tt" or "fp.flow_direction_tt"},
             tags={mod="fp", on_gui_selection_state_changed="choose_simplex_flow_mode", item_key=selected_item.key}}
         if not selected_item.active then editor.add{type="label", caption={"fp.flow_inactive"}} end
         local caption
@@ -253,7 +256,11 @@ local function refresh_simplex_flows(player, factory, floor, parent)
             tags={mod="fp", on_gui_text_changed="search_flow_objects"}}
         search.style.width = 180
         local labels = {}
-        for index, filter in ipairs(flow_filters) do labels[index]={"fp.flow_filter_" .. filter} end
+        for index, filter in ipairs(flow_filters) do
+            local prefix = scope.class == "Floor" and (filter == "input" or filter == "output")
+                and "fp.block_flow_filter_" or "fp.flow_filter_"
+            labels[index]={prefix .. filter}
+        end
         toolbar.add{type="drop-down", items=labels, selected_index=browser.filter,
             tags={mod="fp", on_gui_selection_state_changed="filter_flow_objects"}}
         local pane = parent.add{type="scroll-pane", style="naked_scroll_pane",

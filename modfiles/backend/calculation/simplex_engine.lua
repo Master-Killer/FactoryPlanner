@@ -112,6 +112,20 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     -- Create the simplex tableau
     local tableau = SimplexTableau:init()
 
+    if factory_data.adjustable_blocks then
+        for id, subtree in pairs(subtrees) do
+            if id ~= floor_id then
+                local local_policies = factory_data.floor_data_map[id].flow_constraints
+                for key in pairs(solver.util.set.union(subtree.products, subtree.ingredients)) do
+                    local policy = local_policies[key]
+                    if policy == "free" or not policy and subtree.products[key] and subtree.ingredients[key] then
+                        tableau:join_item_scope(key, id, subtree.parent_scope)
+                    end
+                end
+            end
+        end
+    end
+
     -- Add line variables to the tableau
     for _, line_data in pairs(relevant_line_data) do
         if next(unconstrained_products) then
@@ -130,10 +144,11 @@ function simplex_engine.solve_floor(factory_data, floor_id)
                 local local_policies = factory_data.floor_data_map[id].flow_constraints
                 for key in pairs(solver.util.set.union(subtree.products, subtree.ingredients)) do
                     local policy = local_policies[key]
-                    if policy == "free" or policy == "input" or not policy and subtree.ingredients[key] then
+                    local joined = policy == "free" or not policy and subtree.products[key] and subtree.ingredients[key]
+                    if not joined and (policy == "input" or not policy and subtree.ingredients[key]) then
                         tableau:add_transfer_variable(key, id, subtree.parent_scope, "in")
                     end
-                    if policy == "free" or policy == "output" or not policy and subtree.products[key] then
+                    if not joined and (policy == "output" or not policy and subtree.products[key]) then
                         tableau:add_transfer_variable(key, id, subtree.parent_scope, "out")
                     end
                 end
@@ -173,6 +188,12 @@ function simplex_engine.solve_floor(factory_data, floor_id)
                 local objective = item_cost(item_key, "out") * objective_vector.target_product
                 tableau:add_item_variable(item_key, "output", objective)
                 tableau:add_item_constraint(item_key, "output", "<=", item.amount, objective)
+            end
+        end
+
+        if factory_data.adjustable_blocks then
+            for key in pairs(factory_data.machine_products) do
+                if products[key] then tableau:add_item_variable(key, "output", 0) end
             end
         end
 

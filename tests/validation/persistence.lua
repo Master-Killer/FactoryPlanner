@@ -6,6 +6,7 @@ local Factory=require("__factoryplanner__.backend.data.Factory")
 local FactoryItem=require("__factoryplanner__.backend.data.FactoryItem")
 local District=require("__factoryplanner__.backend.data.District")
 local Line=require("__factoryplanner__.backend.data.Line")
+local Floor=not options.legacy and require("__factoryplanner__.backend.data.Floor") or nil
 local Module=require("__factoryplanner__.backend.data.Module")
 
 local function approximately(a,b)
@@ -52,7 +53,51 @@ local function verify_ordinary(player,state)
     end
 end
 
+local function create_blocks(player,district)
+    local f=Factory.init("persistent-blocks","gaussian");district:insert(f)
+    f:set_adjustable_blocks(true)
+    local block=Floor.init(2,"sequential");f.top_floor:insert(block)
+    for _,name in ipairs{"iron-plate","copper-plate"} do
+        local line=Line.init(prototyper.util.find("recipes",name));block:insert(line)
+        line:change_machine_to_proto(player,prototyper.util.find("machines","electric-furnace","smelting"))
+        line.active=name=="copper-plate"
+    end
+    local target=FactoryItem.init(prototyper.util.find("items","copper-plate","item"),"product")
+    target.definition.amount=5;f:insert(target)
+    f:set_flow_constraint("item/copper-plate","balance")
+    block:set_flow_constraint("item/copper-plate","output")
+    block.simplex_item_weights={{proto=prototyper.util.find("items","copper-plate","item"),weight=5}}
+    local disabled=Floor.init(3,"simplex");block:insert(disabled)
+    local inactive=Line.init(prototyper.util.find("recipes","iron-plate"));disabled:insert(inactive)
+    inactive:change_machine_to_proto(player,prototyper.util.find("machines","electric-furnace","smelting"))
+    disabled.active=false
+    solver.update(player,f)
+    assert(not f.top_floor.solver_error and approximately(target.amount,5))
+end
+
+local function verify_blocks(player)
+    local f=find_factory(player,"persistent-blocks")
+    if not f then return end -- Older development saves have no adjustable blocks.
+    local block=f.top_floor.first
+    assert(f.adjustable_blocks and block.active and block.first.active==false)
+    assert(block.first.next.active and block.first.next.next.active==false)
+    assert(block.first.next.next.first.active,"Suspending a block preserves its recipe states")
+    assert(f.top_floor.solver=="gaussian" and block.solver=="sequential")
+    assert(block.simplex_item_weights[1].weight==5)
+    assert(block.simplex_flow_constraints["item/copper-plate"]=="output")
+    assert(approximately(f.first.amount,5),"Saved block output survives a fresh process")
+    solver.update(player,f)
+    assert(not f.top_floor.solver_error and approximately(f.first.amount,5))
+    local imported,err=lib.porter.process_export_string(player,lib.porter.generate_export_string({f}))
+    assert(imported and not err and imported.factories[1].adjustable_blocks)
+    f:set_adjustable_blocks(false)
+    assert(not block.first.active and block.first.next.next.active==false)
+    f:set_adjustable_blocks(true);solver.update(player,f)
+    assert(not f.top_floor.solver_error and approximately(f.first.amount,5))
+end
+
 local function verify_quality(player)
+    verify_blocks(player)
     local research=find_factory(player,"persistent-technology")
     if research then
         assert(research.valid and research.first.proto.name=="custom-technology-automation")
@@ -158,6 +203,7 @@ local function check()
             drill.machine:summarize_effects(); solver.update(player,mining)
             assert(not mining.top_floor.solver_error and approximately(mining.first.amount,5))
             state.mining=snapshot(mining)
+            create_blocks(player,district)
             verify_quality(player)
             local removed=prototyper.util.find("qualities","test-quality-removable")
             local other=add_factory(player,district,"persistent-removed","simplex",removed,removed)

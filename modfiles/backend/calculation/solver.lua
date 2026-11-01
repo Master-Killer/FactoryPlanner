@@ -80,8 +80,8 @@ local function resolve_machine_requirements(factory, line_data_map)
         ---@cast line Line
 
         -- Skip over lines that are blocked or don't calculate machine counts at all
-        local blocker = line:get_blocker()
-        if not line.machine.proto.virtual_source and line.recipe.proto.energy > MINIMUM_ENERGY
+        local blocker = line and line:get_blocker()
+        if line and not line.machine.proto.virtual_source and line.recipe.proto.energy > MINIMUM_ENERGY
                 and (not blocker or blocker == "disabled") then
             local data = line_data_map[line.id]
             local recipe_items = data and {product=structures.map.list(data.products),
@@ -99,17 +99,19 @@ local function resolve_machine_requirements(factory, line_data_map)
     end
 
     local requirements = {}  ---@type table<ObjectID, MachineRequirement>
+    local missing = false
     for item in factory:iterator() do
         local definition = item.definition
         if item.active and definition.type == "machines" then
             ---@cast definition MachineItemDefinition
             local line_id = first_lines[item.category][structures.pack_item(item)]
+            if definition.machine_count > 0 and (not line_id or not line_data_map[line_id]) then missing = true end
             if line_id and not requirements[line_id] then
                 requirements[line_id] = {count=definition.machine_count}  ---@type MachineRequirement
             end
         end
     end
-    return requirements
+    return requirements, missing
 end
 
 ---@class LineData
@@ -513,7 +515,8 @@ local function generate_factory_data(player, factory)
     local quality_enabled = solver.uses_quality(factory)
     local floor_data_map, line_data_map =
         generate_floor_data(player, factory, factory.top_floor, {}, quality_enabled)
-    for id, requirement in pairs(resolve_machine_requirements(factory, line_data_map)) do
+    local requirements, missing_machine_target = resolve_machine_requirements(factory, line_data_map)
+    for id, requirement in pairs(requirements) do
         local data = line_data_map[id]
         if data then
             data.machine_requirement = requirement
@@ -521,6 +524,12 @@ local function generate_factory_data(player, factory)
     end
 
     local products, ingredients = get_factory_items(factory)
+    local machine_products = {}
+    if factory.adjustable_blocks then
+        for item in factory:iterator({category="product"}) do
+            if item.active and item.definition.type == "machines" then machine_products[structures.pack_item(item)] = true end
+        end
+    end
     local fixed_propulsion = false
     for id, data in pairs(line_data_map) do
         local line = OBJECT_INDEX[id]
@@ -531,6 +540,8 @@ local function generate_factory_data(player, factory)
         player_index = player.index,
         factory_id = factory.id,
         adjustable_blocks = factory.adjustable_blocks == true,
+        machine_products = machine_products,
+        missing_machine_target = missing_machine_target,
         platform_model = factory._platform_solution ~= nil,
         platform_preview_fixed = factory._platform_solution and factory._platform_solution.preview and fixed_propulsion,
         products = products,
@@ -930,7 +941,7 @@ local function update_once(player, factory)
 
         local factory_data = generate_factory_data(player, factory)
         local result_map = {}  ---@type FloorResultMap
-        local quality_problem = nil
+        local quality_problem = factory.adjustable_blocks and factory_data.missing_machine_target and "flow_target_unsatisfied" or nil
         if not factory.adjustable_blocks and next(factory.simplex_flow_constraints or {}) and factory.top_floor.solver ~= "simplex" then
             quality_problem = "flow_requires_simplex"
         end

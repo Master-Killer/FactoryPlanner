@@ -77,7 +77,7 @@ local function handle_line_recipe_click(player, tags, action)
         floor:remove(line, true)
 
         local selected_floor = lib.context.get(player, "Floor")  ---@as Floor
-        if floor.level > selected_floor.level and floor:count() == 1 then
+        if not floor:get_factory().adjustable_blocks and floor.level > selected_floor.level and floor:count() == 1 then
             floor.parent:replace(floor, floor.first--[[@cast -nil]])
         end
 

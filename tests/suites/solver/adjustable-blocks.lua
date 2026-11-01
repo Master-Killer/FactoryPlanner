@@ -23,6 +23,14 @@ return {
         recipe("copper", {item("copper-ore",1)}, {item("copper-plate",1)})
         recipe("science", {item("electronic-circuit",1)}, {item("automation-science-pack",1)})
         recipe("consumer", {item("copper-plate",1)}, {item("iron-gear-wheel",1)})
+        data:extend{
+            {type="recipe",name="test-block-steam",enabled=true,energy_required=1,categories={"crafting-with-fluid"},
+                ingredients={item("iron-ore",1)},results={{type="fluid",name="steam",amount=2,temperature=500}},
+                icon="__base__/graphics/icons/steam.png",auto_recycle=false},
+            {type="recipe",name="test-block-steam-consumer",enabled=true,energy_required=1,categories={"crafting-with-fluid"},
+                ingredients={{type="fluid",name="steam",amount=2,minimum_temperature=100}},results={item("iron-gear-wheel",1)},
+                icon="__base__/graphics/icons/steam.png",auto_recycle=false}
+        }
     end,
     check=function(context)
         local classes, player = context.classes, game.players[1]
@@ -72,9 +80,16 @@ return {
         close(green.machine.amount,14,"Green demand adjusts independently")
         close(red.machine.amount,3,"Red output unchanged")
         ct.definition.amount=7;solve();close(copper.machine.amount,7,"Copper output adjusts")
+        rt.definition={type="machines",machine_count=2};solve()
+        close(red.machine.amount,2,"Machine target applies to the actual defining recipe")
+        close(rt.amount,2,"Constrained machine-defined final output remains allowed")
+        rt.definition={type="amount",amount=3};solve()
         red.active=false;rt.active=false;solve()
         close(green.machine.amount,8,"Disabled defining recipe leaves other recipes available")
         close(copper.machine.amount,7,"Copper remains available")
+        red.active=true;red.recipe.available=false;solve()
+        close(green.machine.amount,8,"Unavailable defining recipe leaves other recipes available")
+        red.recipe.available=true;red.active=false
         block.active=false;solver.update(player,f)
         assert(f.top_floor.solver_error,"Suspending required block must fail its targets")
         close(green.machine.amount,0,"Suspended recipe has no production")
@@ -100,6 +115,34 @@ return {
         wrapper:set_flow_constraint(key("electronic-circuit"),"output");solve()
         close(green.machine.amount,8,"Nested block has absolute rates")
         close(amount(wrapper.products,"electronic-circuit"),8,"Nested net output")
+        local single=classes.Floor.init(2,"simplex");f.top_floor:insert(single)
+        line(single,"copper").active=false
+        single:set_flow_constraint(key("copper-plate"),"balance")
+        lib.context.set(player,single);assert(lib.context.ascend_floors(player,"up"))
+        assert(single.parent==f.top_floor and single.class=="Floor","Navigating preserves single-recipe block boundaries")
+        -- Fluid identity includes temperature at every block boundary.
+        local fluid_factory=classes.Factory.init("Temperature boundaries","simplex");district:insert(fluid_factory)
+        fluid_factory:set_adjustable_blocks(true)
+        local fluid_block=classes.Floor.init(2,"simplex");fluid_factory.top_floor:insert(fluid_block)
+        line(fluid_block,"steam")
+        local fluid_consumer=line(fluid_factory.top_floor,"steam-consumer")
+        fluid_consumer.recipe:set_temperature("steam",500)
+        local fluid_target=classes.FactoryItem.init(prototyper.util.find("items","iron-gear-wheel","item"),"product")
+        fluid_target.definition.amount=1;fluid_factory:insert(fluid_target)
+        local hot_key=structures.pack_item{type="fluid",name=lib.temperature.name_with("steam",500)}
+        local cold_key=structures.pack_item{type="fluid",name=lib.temperature.name_with("steam",165)}
+        fluid_factory:set_flow_constraint(hot_key,"balance");fluid_factory:set_flow_constraint(cold_key,"balance")
+        fluid_block:set_flow_constraint(hot_key,"output")
+        solver.update(player,fluid_factory)
+        assert(not fluid_factory.top_floor.solver_error and helpers.approx(fluid_target.amount,1))
+        fluid_consumer.recipe:set_temperature("steam",165);solver.update(player,fluid_factory)
+        assert(fluid_factory.top_floor.solver_error,"Different temperatures cannot satisfy each other")
+        fluid_consumer.recipe:set_temperature("steam",500)
+        fluid_block:set_flow_constraint(hot_key,"balance");solver.update(player,fluid_factory)
+        assert(fluid_factory.top_floor.solver_error,"A closed fluid boundary prevents delivery")
+        -- Empty blocks do not affect other active recipes.
+        local empty=classes.Floor.init(2,"simplex");f.top_floor:insert(empty)
+        solve();f.top_floor:remove(empty,true)
         -- Exercise the actual GUI dispatcher and preserve state independently per scope.
         lib.context.set(player,block)
         main_dialog.rebuild(player,false);lib.gui.run_refresh(player,"all")

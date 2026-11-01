@@ -89,6 +89,21 @@ function SimplexTableau:init()
     return instance
 end
 
+-- A free boundary has no independent restriction and can share its conservation row.
+function SimplexTableau:join_item_scope(item, scope_id, parent_scope_id)
+    self.item_scopes = self.item_scopes or {}
+    self.item_scopes[scope_id] = self.item_scopes[scope_id] or {}
+    self.item_scopes[scope_id][item] = parent_scope_id or false
+end
+
+function SimplexTableau:item_row_key(item, scope_id)
+    while scope_id and self.item_scopes and self.item_scopes[scope_id]
+            and self.item_scopes[scope_id][item] ~= nil do
+        scope_id = self.item_scopes[scope_id][item] or nil
+    end
+    return pack_item_constraint(item, scope_id)
+end
+
 --- Adds a column representing the line recipe.
 --- Missing items are automatically added.
 ---@param line_data LineData
@@ -105,7 +120,7 @@ function SimplexTableau:add_line_variable(line_data)
     local function add_rows(items, sign)
         for item, value in pairs(items) do
             if value > 0 then
-                local item_row_key = pack_item_constraint(item, line_data.scope_id)
+                local item_row_key = self:item_row_key(item, line_data.scope_id)
                 local row_index = 0
 
                 -- Add the item to the tableau if not already present
@@ -133,7 +148,7 @@ function SimplexTableau:add_transfer_variable(item, scope_id, parent_scope_id, d
     local column = self:_add_column(key, 0)
     for _, endpoint in ipairs{{scope_id, direction == "in" and 1 or -1},
             {parent_scope_id or false, direction == "in" and -1 or 1}} do
-        local row_key = pack_item_constraint(item, endpoint[1] or nil)
+        local row_key = self:item_row_key(item, endpoint[1] or nil)
         local row = self.rows[row_key] or self:_add_row(row_key)
         self.matrix[column][row] = endpoint[2]
     end

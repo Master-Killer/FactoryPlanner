@@ -62,7 +62,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--previous-quality-save", type=Path,
                         help="Reload a saved quality phase from an earlier development version.")
-    previous_save = parser.parse_args().previous_quality_save
+    parser.add_argument("--archive", type=Path, help="Validate the final packaged mod instead of the source directory.")
+    args = parser.parse_args()
+    previous_save = args.previous_quality_save
     if not os.environ.get("FACTORIO"):
         raise RuntimeError("Set FACTORIO to the existing executable; this check never downloads the game.")
     os.environ.setdefault("FACTORIO_USERDATA", "/private/tmp/fp-quality-no-user-config")
@@ -94,6 +96,8 @@ def main():
                 with tarfile.open(archive) as package:
                     package.extractall(mods, filter="data")
                 (mods / "modfiles").rename(mods / "factoryplanner")
+            elif args.archive:
+                shutil.copy2(args.archive, mods / args.archive.name)
             else:
                 shutil.copytree(ROOT / "modfiles", mods / "factoryplanner")
             tester = mods / "factoryplanner-test"

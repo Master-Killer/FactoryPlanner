@@ -100,7 +100,8 @@ function Floor:remove(line, preserve)
     line.parent = nil
     self:_remove(line)
 
-    if preserve or self.level == 1 then return end
+    local factory = self:get_factory()
+    if preserve or self.level == 1 or factory and factory.adjustable_blocks then return end
     ---@cast self.first -nil
 
     -- Convert floor to line in parent if only defining line remains

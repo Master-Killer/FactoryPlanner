@@ -48,6 +48,10 @@ local function handle_convert_subfloor(player)
     factory.top_floor.parent = nil  -- detach the floor the factory was created with
     factory.top_floor = Floor.unpack(floor_copy)
     factory.top_floor.parent = factory
+    factory:set_adjustable_blocks(floor:get_factory().adjustable_blocks)
+    if factory.adjustable_blocks then
+        factory.simplex_flow_constraints = lib.flib.shallow_copy(floor.simplex_flow_constraints or {})
+    end
 
     factory:validate(player)
     lib.context.set(player, factory.top_floor)
