@@ -8,6 +8,10 @@ Date: 00. 00. 0000
 ---------------------------------------------------------------------------------------------------
 Version: 2.2.37
 Date: 01. 11. 2026
+  Changes:
+    - Use common Simplex calculation for new plans without a separate calculation selector.
+    - Offer explicit conversion for existing Simplex plans, preserving their results until conversion is accepted.
+    - Retain the validated calculation for spatial plans and keep normal solver switching available.
   Bugfixes:
     - Separate block names correctly in the flow scope path.
 

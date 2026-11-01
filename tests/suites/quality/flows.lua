@@ -32,6 +32,8 @@ return {
         if not player.force.is_quality_unlocked("rare") then player.force.research_all_technologies() end
         local district = c.District.init(); lib.globals.player_table(player).realm:insert(district)
         local factory = c.Factory.init("explicit-quality-flows", "simplex")
+        factory:set_adjustable_blocks(false)
+        factory.simplex_compatibility="legacy"
         district:insert(factory); lib.context.set(player, factory)
         local rare = prototyper.util.find("qualities", "rare")
         local target = c.FactoryItem.init(prototyper.util.find("items", "iron-gear-wheel", "item"), "product", rare)

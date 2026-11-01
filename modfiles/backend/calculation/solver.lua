@@ -1031,7 +1031,8 @@ local function update_once(player, factory)
             for product in factory:iterator() do
                 local target = product:get_defined_amount()
                 if product.active and target and product.amount < target - math.abs(target) * MAGIC_NUMBERS.margin_of_error then
-                    factory.top_floor.solver_error = (factory.adjustable_blocks or next(factory.simplex_flow_constraints or {}))
+                    factory.top_floor.solver_error = (next(factory.simplex_flow_constraints or {})
+                        or factory.adjustable_blocks and not solver.uses_quality(factory))
                         and "flow_target_unsatisfied" or solver.has_collection(factory) and "spatial_target_unsatisfied" or "quality_target_unsatisfied"
                     break
                 end
@@ -1048,10 +1049,8 @@ function solver.update(player, factory)
     if not factory or not factory.valid then return end
     factory:migrate_asteroids(player)
     if factory.adjustable_blocks and (factory:has_spatial_recipes() or factory.space_context) then
-        local data = generate_factory_data(player, factory)
-        update_factory(data, {[factory.top_floor.id]={id=factory.top_floor.id,
-            status="blocks_spatial_unsupported", products={}, ingredients={}, line_result_map={}}})
-        return
+        -- Spatial models retain their validated calculation until common solving supports them.
+        factory:set_adjustable_blocks(false)
     end
     local sources = {}
     local function scan(floor)

@@ -44,6 +44,8 @@ local function verify_ordinary(player,state)
     for name,baseline in pairs(state.ordinary) do
         local factory=find_factory(player,name)
         assert(factory and factory.valid, "The old factory must survive migration")
+        assert(not factory.adjustable_blocks and factory:get_simplex_compatibility()=="pending",
+            "A pre-existing plan must retain its calculation until explicit conversion")
         assert(factory.first.quality_proto.name=="normal" and factory.top_floor.first.recipe.quality_proto.name=="normal")
         solver.update(player,factory)
         local actual=snapshot(factory)
@@ -76,6 +78,12 @@ local function create_blocks(player,district)
 end
 
 local function verify_blocks(player)
+    local retained=find_factory(player,"persistent-legacy-choice")
+    if retained then
+        assert(not retained.adjustable_blocks and retained:get_simplex_compatibility()=="legacy")
+        solver.update(player,retained)
+        assert(approximately(retained.first.amount,5),"Keeping the old calculation survives a fresh process")
+    end
     local f=find_factory(player,"persistent-blocks")
     if not f then return end -- Older development saves have no adjustable blocks.
     local block=f.top_floor.first
@@ -204,6 +212,9 @@ local function check()
             assert(not mining.top_floor.solver_error and approximately(mining.first.amount,5))
             state.mining=snapshot(mining)
             create_blocks(player,district)
+            local retained=add_factory(player,district,"persistent-legacy-choice","simplex")
+            retained:set_adjustable_blocks(false);retained.simplex_compatibility="legacy"
+            solver.update(player,retained)
             verify_quality(player)
             local removed=prototyper.util.find("qualities","test-quality-removable")
             local other=add_factory(player,district,"persistent-removed","simplex",removed,removed)

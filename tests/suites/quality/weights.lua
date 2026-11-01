@@ -18,6 +18,8 @@ return {
         local district = c.District.init()
         lib.globals.player_table(player).realm:insert(district)
         local factory = c.Factory.init("quality-simplex-weights", "simplex")
+        factory:set_adjustable_blocks(false)
+        factory.simplex_compatibility = "legacy"
         district:insert(factory)
         lib.context.set(player, factory)
         local rare = prototyper.util.find("qualities", "rare")

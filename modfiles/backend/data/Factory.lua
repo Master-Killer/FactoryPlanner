@@ -12,6 +12,7 @@ local FactoryItem = require("backend.data.FactoryItem")
 ---@field previous Factory?
 ---@field archived boolean
 ---@field name string
+---@field simplex_compatibility "current" | "pending" | "legacy"?
 ---@field adjustable_blocks boolean?
 ---@field quantity_total boolean?
 ---@field space_context {kind: "orbit" | "route", name: string}?
@@ -44,7 +45,8 @@ local function init(name, solver_name)
         productivity_boni = {},
         quality_future_mode = false,
         simplex_flow_constraints = {},
-        adjustable_blocks = false,
+        adjustable_blocks = solver_name == "simplex",
+        simplex_compatibility = "current",
         first = nil,
         top_floor = Floor.init(1, solver_name),
 
@@ -247,6 +249,13 @@ function Factory:set_quantity_total(enabled, timescale)
     self:clear_solver_cache()
 end
 
+function Factory:get_simplex_compatibility()
+    if not self.simplex_compatibility then
+        self.simplex_compatibility = self.adjustable_blocks and "current" or "pending"
+    end
+    return self.simplex_compatibility
+end
+
 -- Preserve per-floor solver choices and weights when switching calculation modes.
 function Factory:set_adjustable_blocks(enabled)
     self.adjustable_blocks = enabled == true
@@ -266,6 +275,7 @@ end
 ---@class PackedFactory: PackedObject
 ---@field class "Factory"
 ---@field name string
+---@field simplex_compatibility "current" | "pending" | "legacy"?
 ---@field adjustable_blocks boolean?
 ---@field quantity_total boolean?
 ---@field space_context {kind: "orbit" | "route", name: string}?
@@ -298,6 +308,7 @@ function Factory:pack(full)
         quality_future_mode = self.quality_future_mode or false,
         quantity_total = self.quantity_total or false,
         adjustable_blocks = self.adjustable_blocks == true,
+        simplex_compatibility = self:get_simplex_compatibility(),
         space_context = self.space_context and lib.flib.shallow_copy(self.space_context) or nil,
         simplex_flow_constraints = lib.flib.shallow_copy(self.simplex_flow_constraints or {}),
         items = self:_pack(full),
@@ -321,6 +332,9 @@ local function unpack(packed_self)
     unpacked_self.quality_future_mode = packed_self.quality_future_mode or false
     unpacked_self.quantity_total = packed_self.quantity_total == true
     unpacked_self.adjustable_blocks = packed_self.adjustable_blocks == true
+    local compatibility = packed_self.simplex_compatibility
+    unpacked_self.simplex_compatibility = (compatibility == "current" or compatibility == "legacy") and compatibility
+        or (unpacked_self.adjustable_blocks and "current" or "pending")
     local context = packed_self.space_context
     if type(context) == "table" and (context.kind == "orbit" or context.kind == "route") and type(context.name) == "string" then
         unpacked_self.space_context = {kind=context.kind, name=context.name}

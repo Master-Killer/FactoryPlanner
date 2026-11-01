@@ -294,6 +294,15 @@ end
 function Floor:set_solver(solver_name, recursive)
     local changed = self.solver ~= solver_name
     self.solver = solver_name
+    if self.level == 1 and self.parent and self.parent.class == "Factory" then
+        local factory = self.parent
+        local common = solver_name == "simplex" and factory:get_simplex_compatibility() == "current"
+            and not factory:has_spatial_recipes() and not factory.space_context
+        if (factory.adjustable_blocks or false) ~= common then
+            factory:set_adjustable_blocks(common)
+            changed = true
+        end
+    end
     if not recursive then return changed end
 
     for line in self:iterator() do

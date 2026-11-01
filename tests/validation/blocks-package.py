@@ -21,7 +21,7 @@ def main():
     workspace=Path(tempfile.mkdtemp(prefix='fp-blocks-package-',dir='/private/tmp'))
     for language in ('fr','en'):
         runs=[('solver','testAdjustableBlocks',False,'local'),('quality','testAdjustableNativeBlocks',False,'local')]
-        if args.graphics:runs.extend([('solver','testAdjustableBlocks',True,'local'),('solver','testAdjustableBlocks',True,'global'),('quality','testAdjustableNativeBlocks',True,'local')])
+        if args.graphics:runs.extend([('solver','testAdjustableBlocks',True,'local'),('solver','testAdjustableBlocks',True,'global'),('solver','testAdjustableBlocks',True,'conversion'),('quality','testAdjustableNativeBlocks',True,'local')])
         for suite,case,graphics,scope in runs:
             label=f'{language}-{suite}'+('-graphics-'+scope if graphics else '')
             userdata=workspace/label;mods=userdata/'mods';mods.mkdir(parents=True)

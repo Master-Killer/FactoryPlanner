@@ -365,17 +365,22 @@ local function refresh_solver_bar(player)
     if ui_state.districts_view or factory == nil or not factory.valid then return end
     local floor = lib.context.get(player, "Floor")  ---@as Floor
 
-    local mode_row = solver_flow.add{type="flow", direction="horizontal"}
-    mode_row.style.vertical_align = "center"
-    mode_row.add{type="label", caption={"fp.blocks_calculation"}, style="bold_label"}
-    mode_row.add{type="drop-down", items={{"fp.blocks_proportional"},{"fp.blocks_adjustable"}},
-        selected_index=factory.adjustable_blocks and 2 or 1, enabled=not factory.archived,
-        tooltip={"fp.blocks_mode_tt"}, tags={mod="fp", on_gui_selection_state_changed="choose_block_calculation"}}
-    solver_frame.visible = true
-    if factory.adjustable_blocks then
-        mode_row.add{type="label", caption={"fp.blocks_common_simplex"}, tooltip={"fp.blocks_mode_tt"}}
-    elseif floor.level > 1 and next(floor.simplex_flow_constraints or {}) then
-        mode_row.add{type="label", caption={"fp.blocks_local_inactive"}}
+    if not factory.adjustable_blocks and factory.top_floor.solver == "simplex"
+            and not factory.archived and not factory:has_spatial_recipes() and not factory.space_context then
+        local compatibility = factory:get_simplex_compatibility()
+        if compatibility ~= "current" then
+            local migration = solver_flow.add{type="flow", direction="horizontal"}
+            migration.style.vertical_align = "center"
+            migration.add{type="label", caption={compatibility == "pending" and "fp.blocks_conversion_notice" or "fp.blocks_legacy_notice"},
+                tooltip={"fp.blocks_conversion_tt"}}
+            migration.add{type="button", caption={"fp.blocks_convert"}, tooltip={"fp.blocks_conversion_tt"},
+                tags={mod="fp", on_gui_click="convert_simplex_plan"}}
+            if compatibility == "pending" then
+                migration.add{type="button", caption={"fp.blocks_keep_legacy"},
+                    tags={mod="fp", on_gui_click="keep_legacy_simplex"}}
+            end
+            solver_frame.visible = true
+        end
     end
 
     local status_flow = solver_flow.add{type="flow", direction="horizontal", visible=false}
@@ -399,6 +404,7 @@ local function refresh_solver_bar(player)
             solver_flow.add{type="label", caption={"fp.blocks_weights_inactive"}}
         end
         refresh_simplex_flows(player, factory, floor, solver_flow)
+        solver_frame.visible = true
         return
     end
     if not factory.archived and factory.top_floor.solver == "simplex" and floor.solver == "simplex" then
@@ -543,21 +549,6 @@ listeners.gui = {
     },
     on_gui_selection_state_changed = {
         {
-            name = "choose_block_calculation",
-            handler = function(player, _, event)
-                local factory = lib.context.get(player, "Factory")
-                if not factory or factory.archived then return end
-                local enabled = event.element.selected_index == 2
-                if enabled and (factory:has_spatial_recipes() or factory.space_context) then
-                    player.print({"fp.solver_error_blocks_spatial_unsupported_tt"})
-                else
-                    factory:set_adjustable_blocks(enabled)
-                    solver.update(player, factory)
-                end
-                lib.gui.run_refresh(player, "production")
-            end
-        },
-        {
             name = "choose_block_flow_scope",
             handler = function(player, _, event)
                 local factory = lib.context.get(player, "Factory")
@@ -587,6 +578,26 @@ listeners.gui = {
         }
     },
     on_gui_click = {
+        {
+            name = "convert_simplex_plan",
+            handler = function(player)
+                local factory = lib.context.get(player, "Factory")
+                if not factory or factory.archived or factory:has_spatial_recipes() or factory.space_context then return end
+                factory.simplex_compatibility = "current"
+                factory:set_adjustable_blocks(true)
+                solver.update(player, factory)
+                lib.gui.run_refresh(player, "production")
+            end
+        },
+        {
+            name = "keep_legacy_simplex",
+            handler = function(player)
+                local factory = lib.context.get(player, "Factory")
+                if not factory or factory.archived or factory.adjustable_blocks then return end
+                factory.simplex_compatibility = "legacy"
+                lib.gui.run_refresh(player, "solver_bar")
+            end
+        },
         {
             name = "toggle_flow_browser",
             handler = function(player)

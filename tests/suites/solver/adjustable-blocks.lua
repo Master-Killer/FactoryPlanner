@@ -40,6 +40,8 @@ return {
         lib.globals.player_table(player).realm:insert(district)
         local f=classes.Factory.init("Adjustable circuit block", "sequential")
         district:insert(f);lib.context.set(player,f)
+        assert(classes.Factory.init("New Simplex", "simplex").adjustable_blocks,
+            "New Simplex plans use common calculation without a technical option")
         f:set_adjustable_blocks(true)
         local function line(floor,name)
             local l=classes.Line.init(prototyper.util.find("recipes","test-block-"..name))
@@ -163,12 +165,13 @@ return {
         -- Exercise the actual GUI dispatcher and preserve state independently per scope.
         lib.context.set(player,block)
         main_dialog.rebuild(player,false);lib.gui.run_refresh(player,"all")
+        assert(lib.globals.main_elements(player).solver_bar.frame.visible,"Common Simplex flow controls remain visible without the mode selector")
         local root=lib.globals.main_elements(player).main_frame
         local function find(action, id, parent)
             for _,child in pairs((parent or lib.globals.main_elements(player).main_frame).children) do
                 local tags=child.tags
                 if (tags.on_gui_click==action or tags.on_gui_selection_state_changed==action
-                    or tags.on_gui_text_changed==action) and (not id or tags.item_key==id or tags.line_id==id) then return child end
+                    or tags.on_gui_text_changed==action) and (not id or tags.item_key==id or tags.line_id==id or tags.solver==id) then return child end
                 local found=find(action,id,child);if found then return found end
             end
         end
@@ -206,12 +209,59 @@ return {
         assert(green:get_status()=="block_suspended" and red:get_status()=="disabled")
         dispatch(find("act_on_line_recipe",block.id),defines.events.on_gui_click,true)
         assert(block.active and green.active and red.active==false and not f.top_floor.solver_error)
-        choose("choose_block_calculation",1)
-        assert(not f.adjustable_blocks and block.solver=="gaussian" and not red.active)
-        choose("choose_block_calculation",2)
+        assert(not find("choose_block_calculation"),"The technical calculation selector is removed")
+        dispatch(find("change_solver","sequential"),defines.events.on_gui_click)
+        assert(not f.adjustable_blocks and not red.active)
+        dispatch(find("change_solver","simplex"),defines.events.on_gui_click)
         assert(f.adjustable_blocks and not red.active and not f.top_floor.solver_error)
+        f.top_floor:set_solver("sequential",false)
+        lib.context.set(player,block)
+        local preferences=lib.globals.preferences(player)
+        local per_floor=preferences.per_floor_solver;preferences.per_floor_solver=true
+        lib.gui.run_refresh(player,"production")
+        dispatch(find("change_solver","simplex"),defines.events.on_gui_click)
+        assert(f.adjustable_blocks and f.top_floor.solver=="simplex",
+            "Choosing Simplex in a new plan always selects the common calculation")
+        preferences.per_floor_solver=per_floor
+        -- An old plan keeps its calculation until the user explicitly converts it.
+        local packed=f:pack(false)
+        packed.adjustable_blocks=nil;packed.simplex_compatibility=nil
+        local old=classes.Factory.unpack(packed);district:insert(old);old:validate(player)
+        assert(not old.adjustable_blocks and old.simplex_compatibility=="pending")
+        lib.context.set(player,old);lib.gui.run_refresh(player,"production")
+        assert(find("convert_simplex_plan") and find("keep_legacy_simplex"))
+        assert(not old.adjustable_blocks,"Opening an old plan does not convert it")
+        dispatch(find("keep_legacy_simplex"),defines.events.on_gui_click)
+        assert(old.simplex_compatibility=="legacy" and not old.adjustable_blocks)
+        assert(not find("keep_legacy_simplex"),"The compatibility decision is retained")
+        local retained=old:clone(player)
+        assert(retained.simplex_compatibility=="legacy" and not retained.adjustable_blocks)
+        dispatch(find("convert_simplex_plan"),defines.events.on_gui_click)
+        assert(old.adjustable_blocks and old.simplex_compatibility=="current")
+        assert(not find("convert_simplex_plan") and not find("choose_block_calculation"))
+        lib.context.set(player,f)
         lib.context.set(player,block);lib.gui.run_refresh(player,"production")
         if options.screenshots then
+            if options.screenshot_scope == "conversion" then
+                local pending=classes.Factory.init("Plan existant", "simplex")
+                district:insert(pending)
+                pending:set_adjustable_blocks(false);pending.simplex_compatibility=nil
+                line(pending.top_floor,"copper")
+                local target=classes.FactoryItem.init(prototyper.util.find("items","copper-plate","item"),"product")
+                target.definition.amount=7;pending:insert(target)
+                lib.context.set(player,pending);solver.update(player,pending)
+                lib.gui.run_refresh(player,"production")
+                root=lib.globals.main_elements(player).main_frame
+                root.visible=true;root.location={24,24}
+                script.on_nth_tick(24,function()
+                    script.on_nth_tick(24,nil)
+                    assert(find("convert_simplex_plan") and find("keep_legacy_simplex"))
+                    assert(not pending.adjustable_blocks and helpers.approx(target.amount,7))
+                    game.take_screenshot{player=player,show_gui=true,force_render=true,
+                        resolution={player.display_resolution.width,player.display_resolution.height},path="quality-ui/adjustable-block-conversion.png"}
+                end)
+                return true
+            end
             root.visible=true;root.location={24,24}
             local scope=options.screenshot_scope or "local"
             choose("choose_block_flow_scope",scope=="global" and 2 or 1)
