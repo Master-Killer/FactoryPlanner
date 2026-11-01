@@ -12,6 +12,7 @@ local FactoryItem = require("backend.data.FactoryItem")
 ---@field previous Factory?
 ---@field archived boolean
 ---@field name string
+---@field adjustable_blocks boolean?
 ---@field quantity_total boolean?
 ---@field space_context {kind: "orbit" | "route", name: string}?
 ---@field blueprints_inventory LuaInventory
@@ -43,6 +44,7 @@ local function init(name, solver_name)
         productivity_boni = {},
         quality_future_mode = false,
         simplex_flow_constraints = {},
+        adjustable_blocks = false,
         first = nil,
         top_floor = Floor.init(1, solver_name),
 
@@ -245,6 +247,12 @@ function Factory:set_quantity_total(enabled, timescale)
     self:clear_solver_cache()
 end
 
+-- Preserve per-floor solver choices and weights when switching calculation modes.
+function Factory:set_adjustable_blocks(enabled)
+    self.adjustable_blocks = enabled == true
+    self:clear_solver_cache()
+end
+
 ---@param item_key SolverItemKey
 ---@param mode FlowConstraint?
 function Factory:set_flow_constraint(item_key, mode)
@@ -258,6 +266,7 @@ end
 ---@class PackedFactory: PackedObject
 ---@field class "Factory"
 ---@field name string
+---@field adjustable_blocks boolean?
 ---@field quantity_total boolean?
 ---@field space_context {kind: "orbit" | "route", name: string}?
 ---@field blueprint_strings table<integer, string> sparse
@@ -288,6 +297,7 @@ function Factory:pack(full)
         laboratory_speed_bonus = self.laboratory_speed_bonus,
         quality_future_mode = self.quality_future_mode or false,
         quantity_total = self.quantity_total or false,
+        adjustable_blocks = self.adjustable_blocks == true,
         space_context = self.space_context and lib.flib.shallow_copy(self.space_context) or nil,
         simplex_flow_constraints = lib.flib.shallow_copy(self.simplex_flow_constraints or {}),
         items = self:_pack(full),
@@ -310,6 +320,7 @@ local function unpack(packed_self)
     unpacked_self.laboratory_speed_bonus = packed_self.laboratory_speed_bonus
     unpacked_self.quality_future_mode = packed_self.quality_future_mode or false
     unpacked_self.quantity_total = packed_self.quantity_total == true
+    unpacked_self.adjustable_blocks = packed_self.adjustable_blocks == true
     local context = packed_self.space_context
     if type(context) == "table" and (context.kind == "orbit" or context.kind == "route") and type(context.name) == "string" then
         unpacked_self.space_context = {kind=context.kind, name=context.name}

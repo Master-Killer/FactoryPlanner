@@ -28,7 +28,7 @@ end
 ---@param flags GUIActionFlags
 ---@return boolean?
 function _actions.show_adjust_weight(flags)
-    return flags.simplex
+    return flags.simplex and not flags.adjustable_blocks
 end
 
 

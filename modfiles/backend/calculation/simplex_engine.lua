@@ -40,7 +40,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     ---@return number
     local function item_cost(key, direction)
         local item = structures.unpack_item(key)
-        local weights = floor_data.simplex_item_weights or {}
+        local weights = not factory_data.adjustable_blocks and floor_data.simplex_item_weights or {}
         local base_key = structures.pack_item{type=item.type, name=item.name}
         local cost = objective_vector.weight_modifier ^ (weights[key] or weights[base_key] or 0)
 
@@ -61,9 +61,26 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     end
 
     -- Consider only lines on this floor
-    for _, line_object_id in ipairs(floor_data.line_ids) do
-        table.insert(relevant_line_data, factory_data.line_data_map[line_object_id])
+    local subtrees = {}
+    local function collect(id, parent_scope)
+        local data = factory_data.floor_data_map[id]
+        local subtree = {products={}, ingredients={}, parent_scope=parent_scope}
+        subtrees[id] = subtree
+        for _, line_id in ipairs(data.line_ids) do
+            if factory_data.adjustable_blocks and factory_data.floor_data_map[line_id] then
+                collect(line_id, id ~= floor_id and id or nil)
+                for key in pairs(subtrees[line_id].products) do subtree.products[key] = true end
+                for key in pairs(subtrees[line_id].ingredients) do subtree.ingredients[key] = true end
+            else
+                local line = factory_data.line_data_map[line_id]
+                if factory_data.adjustable_blocks then line.scope_id = id ~= floor_id and id or nil end
+                table.insert(relevant_line_data, line)
+                for key in pairs(line.products) do subtree.products[key] = true end
+                for key in pairs(line.ingredients) do subtree.ingredients[key] = true end
+            end
+        end
     end
+    collect(floor_id, false)
 
     -- Do not continue if the floor is empty
     if not next(relevant_line_data) then return end
@@ -81,7 +98,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     local intermediates = solver.util.set.intersection(products, ingredients)  ---@type SolverSet
 
     local unconstrained_products = {}  ---@type SolverSet
-    if (floor_data.quality_enabled or factory_data.platform_model) and floor_data.level == 1 and next(factory_data.products)
+    if not factory_data.adjustable_blocks and (floor_data.quality_enabled or factory_data.platform_model) and floor_data.level == 1 and next(factory_data.products)
             and objective_vector.product == 0 then
         local targets = {}  ---@type SolverSet
         for _, item in pairs(factory_data.products) do targets[structures.pack_item(item)] = true end
@@ -105,6 +122,23 @@ function simplex_engine.solve_floor(factory_data, floor_id)
             end
             tableau:add_line_variable(constrained)
         else tableau:add_line_variable(line_data) end
+    end
+
+    if factory_data.adjustable_blocks then
+        for id, subtree in pairs(subtrees) do
+            if id ~= floor_id then
+                local local_policies = factory_data.floor_data_map[id].flow_constraints
+                for key in pairs(solver.util.set.union(subtree.products, subtree.ingredients)) do
+                    local policy = local_policies[key]
+                    if policy == "free" or policy == "input" or not policy and subtree.ingredients[key] then
+                        tableau:add_transfer_variable(key, id, subtree.parent_scope, "in")
+                    end
+                    if policy == "free" or policy == "output" or not policy and subtree.products[key] then
+                        tableau:add_transfer_variable(key, id, subtree.parent_scope, "out")
+                    end
+                end
+            end
+        end
     end
 
     -- Explicit policies govern the plan's external balance, including qualified intermediates.
@@ -167,7 +201,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     end
 
     -- Solve the tableau
-    local result = tableau:solve(floor_id, floor_data.simplex_basis, floor_data.quality_enabled)
+    local result = tableau:solve(floor_id, not factory_data.adjustable_blocks and floor_data.simplex_basis or nil, factory_data.adjustable_blocks or floor_data.quality_enabled)
     if result.status == "solved" and next(unconstrained_products) then
         -- Free exports have no objective weight or consumer; recover their full output from the solved lines.
         for _, line_data in pairs(relevant_line_data) do
@@ -183,6 +217,76 @@ function simplex_engine.solve_floor(factory_data, floor_id)
         end
     end
     return result
+end
+
+-- Recover net block exchanges from the solved recipe rates, cancelling opposite transfers.
+function simplex_engine.solve_plan(factory_data, root_id)
+    local solved = factory_data.floor_data_map[root_id] and simplex_engine.solve_floor(factory_data, root_id)
+        or {id=root_id, status="solved", products={}, ingredients={}, line_result_map={}}
+    local results = {}
+    local function recover(id)
+        local data = factory_data.floor_data_map[id]
+        local result = {id=id, status=solved.status, products={}, ingredients={}, line_result_map={}}
+        results[id] = result
+        if data then
+            for _, line_id in ipairs(data.line_ids) do
+                local child = factory_data.floor_data_map[line_id]
+                if child then
+                    local child_result = recover(line_id)
+                    result.line_result_map[line_id] = {id=line_id, machine_amount=1}
+                    for _, category in ipairs{"products", "ingredients"} do
+                        for key, amount in pairs(child_result[category]) do
+                            structures.map.add(result[category], structures.unpack_item(key, amount))
+                        end
+                    end
+                elseif solved.status == "solved" then
+                    local line_result = solved.line_result_map[line_id]
+                    result.line_result_map[line_id] = line_result
+                    local count = line_result and line_result.machine_amount or 0
+                    for _, category in ipairs{"products", "ingredients"} do
+                        for key, amount in pairs(factory_data.line_data_map[line_id][category]) do
+                            structures.map.add(result[category], structures.unpack_item(key, amount * count))
+                        end
+                    end
+                end
+            end
+        end
+        structures.map.reduce_items(result.products, result.ingredients, true)
+        return result
+    end
+    recover(root_id)
+    if solved.status == "solved" then
+        local valid = true
+        local root = results[root_id]
+        local keys = solver.util.set.union(solver.util.set.union(root.products, root.ingredients),
+            solver.util.set.union(solved.products, solved.ingredients))
+        -- Verify global conservation after cancelling all internal transfers.
+        for key in pairs(keys) do
+            local actual = (root.products[key] or 0) - (root.ingredients[key] or 0)
+            local external = (solved.products[key] or 0) - (solved.ingredients[key] or 0)
+            if math.abs(actual - external) > MAGIC_NUMBERS.margin_of_error * math.max(1, math.abs(actual), math.abs(external)) then
+                valid = false
+            end
+        end
+        for id, result in pairs(results) do
+            if id ~= root_id then
+                for key, policy in pairs(factory_data.floor_data_map[id].flow_constraints) do
+                    local input, output = result.ingredients[key] or 0, result.products[key] or 0
+                    if (policy == "balance" or policy == "output") and input > MAGIC_NUMBERS.margin_of_error
+                        or (policy == "balance" or policy == "input") and output > MAGIC_NUMBERS.margin_of_error then valid = false end
+                end
+            end
+        end
+        if not valid then
+            for _, result in pairs(results) do
+                result.status, result.products, result.ingredients, result.line_result_map = "no_solution", {}, {}, {}
+            end
+            return results
+        end
+    end
+    results[root_id].products, results[root_id].ingredients = solved.products, solved.ingredients
+    results[root_id].simplex_basis_cache = solved.simplex_basis_cache
+    return results
 end
 
 return simplex_engine

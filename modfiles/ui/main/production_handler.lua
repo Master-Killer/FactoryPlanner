@@ -61,7 +61,12 @@ local function handle_line_recipe_click(player, tags, action)
         end
 
     elseif action == "toggle" then
-        relevant_line.active = not relevant_line.active
+        local factory = lib.context.get(player, "Factory")
+        if factory.adjustable_blocks and line.class == "Floor" then
+            line.active = line.active == false
+        else
+            relevant_line.active = not relevant_line.active
+        end
         solver.update(player)
         lib.gui.run_refresh(player, "production")
 

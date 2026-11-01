@@ -19,6 +19,8 @@ local SimpleItem = require("backend.data.SimpleItem")
 ---@field products SimpleItem[]
 ---@field ingredients SimpleItem[]
 ---@field machine_amount integer
+---@field active boolean?
+---@field simplex_flow_constraints table<SolverItemKey, FlowConstraint>?
 ---@field solver SolverName
 ---@field solver_error SolverStatus?
 ---@field is_linearly_dependent boolean?
@@ -38,6 +40,8 @@ local function init(level, solver_name)
     local object = Object.init({
         level = level,
         solver = solver_name,
+        active = true,
+        simplex_flow_constraints = {},
         first = nil,
 
         products = {},
@@ -53,6 +57,28 @@ local function init(level, solver_name)
     return object
 end
 
+
+function Floor:get_factory()
+    local parent = self
+    while parent and parent.class == "Floor" do parent = parent.parent end
+    return parent
+end
+
+function Floor:is_suspended()
+    local current = self
+    while current and current.class == "Floor" do
+        if current.active == false then return true end
+        current = current.parent
+    end
+    return false
+end
+
+function Floor:set_flow_constraint(key, mode)
+    assert(mode == nil or mode == "balance" or mode == "free" or mode == "input" or mode == "output")
+    self.simplex_flow_constraints = self.simplex_flow_constraints or {}
+    self.simplex_flow_constraints[key] = mode
+    self:get_factory():clear_solver_cache()
+end
 
 function Floor:index()
     OBJECT_INDEX[self.id] = self
@@ -245,7 +271,11 @@ end
 --- Returns why this floor doesn't produce anything, or nil if it does
 ---@return FloorStatus?
 function Floor:get_status()
-    if self.first--[[@cast -nil]]:get_status() == "disabled" then return "disabled" end
+    local factory = self:get_factory()
+    if factory and factory.adjustable_blocks then
+        if self.active == false then return "disabled" end
+        if self:is_suspended() then return "block_suspended" end
+    elseif self.first--[[@cast -nil]]:get_status() == "disabled" then return "disabled" end
 
     for line_object in self:iterator() do
         if line_object.class == "Floor" and line_object:get_status() == "solver_error" then return "solver_error" end
@@ -308,6 +338,8 @@ end
 ---@field class "Floor"
 ---@field level integer
 ---@field lines PackedLineObject[]
+---@field active boolean?
+---@field simplex_flow_constraints table<SolverItemKey, FlowConstraint>?
 ---@field solver SolverName
 ---@field products PackedSimpleItem[]?
 ---@field ingredients PackedSimpleItem[]?
@@ -330,6 +362,8 @@ function Floor:pack(full)
         class = self.class,
         level = self.level,
         solver = self.solver,
+        active = self.active ~= false,
+        simplex_flow_constraints = lib.flib.shallow_copy(self.simplex_flow_constraints or {}),
         lines = self:_pack(full),
 
         products = (full) and SimpleItem.pack_items(self.products) or nil,
@@ -344,6 +378,8 @@ end
 ---@return Floor floor
 local function unpack(packed_self)
     local unpacked_self = init(packed_self.level, packed_self.solver)
+    unpacked_self.active = packed_self.active ~= false
+    unpacked_self.simplex_flow_constraints = lib.flib.shallow_copy(packed_self.simplex_flow_constraints or {})
 
     ---@param line PackedLineObject
     ---@return LineObject line

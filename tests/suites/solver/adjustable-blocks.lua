@@ -1,0 +1,178 @@
+---@diagnostic disable
+local helpers = require("helpers")
+local options = script and require("options") or {}
+local structures = script and require("__factoryplanner__.backend.calculation.structures")
+return {
+    setup=function()
+        local machine = require("util").table.deepcopy(data.raw["assembling-machine"]["assembling-machine-2"])
+        machine.name="test-block-machine"
+        machine.crafting_speed=1
+        machine.module_slots=0
+        machine.allowed_effects=nil
+        machine.effect_receiver=nil
+        machine.next_upgrade=nil
+        data:extend{machine}
+        local function recipe(name, inputs, outputs)
+            data:extend{{type="recipe", name="test-block-"..name, enabled=true, energy_required=1,
+                ingredients=inputs, results=outputs, icon="__base__/graphics/icons/electronic-circuit.png",
+                auto_recycle=false, allow_productivity=false}}
+        end
+        local function item(name,n) return {type="item",name=name,amount=n} end
+        recipe("green", {item("iron-plate",1)}, {item("electronic-circuit",1)})
+        recipe("red", {item("electronic-circuit",2)}, {item("advanced-circuit",1)})
+        recipe("copper", {item("copper-ore",1)}, {item("copper-plate",1)})
+        recipe("science", {item("electronic-circuit",1)}, {item("automation-science-pack",1)})
+        recipe("consumer", {item("copper-plate",1)}, {item("iron-gear-wheel",1)})
+    end,
+    check=function(context)
+        local classes, player = context.classes, game.players[1]
+        local district=classes.District.init()
+        lib.globals.player_table(player).realm:insert(district)
+        local f=classes.Factory.init("Adjustable circuit block", "sequential")
+        district:insert(f);lib.context.set(player,f)
+        f:set_adjustable_blocks(true)
+        local function line(floor,name)
+            local l=classes.Line.init(prototyper.util.find("recipes","test-block-"..name))
+            floor:insert(l);l:change_machine_to_proto(player,helpers.find_machine("test-block-machine"))
+            return l
+        end
+        local function target(name,n)
+            local t=classes.FactoryItem.init(prototyper.util.find("items",name,"item"),"product")
+            t.definition={type="amount",amount=n};f:insert(t);return t
+        end
+        local function key(name) return structures.pack_item{type="item",name=name} end
+        local function close(actual,expected,message)
+            assert(helpers.approx(actual,expected),message..": "..tostring(actual).." / "..expected)
+        end
+        local function amount(items,name)
+            for _,i in pairs(items) do if i.proto.name==name then return i.amount end end
+            return 0
+        end
+        local block=classes.Floor.init(2,"gaussian");f.top_floor:insert(block)
+        local red=line(block,"red")
+        local green=line(block,"green")
+        local copper=line(block,"copper")
+        line(f.top_floor,"science");line(f.top_floor,"consumer")
+        local rt,gt,ct=target("advanced-circuit",3),target("automation-science-pack",5),target("iron-gear-wheel",4)
+        for _,name in ipairs{"electronic-circuit","advanced-circuit","copper-plate"} do
+            f:set_flow_constraint(key(name),"balance");block:set_flow_constraint(key(name),"output")
+        end
+        local function solve()
+            solver.update(player,f)
+            assert(not f.top_floor.solver_error,"Unexpected solver error: "..tostring(f.top_floor.solver_error))
+        end
+        solve()
+        close(green.machine.amount,11,"Green production covers red and science")
+        close(red.machine.amount,3,"Red production")
+        close(copper.machine.amount,4,"Independent copper demand")
+        close(amount(block.products,"electronic-circuit"),5,"Net green block output")
+        close(amount(f.top_floor.ingredients,"electronic-circuit"),0,"No external green import")
+        close(rt.amount,3,"Constrained final output remains allowed")
+        gt.definition.amount=8;solve()
+        close(green.machine.amount,14,"Green demand adjusts independently")
+        close(red.machine.amount,3,"Red output unchanged")
+        ct.definition.amount=7;solve();close(copper.machine.amount,7,"Copper output adjusts")
+        red.active=false;rt.active=false;solve()
+        close(green.machine.amount,8,"Disabled defining recipe leaves other recipes available")
+        close(copper.machine.amount,7,"Copper remains available")
+        block.active=false;solver.update(player,f)
+        assert(f.top_floor.solver_error,"Suspending required block must fail its targets")
+        close(green.machine.amount,0,"Suspended recipe has no production")
+        block.active=true;solve()
+        assert(red.active==false,"Individual activation survives block suspension")
+        local clone=f:clone(player)
+        assert(clone.adjustable_blocks and clone.top_floor.first.active and clone.top_floor.first.first.active==false)
+        assert(clone.top_floor.first.simplex_flow_constraints[key("electronic-circuit")]=="output")
+        assert(clone.top_floor.first.solver=="gaussian" and clone.top_floor.solver=="sequential")
+        clone:set_adjustable_blocks(false)
+        assert(clone.top_floor.first.first.active==false,"Mode switch preserves recipe activation")
+        block:set_flow_constraint(key("electronic-circuit"),"balance")
+        solver.update(player,f)
+        assert(f.top_floor.solver_error,"Closed boundary prevents delivery")
+        block:set_flow_constraint(key("electronic-circuit"),"output");solve()
+        -- An enclosing boundary must be crossed as well.
+        local wrapper=classes.Floor.init(2,"sequential")
+        f.top_floor:replace(block,wrapper);block.next=nil;block.previous=nil
+        line(wrapper,"red").active=false
+        wrapper:insert(block);block.level=3
+        wrapper:set_flow_constraint(key("electronic-circuit"),"balance")
+        solver.update(player,f);assert(f.top_floor.solver_error,"Enclosing closed boundary prevents delivery")
+        wrapper:set_flow_constraint(key("electronic-circuit"),"output");solve()
+        close(green.machine.amount,8,"Nested block has absolute rates")
+        close(amount(wrapper.products,"electronic-circuit"),8,"Nested net output")
+        -- Exercise the actual GUI dispatcher and preserve state independently per scope.
+        lib.context.set(player,block)
+        main_dialog.rebuild(player,false);lib.gui.run_refresh(player,"all")
+        local root=lib.globals.main_elements(player).main_frame
+        local function find(action, id, parent)
+            for _,child in pairs((parent or lib.globals.main_elements(player).main_frame).children) do
+                local tags=child.tags
+                if (tags.on_gui_click==action or tags.on_gui_selection_state_changed==action
+                    or tags.on_gui_text_changed==action) and (not id or tags.item_key==id or tags.line_id==id) then return child end
+                local found=find(action,id,child);if found then return found end
+            end
+        end
+        local function dispatch(element,event_name,control,button)
+            assert(element,"Missing block control")
+            lib.globals.ui_state(player).last_action=nil
+            script.get_event_handler(event_name){name=event_name,tick=game.tick,player_index=player.index,
+                element=element,button=button or defines.mouse_button_type.left,control=control or false,alt=false,shift=false}
+        end
+        local function choose(action,index)
+            local element=find(action);element.selected_index=index
+            dispatch(element,defines.events.on_gui_selection_state_changed)
+        end
+        assert(find("choose_block_flow_scope").selected_index==1,"Current block is the default scope")
+        dispatch(find("switch_simplex_flow",key("electronic-circuit")),defines.events.on_gui_click,false,defines.mouse_button_type.right)
+        local direction=find("choose_simplex_flow_mode",key("electronic-circuit"))
+        assert(direction and direction.selected_index==4,"Local output policy is editable")
+        direction.selected_index=1;dispatch(direction,defines.events.on_gui_selection_state_changed)
+        assert(block.simplex_flow_constraints[key("electronic-circuit")]=="balance" and f.top_floor.solver_error)
+        assert(f.simplex_flow_constraints[key("electronic-circuit")]=="balance","Local edits preserve global rules")
+        choose("choose_block_flow_scope",2)
+        assert(not find("choose_simplex_flow_mode",key("electronic-circuit")),"Selections are independent per scope")
+        choose("choose_block_flow_scope",1)
+        direction=find("choose_simplex_flow_mode",key("electronic-circuit"))
+        assert(direction and direction.selected_index==1,"Local selection survives scope switching")
+        direction.selected_index=4;dispatch(direction,defines.events.on_gui_selection_state_changed)
+        assert(not f.top_floor.solver_error)
+        dispatch(find("act_on_line_recipe",red.id),defines.events.on_gui_click,true)
+        assert(red.active and green.active,"Recipe activation changes only that recipe")
+        dispatch(find("act_on_line_recipe",red.id),defines.events.on_gui_click,true)
+        assert(not red.active and green.active)
+        lib.context.set(player,wrapper);lib.gui.run_refresh(player,"production")
+        dispatch(find("act_on_line_recipe",block.id),defines.events.on_gui_click,true)
+        assert(block.active==false and green.active and red.active==false,"Block command preserves recipe states")
+        assert(green:get_status()=="block_suspended" and red:get_status()=="disabled")
+        dispatch(find("act_on_line_recipe",block.id),defines.events.on_gui_click,true)
+        assert(block.active and green.active and red.active==false and not f.top_floor.solver_error)
+        choose("choose_block_calculation",1)
+        assert(not f.adjustable_blocks and block.solver=="gaussian" and not red.active)
+        choose("choose_block_calculation",2)
+        assert(f.adjustable_blocks and not red.active and not f.top_floor.solver_error)
+        lib.context.set(player,block);lib.gui.run_refresh(player,"production")
+        if options.screenshots then
+            root.visible=true;root.location={24,24}
+            dispatch(find("switch_simplex_flow",key("electronic-circuit")),defines.events.on_gui_click,false,defines.mouse_button_type.right)
+            if not find("choose_simplex_flow_mode",key("electronic-circuit")) then
+                dispatch(find("switch_simplex_flow",key("electronic-circuit")),defines.events.on_gui_click,false,defines.mouse_button_type.right)
+            end
+            script.on_nth_tick(24,function()
+                script.on_nth_tick(24,nil)
+                game.take_screenshot{player=player,show_gui=true,force_render=true,
+                    resolution={player.display_resolution.width,player.display_resolution.height},path="quality-ui/adjustable-block-local.png"}
+            end)
+            script.on_nth_tick(26,function()
+                script.on_nth_tick(26,nil)
+                choose("choose_block_flow_scope",2)
+                dispatch(find("switch_simplex_flow",key("electronic-circuit")),defines.events.on_gui_click,false,defines.mouse_button_type.right)
+            end)
+            script.on_nth_tick(28,function()
+                script.on_nth_tick(28,nil)
+                game.take_screenshot{player=player,show_gui=true,force_render=true,
+                    resolution={player.display_resolution.width,player.display_resolution.height},path="quality-ui/adjustable-block-global.png"}
+            end)
+        end
+        return true
+    end
+}

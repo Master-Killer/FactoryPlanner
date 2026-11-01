@@ -280,6 +280,8 @@ end
 ---@return LineBlocker?
 function Line:get_blocker()
     if not self.active then return "disabled" end
+    local factory = self.parent:get_factory()
+    if factory and factory.adjustable_blocks and self.parent:is_suspended() then return "block_suspended" end
     if not self.recipe.available then return "unavailable_recipe" end
     ---@cast self.recipe.proto FPRecipePrototype
     ---@cast self.machine.proto FPMachinePrototype

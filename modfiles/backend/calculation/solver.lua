@@ -75,7 +75,9 @@ local function resolve_machine_requirements(factory, line_data_map)
     local first_lines = {product={}, ingredient={}}  ---@type table<ItemCategory, table<SolverItemKey, ObjectID>>
 
     for line_object in factory.top_floor:iterator() do
-        local line = (line_object.class == "Floor") and line_object.first or line_object  ---@cast line Line
+        local line = line_object
+        while line and line.class == "Floor" do line = line.first end
+        ---@cast line Line
 
         -- Skip over lines that are blocked or don't calculate machine counts at all
         local blocker = line:get_blocker()
@@ -113,6 +115,7 @@ end
 ---@class LineData
 ---@field id ObjectID
 ---@field floor_id ObjectID
+---@field scope_id ObjectID?
 ---@field crafts_per_second number
 ---@field products SolverMap
 ---@field ingredients SolverMap
@@ -413,6 +416,7 @@ end
 ---@return FloorDataMap
 ---@return LineDataMap
 local function generate_floor_data(player, factory, floor, machine_requirements, quality_enabled)
+    if factory.adjustable_blocks and floor:is_suspended() then return {}, {} end
     local free_items = floor.gaussian_free_items  ---@as FPItemPrototype[]
     local floor_data = {
         id = floor.id,
@@ -424,7 +428,7 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
         simplex_item_weights = {},
     }  ---@type FloorData
     floor_data.quality_enabled = quality_enabled
-    floor_data.flow_constraints = floor.level == 1 and lib.flib.shallow_copy(factory.simplex_flow_constraints or {}) or {}
+    floor_data.flow_constraints = lib.flib.shallow_copy(floor.level == 1 and factory.simplex_flow_constraints or factory.adjustable_blocks and floor.simplex_flow_constraints or {})
 
     local floor_data_map = {}  ---@type FloorDataMap
     local line_data_map = {}  ---@type LineDataMap
@@ -445,7 +449,7 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
             local requirement = machine_requirements[line.id]
             if line:get_blocker() then
                 -- A blocked defining recipe disables the entire subtree
-                if line == floor.first and floor.level > 1 then break end
+                if not factory.adjustable_blocks and line == floor.first and floor.level > 1 then break end
             else
                 local data = generate_line_data(player, factory, line, requirement, quality_enabled)
                 line_data_map[line.id] = data
@@ -484,6 +488,7 @@ end
 ---@class FactoryData
 ---@field player_index uint32
 ---@field factory_id ObjectID
+---@field adjustable_blocks boolean?
 ---@field products SolverItem[]
 ---@field ingredients SolverItem[]
 ---@field floor_data_map FloorDataMap
@@ -525,6 +530,7 @@ local function generate_factory_data(player, factory)
     local factory_data = {
         player_index = player.index,
         factory_id = factory.id,
+        adjustable_blocks = factory.adjustable_blocks == true,
         platform_model = factory._platform_solution ~= nil,
         platform_preview_fixed = factory._platform_solution and factory._platform_solution.preview and fixed_propulsion,
         products = products,
@@ -828,25 +834,28 @@ function solver.uses_quality(factory)
         if product.active and product.quality_proto and product.quality_proto.name ~= "normal" then return true end
     end
     local function floor_uses_quality(floor)
+        if factory.adjustable_blocks and floor:is_suspended() then return false end
         for line in floor:iterator() do
-            if line.class == "Floor" then
-                if floor_uses_quality(line) then return true end
-            elseif (line.machine.ammo_quality and line.machine.ammo_quality ~= "normal")
-                or (line.recipe.quality_proto and line.recipe.quality_proto.name ~= "normal")
-                or (line.machine.fuel and line.machine.fuel.quality_proto and line.machine.fuel.quality_proto.name ~= "normal")
-                or (line.total_effects and line.total_effects.quality ~= 0) then return true end
-            if line.class == "Line" and line.recipe.proto.has_quality_rules then
-                local native = not line.recipe.proto.custom and prototypes.recipe[line.recipe.proto.name]
-                if native then
-                    for index,item in pairs(native.products) do
-                        if item.type == "item" and native.get_product_quality(index,"normal").name ~= "normal" then return true end
-                    end
-                    for index,item in pairs(native.ingredients) do
-                        if item.type == "item" and native.get_ingredient_quality(index,"normal").name ~= "normal" then return true end
-                    end
-                else
-                    for _,product in pairs(line.recipe.proto.raw_products or {}) do
-                        if product.type == "item" and quality.custom_base(product,prototypes.quality.normal).name ~= "normal" then return true end
+            if not factory.adjustable_blocks or line.class == "Floor" or not line:get_blocker() then
+                if line.class == "Floor" then
+                    if floor_uses_quality(line) then return true end
+                elseif (line.machine.ammo_quality and line.machine.ammo_quality ~= "normal")
+                    or (line.recipe.quality_proto and line.recipe.quality_proto.name ~= "normal")
+                    or (line.machine.fuel and line.machine.fuel.quality_proto and line.machine.fuel.quality_proto.name ~= "normal")
+                    or (line.total_effects and line.total_effects.quality ~= 0) then return true end
+                if line.class == "Line" and line.recipe.proto.has_quality_rules then
+                    local native = not line.recipe.proto.custom and prototypes.recipe[line.recipe.proto.name]
+                    if native then
+                        for index,item in pairs(native.products) do
+                            if item.type == "item" and native.get_product_quality(index,"normal").name ~= "normal" then return true end
+                        end
+                        for index,item in pairs(native.ingredients) do
+                            if item.type == "item" and native.get_ingredient_quality(index,"normal").name ~= "normal" then return true end
+                        end
+                    else
+                        for _,product in pairs(line.recipe.proto.raw_products or {}) do
+                            if product.type == "item" and quality.custom_base(product,prototypes.quality.normal).name ~= "normal" then return true end
+                        end
                     end
                 end
             end
@@ -922,14 +931,16 @@ local function update_once(player, factory)
         local factory_data = generate_factory_data(player, factory)
         local result_map = {}  ---@type FloorResultMap
         local quality_problem = nil
-        if next(factory.simplex_flow_constraints or {}) and factory.top_floor.solver ~= "simplex" then
+        if not factory.adjustable_blocks and next(factory.simplex_flow_constraints or {}) and factory.top_floor.solver ~= "simplex" then
             quality_problem = "flow_requires_simplex"
         end
         if solver.uses_quality(factory) then
             local function inspect(floor)
-                if floor.solver ~= "simplex" then quality_problem = "quality_requires_simplex" end
+                if not factory.adjustable_blocks and floor.solver ~= "simplex" then quality_problem = "quality_requires_simplex" end
                 for line in floor:iterator() do
-                    if line.class == "Floor" then inspect(line)
+                    if factory.adjustable_blocks and line.class == "Line" and not factory_data.line_data_map[line.id] then
+                        -- Unavailable recipes do not participate in the shared problem.
+                    elseif line.class == "Floor" then inspect(line)
                     elseif not line.recipe.proto.can_set_quality
                         and line.recipe.quality_proto.name ~= "normal" then
                         quality_problem = "quality_recipe_unsupported"
@@ -998,14 +1009,18 @@ local function update_once(player, factory)
             end
         end
 
-        solve_floor(factory.top_floor.id)
+        if factory.adjustable_blocks and not quality_problem then
+            result_map = simplex_engine.solve_plan(factory_data, factory.top_floor.id)
+        else
+            solve_floor(factory.top_floor.id)
+        end
         update_factory(factory_data, result_map)
-        if (solver.uses_quality(factory) or solver.has_collection(factory) or next(factory.simplex_flow_constraints or {}))
+        if (factory.adjustable_blocks or solver.uses_quality(factory) or solver.has_collection(factory) or next(factory.simplex_flow_constraints or {}))
                 and not factory.top_floor.solver_error then
             for product in factory:iterator() do
                 local target = product:get_defined_amount()
                 if product.active and target and product.amount < target - math.abs(target) * MAGIC_NUMBERS.margin_of_error then
-                    factory.top_floor.solver_error = next(factory.simplex_flow_constraints or {})
+                    factory.top_floor.solver_error = (factory.adjustable_blocks or next(factory.simplex_flow_constraints or {}))
                         and "flow_target_unsatisfied" or solver.has_collection(factory) and "spatial_target_unsatisfied" or "quality_target_unsatisfied"
                     break
                 end
@@ -1021,6 +1036,12 @@ function solver.update(player, factory)
     factory = factory or lib.context.get(player, "Factory")
     if not factory or not factory.valid then return end
     factory:migrate_asteroids(player)
+    if factory.adjustable_blocks and (factory:has_spatial_recipes() or factory.space_context) then
+        local data = generate_factory_data(player, factory)
+        update_factory(data, {[factory.top_floor.id]={id=factory.top_floor.id,
+            status="blocks_spatial_unsupported", products={}, ingredients={}, line_result_map={}}})
+        return
+    end
     local sources = {}
     local function scan(floor)
         for line in floor:iterator() do

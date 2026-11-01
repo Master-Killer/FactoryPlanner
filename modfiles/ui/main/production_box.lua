@@ -63,6 +63,7 @@ local function handle_solver_change(player, tags, event)
     local factory = lib.context.get(player, "Factory")  ---@as Factory
     local floor = lib.context.get(player, "Floor")  ---@as Floor
 
+    if factory.adjustable_blocks then return end
     local recursive = event.shift or not lib.globals.preferences(player).per_floor_solver
     local target_floor = recursive and factory.top_floor or floor
     if not target_floor:set_solver(tags.solver, recursive) then return end
@@ -140,8 +141,8 @@ local function refresh_production_box(player)
             local tooltip = {"fp.solver_" .. solver_name .. "_tt"}
             button.tooltip = preferences.per_floor_solver
                 and {"", tooltip, {"fp.solver_apply_factory"}} or tooltip
-            button.toggled = (solver_name == floor.solver)
-            button.enabled = (not factory.archived)
+            button.toggled = (solver_name == (factory.adjustable_blocks and "simplex" or floor.solver))
+            button.enabled = (not factory.archived and not factory.adjustable_blocks)
         end
     end
 

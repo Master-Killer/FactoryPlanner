@@ -23,8 +23,9 @@ local function generate_metadata(player, factory)
     local floor = lib.context.get(player, "Floor")  ---@as Floor
 
     local metadata = {
+        factory = factory,
         archive_open = factory.archived,
-        simplex = (floor.solver == "simplex"),
+        simplex = (factory.adjustable_blocks or floor.solver == "simplex"),
         floor = floor,
         fold_out_subfloors = preferences.fold_out_subfloors,
         player = player,
@@ -47,6 +48,7 @@ end
 ---@return SolverName
 local function get_priority_solver(line)
     local floor = line.parent  ---@as Floor
+    if floor:get_factory().adjustable_blocks then return "simplex" end
     -- A defining recipe's priority applies when its subfloor is scaled by the parent
     if floor.level > 1 and floor.first == line then
         floor = floor.parent  ---@as Floor
@@ -138,7 +140,9 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
 
     local status = line_object:get_status()
     local status_line = (status ~= nil) and {"fp.line_status", {"fp.line_status_" .. status}} or ""
-    if status == "disabled" then
+    if status == "block_suspended" then
+        color = "yellow"
+    elseif status == "disabled" then
         color = "red"
     elseif status == "unavailable_recipe" or status == "incompatible_recipe" or status == "incompatible_machine"
             or status == "unconfigured_temperature" or status == "unconfigured_environment" or status == "incompatible_environment" or status == "ineffective_weapon" or status == "missing_spatial_source" or status == "linearly_dependent" or status == "solver_error" then
@@ -150,6 +154,11 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
         or {"fp.tt_title_with_note", recipe_proto.localised_name, note}
     local effects_section = (line_object.class == "Line") and format_effects_tooltip(relevant_line.effects_tooltip) or ""
     local tooltip = {"", first_line, status_line, effects_section}
+    if metadata.factory.adjustable_blocks then
+        local is_block = line_object.class == "Floor"
+        local active = is_block and line_object.active ~= false or not is_block and relevant_line.active
+        tooltip[#tooltip+1] = {"fp.blocks_toggle_" .. (is_block and "block" or "recipe") .. (active and "_off" or "_on")}
+    end
     local style = "fflib_slot_button_" .. color
 
     local flags = {
@@ -370,6 +379,7 @@ local function item_action_tags(line, proto, category, index, metadata, catalyst
             archived = metadata.archive_open,
             sequential = (get_priority_solver(line) == "sequential"),
             simplex = metadata.simplex,
+            adjustable_blocks = metadata.factory.adjustable_blocks,
             folded_out_subfloor = (line.parent ~= metadata.floor),
             can_produce = lib.availability.has_productive_recipe(recipe_item_proto, "produce"),
             can_consume = lib.availability.has_productive_recipe(recipe_item_proto, "consume"),
@@ -527,6 +537,7 @@ local function add_fuel(line, parent_flow, metadata)
         cursor = true,
         fluid = (fuel.proto.type == "fluid"),
         simplex = metadata.simplex,
+            adjustable_blocks = metadata.factory.adjustable_blocks,
         folded_out_subfloor = (line.parent ~= metadata.floor),
         archived = metadata.archive_open,
         can_produce = lib.availability.has_productive_recipe(item_proto, "produce"),

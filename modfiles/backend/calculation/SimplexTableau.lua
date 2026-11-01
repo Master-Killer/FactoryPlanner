@@ -31,8 +31,8 @@ local SEPARATOR = ";"
 
 ---@param item_key SolverItemKey
 ---@return ConstraintKey
-local function pack_item_constraint(item_key)
-    return "item" .. SEPARATOR .. item_key
+local function pack_item_constraint(item_key, scope_id)
+    return "item" .. SEPARATOR .. (scope_id and (scope_id .. "@") or "") .. item_key
 end
 
 ---@param key string | integer
@@ -105,7 +105,7 @@ function SimplexTableau:add_line_variable(line_data)
     local function add_rows(items, sign)
         for item, value in pairs(items) do
             if value > 0 then
-                local item_row_key = pack_item_constraint(item)
+                local item_row_key = pack_item_constraint(item, line_data.scope_id)
                 local row_index = 0
 
                 -- Add the item to the tableau if not already present
@@ -125,6 +125,18 @@ function SimplexTableau:add_line_variable(line_data)
     -- Populate the tableau matrix with the line results
     add_rows(line_data.products, 1)
     add_rows(line_data.ingredients, -1)
+end
+
+-- Connect a block to its parent without introducing an external resource cost.
+function SimplexTableau:add_transfer_variable(item, scope_id, parent_scope_id, direction)
+    local key = "transfer;" .. scope_id .. ";" .. item .. ";" .. direction
+    local column = self:_add_column(key, 0)
+    for _, endpoint in ipairs{{scope_id, direction == "in" and 1 or -1},
+            {parent_scope_id or false, direction == "in" and -1 or 1}} do
+        local row_key = pack_item_constraint(item, endpoint[1] or nil)
+        local row = self.rows[row_key] or self:_add_row(row_key)
+        self.matrix[column][row] = endpoint[2]
+    end
 end
 
 --- Adds a slack variable to the inequality constraint of the given item
