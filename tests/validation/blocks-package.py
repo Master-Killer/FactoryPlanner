@@ -20,17 +20,17 @@ def main():
     if not read_data.is_dir():read_data=executable.parent.parent.parent/'data'
     workspace=Path(tempfile.mkdtemp(prefix='fp-blocks-package-',dir='/private/tmp'))
     for language in ('fr','en'):
-        runs=[('solver','testAdjustableBlocks',False),('quality','testAdjustableNativeBlocks',False)]
-        if args.graphics:runs.extend([('solver','testAdjustableBlocks',True),('quality','testAdjustableNativeBlocks',True)])
-        for suite,case,graphics in runs:
-            label=f'{language}-{suite}'+('-graphics' if graphics else '')
+        runs=[('solver','testAdjustableBlocks',False,'local'),('quality','testAdjustableNativeBlocks',False,'local')]
+        if args.graphics:runs.extend([('solver','testAdjustableBlocks',True,'local'),('solver','testAdjustableBlocks',True,'global'),('quality','testAdjustableNativeBlocks',True,'local')])
+        for suite,case,graphics,scope in runs:
+            label=f'{language}-{suite}'+('-graphics-'+scope if graphics else '')
             userdata=workspace/label;mods=userdata/'mods';mods.mkdir(parents=True)
             shutil.copy2(args.archive,mods/args.archive.name)
             probe=mods/'factoryplanner-test';shutil.copytree(ROOT/'tests/mod',probe)
             shutil.copytree(ROOT/'tests/suites'/suite,probe/'suite')
             metadata=json.loads((probe/'info.json').read_text());metadata['spoiling_required']=True
             (probe/'info.json').write_text(json.dumps(metadata))
-            (probe/'options.lua').write_text(f'return {{configuration="normal", filter="{case}", screenshots={str(graphics).lower()}}}\n')
+            (probe/'options.lua').write_text(f'return {{configuration="normal", filter="{case}", screenshots={str(graphics).lower()}, screenshot_scope="{scope}"}}\n')
             (mods/'mod-list.json').write_text(json.dumps({'mods':[{'name':name,'enabled':name in
                 ('base','quality','recycler','factoryplanner','factoryplanner-test')} for name in
                 ('base','quality','recycler','space-age','elevated-rails','factoryplanner','factoryplanner-test')]}))
@@ -47,7 +47,7 @@ def main():
             if run.returncode or results!=[('1','0')] or 'Error while running event' in log:
                 raise RuntimeError(f'Final archive validation failed: {workspace/(label+".log")}\n'+ '\n'.join(log.splitlines()[-12:]))
             if graphics:
-                names=['adjustable-native-quality'] if suite=='quality' else ['adjustable-block-local','adjustable-block-global']
+                names=['adjustable-native-quality'] if suite=='quality' else ['adjustable-block-'+scope]
                 for name in names:
                     if not (userdata/f'script-output/quality-ui/{name}.png').is_file():
                         raise RuntimeError(f'Missing {name} screenshot in {userdata}')

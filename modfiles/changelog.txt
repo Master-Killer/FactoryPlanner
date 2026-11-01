@@ -6,6 +6,25 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.37
+Date: 01. 11. 2026
+  Bugfixes:
+    - Separate block names correctly in the flow scope path.
+
+---------------------------------------------------------------------------------------------------
+Version: 2.2.36
+Date: 01. 11. 2026
+  Features:
+    - Add adjustable production blocks, solved together with configurable input and output boundaries.
+    - Configure whole-plan or current-block flows in the existing flow controls.
+    - Enable blocks independently from their recipes, preserving individual states when a block is disabled.
+  Changes:
+    - Retain proportional calculations for existing plans and preserve individual solver choices and weights when switching modes.
+    - Share conservation rows across unrestricted boundaries to reduce the common Simplex problem.
+    - Preserve single-recipe block boundaries when navigating or removing other recipes in adjustable mode.
+    - Keep configurable weights inactive in adjustable mode and reject unsupported spatial plans explicitly.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.35
 Date: 26. 10. 2026
   Features:

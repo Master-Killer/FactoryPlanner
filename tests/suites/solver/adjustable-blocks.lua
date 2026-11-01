@@ -23,13 +23,15 @@ return {
         recipe("copper", {item("copper-ore",1)}, {item("copper-plate",1)})
         recipe("science", {item("electronic-circuit",1)}, {item("automation-science-pack",1)})
         recipe("consumer", {item("copper-plate",1)}, {item("iron-gear-wheel",1)})
+        recipe("iron", {item("copper-plate",1)}, {item("iron-plate",1)})
+        recipe("recycle", {item("electronic-circuit",2)}, {item("iron-plate",1)})
         data:extend{
             {type="recipe",name="test-block-steam",enabled=true,energy_required=1,categories={"crafting-with-fluid"},
                 ingredients={item("iron-ore",1)},results={{type="fluid",name="steam",amount=2,temperature=500}},
-                icon="__base__/graphics/icons/steam.png",auto_recycle=false},
+                icon="__base__/graphics/icons/iron-plate.png",auto_recycle=false},
             {type="recipe",name="test-block-steam-consumer",enabled=true,energy_required=1,categories={"crafting-with-fluid"},
                 ingredients={{type="fluid",name="steam",amount=2,minimum_temperature=100}},results={item("iron-gear-wheel",1)},
-                icon="__base__/graphics/icons/steam.png",auto_recycle=false}
+                icon="__base__/graphics/icons/iron-plate.png",auto_recycle=false}
         }
     end,
     check=function(context)
@@ -95,7 +97,22 @@ return {
         close(green.machine.amount,0,"Suspended recipe has no production")
         block.active=true;solve()
         assert(red.active==false,"Individual activation survives block suspension")
+        local alternative=line(block,"green");solve()
+        close(green.machine.amount+alternative.machine.amount,8,"Equivalent suppliers cover exactly the same demand")
+        block:remove(alternative,true);solve()
+        local crossed=line(f.top_floor,"iron")
+        f:set_flow_constraint(key("iron-plate"),"balance");solve()
+        close(copper.machine.amount,15,"Crossed exchanges cover copper demand and internal iron demand")
+        local recycled=line(f.top_floor,"recycle");solve()
+        close(copper.machine.amount,15,"A lossy cycle does not create additional material")
+        f.top_floor:remove(crossed,true);solver.update(player,f)
+        assert(f.top_floor.solver_error,"A closed lossy cycle cannot supply a positive external demand")
+        f.top_floor:remove(recycled,true);f:set_flow_constraint(key("iron-plate"),nil);solve()
+        local inactive_quality="item@7:removed/electronic-circuit"
+        block:set_flow_constraint(inactive_quality,"balance")
         local clone=f:clone(player)
+        assert(clone.top_floor.first.simplex_flow_constraints[inactive_quality]=="balance")
+        block:set_flow_constraint(inactive_quality,nil)
         assert(clone.adjustable_blocks and clone.top_floor.first.active and clone.top_floor.first.first.active==false)
         assert(clone.top_floor.first.simplex_flow_constraints[key("electronic-circuit")]=="output")
         assert(clone.top_floor.first.solver=="gaussian" and clone.top_floor.solver=="sequential")
@@ -196,24 +213,16 @@ return {
         lib.context.set(player,block);lib.gui.run_refresh(player,"production")
         if options.screenshots then
             root.visible=true;root.location={24,24}
-            dispatch(find("switch_simplex_flow",key("electronic-circuit")),defines.events.on_gui_click,false,defines.mouse_button_type.right)
+            local scope=options.screenshot_scope or "local"
+            choose("choose_block_flow_scope",scope=="global" and 2 or 1)
             if not find("choose_simplex_flow_mode",key("electronic-circuit")) then
                 dispatch(find("switch_simplex_flow",key("electronic-circuit")),defines.events.on_gui_click,false,defines.mouse_button_type.right)
             end
             script.on_nth_tick(24,function()
                 script.on_nth_tick(24,nil)
+                assert(find("choose_block_flow_scope").selected_index==(scope=="global" and 2 or 1))
                 game.take_screenshot{player=player,show_gui=true,force_render=true,
-                    resolution={player.display_resolution.width,player.display_resolution.height},path="quality-ui/adjustable-block-local.png"}
-            end)
-            script.on_nth_tick(26,function()
-                script.on_nth_tick(26,nil)
-                choose("choose_block_flow_scope",2)
-                dispatch(find("switch_simplex_flow",key("electronic-circuit")),defines.events.on_gui_click,false,defines.mouse_button_type.right)
-            end)
-            script.on_nth_tick(28,function()
-                script.on_nth_tick(28,nil)
-                game.take_screenshot{player=player,show_gui=true,force_render=true,
-                    resolution={player.display_resolution.width,player.display_resolution.height},path="quality-ui/adjustable-block-global.png"}
+                    resolution={player.display_resolution.width,player.display_resolution.height},path="quality-ui/adjustable-block-"..scope..".png"}
             end)
         end
         return true

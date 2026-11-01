@@ -1,6 +1,6 @@
 # Plan : blocs à plusieurs sorties et frontières configurables
 
-Date : **1 novembre 2026**. Statut : **proposition de mise en œuvre, sans modification du moteur ni de l’interface**.
+Date : **1 novembre 2026**. Statut : **implémenté en 2.2.37 après autorisation explicite de l’utilisateur**. Voir le [compte rendu de validation](50-blocs-ajustables-implementation.md).
 
 ## Résultat attendu
 
@@ -8,7 +8,7 @@ Conserver un sous-bloc physique « circuits » contenant la fabrication des plaq
 
 Réutiliser « Flux du plan » pour configurer les échanges de l’usine et de chaque bloc. Une sortie de bloc est un apport au reste du plan ; ce n’est pas nécessairement une sortie de l’usine.
 
-## État vérifié dans les sources
+## État vérifié dans les sources avant implémentation
 
 - `modfiles/backend/calculation/solver.lua` : `solve_floor` calcule les enfants avant leur parent ; `generate_line_data_from_result` transforme chaque résultat enfant en une ligne proportionnelle. `generate_floor_data` ne transmet les contraintes de flux de l’usine qu’au niveau 1.
 - `modfiles/backend/calculation/simplex_engine.lua` : `solve_floor` fixe la première ligne d’un sous-étage à une machine pour déterminer ses proportions. Le parent ajuste ensuite l’ensemble du résultat.
@@ -17,7 +17,7 @@ Réutiliser « Flux du plan » pour configurer les échanges de l’usine et de 
 - `modfiles/backend/data/Floor.lua` : les sous-blocs possèdent déjà un solveur, des poids et leur sérialisation ; ils ne possèdent pas de politiques de frontière.
 - `docs/13-interface-simplex-2.2.1.md` documente explicitement la conservation du fonctionnement proportionnel des sous-étages.
 
-Ces constats sont statiques. Aucun essai dans Factorio du nouveau comportement n’a été effectué : il n’existe pas encore.
+Ces constats décrivent l’état de départ relevé avant implémentation. Le comportement livré et les essais dans Factorio sont consignés dans le compte rendu de validation.
 
 ## Choix de conception
 
@@ -144,7 +144,7 @@ Avant de coder l’interface, présenter une maquette compacte de la barre dans 
 | 5. Interface | Ajouter activation du mode, portée et édition locale dans la barre existante ; distinguer les commandes d’activation du bloc et des recettes ainsi que leurs états ; adapter infobulles, erreurs et surfaces de résultats. | Parcours complet vérifié graphiquement, commandes accessibles après échec et absence d’ambigüité entre bloc et usine. |
 | 6. Validation et livraison | Exécuter les essais ciblés puis les suites concernées ; mesurer le cout sur un ensemble représentatif ; vérifier sauvegardes et archive finale. | Critères fonctionnels ci-dessous satisfaits et limites documentées avant toute annonce de version disponible. |
 
-Faire des commits limités à chaque étape achevée. Le présent document n’autorise pas encore l’implémentation.
+Faire des commits limités à chaque étape achevée. L’implémentation a été autorisée explicitement après la mise à jour de ce plan.
 
 ## Fichiers et surfaces à examiner lors de l’implémentation
 

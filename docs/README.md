@@ -1,5 +1,7 @@
 # Planification de la qualité
 
+- [Blocs à sorties ajustables : utilisation, implémentation et validation — 2.2.37](50-blocs-ajustables-implementation.md)
+
 - [Plan : blocs à plusieurs sorties et frontières configurables — 1 novembre 2026](49-plan-blocs-multisorties.md)
 
 - [Mise à jour 2.1.21 : explications et vérification des chaines fournies — 25 octobre 2026](41-verification-chaines-officielle-2.1.21.md)

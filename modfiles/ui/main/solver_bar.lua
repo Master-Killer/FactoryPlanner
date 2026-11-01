@@ -174,15 +174,18 @@ local function refresh_simplex_flows(player, factory, floor, parent)
     row.style.vertical_align = "center"
     row.add{type="label", caption={"fp.flow_choices"}, tooltip={scope.class == "Floor" and "fp.block_flow_choices_tt" or "fp.flow_choices_tt"}, style="bold_label"}
     if factory.adjustable_blocks and floor.level > 1 then
-        local path, current = {""}, floor
+        local names, current = {}, floor
         while current and current.class == "Floor" and current.level > 1 do
             local representative = current.first
             while representative and representative.class == "Floor" do representative = representative.first end
-            table.insert(path, 2, " / ")
-            table.insert(path, 2, representative and representative.recipe.proto.localised_name or "?")
+            table.insert(names, 1, representative and representative.recipe.proto.localised_name or "?")
             current = current.parent
         end
-        table.insert(path, 2, factory.name or "")
+        local path = {"", factory.name or ""}
+        for _, name in ipairs(names) do
+            path[#path+1] = " / "
+            path[#path+1] = name
+        end
         if scope.class == "Factory" then path = {"", factory.name or ""} end
         row.add{type="drop-down", items={{"fp.blocks_scope_current"},{"fp.blocks_scope_global"}},
             selected_index=scope.class == "Floor" and 1 or 2, tooltip=path,
