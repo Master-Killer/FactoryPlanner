@@ -65,7 +65,9 @@ Au niveau racine, le parent est remplacé par l’extérieur de l’usine. Les o
 
 Au niveau du plan entier, conserver les règles actuelles et les libellés existants. Au niveau d’un bloc, proposer « Entrée uniquement » / « Sortie uniquement » pour éviter de confondre une sortie utile avec un excédent global.
 
-Les règles sont **locales à chaque frontière**, sans héritage implicite. « Circuits verts contraints » au niveau de l’usine interdit leur import et leur export globaux, mais autorise leurs échanges entre blocs. « Contraint » dans un bloc interdit aussi sa sortie : ce n’est pas le réglage à utiliser pour un bloc fournisseur.
+Au niveau de l’usine, les colonnes du tableau concernent les apports extérieurs et les excédents, pas les objectifs finaux explicites. « Contraint » signifie donc **aucun apport extérieur ni excédent ; les objectifs finaux restent autorisés**. Le moteur actuel distingue les variables d’excédent (`export`) des variables d’objectif final (`output`) : conserver cette distinction.
+
+Les règles sont **locales à chaque frontière**, sans héritage implicite. « Circuits verts contraints » au niveau de l’usine interdit leur apport extérieur et leur sortie en excédent, mais autorise leurs échanges entre blocs et la livraison d’un objectif final explicite. « Contraint » dans un bloc interdit toute entrée et toute sortie à sa frontière : ce n’est pas le réglage à utiliser pour un bloc fournisseur. Un objectif final de l’usine ne permet pas de contourner une frontière de bloc fermée.
 
 Conserver l’identité complète des flux : type, prototype, qualité et conventions existantes pour les températures des fluides. Deux qualités d’un circuit ne s’équilibrent jamais entre elles.
 
@@ -148,6 +150,7 @@ Utiliser d’abord des recettes synthétiques déterministes, puis un exemple na
 
 - Deux puis trois sorties indépendantes ; demande nulle sur une sortie ; demande modifiée sans déplacement de recettes.
 - Aucun import global de circuits verts, tout en autorisant leur sortie du bloc circuits et leur entrée dans le bloc consommateur.
+- Objet global « Contraint » avec un objectif final explicite : satisfaire cet objectif sans apport extérieur ni excédent de cet objet. Vérifier séparément qu’une frontière de bloc fermée empêche toujours sa livraison depuis ce bloc.
 - Sortie interdite ou recette manquante : diagnostic d’échec, sans débit courant trompeur. Ne pas promettre l’identification automatique de la contrainte responsable sans outil de diagnostic dédié.
 - Blocs imbriqués : le transfert traverse toutes les frontières nécessaires ; bloquer une frontière intermédiaire empêche l’échange.
 - Deux fournisseurs du même objet ; échanges croisés ; cycles ; absence de création de matière et de transferts opposés artificiels dans le résultat restitué.
