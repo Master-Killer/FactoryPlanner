@@ -36,12 +36,25 @@ return {
             script.get_event_handler(defines.events.on_gui_elem_changed){name=defines.events.on_gui_elem_changed,
                 tick=game.tick,player_index=player.index,element=elements.technology_selector}
         end
-        lib.gui.open_dialog(player,{dialog="picker",modal_data={item_category="product"}})
+        lib.gui.open_dialog(player,{dialog="picker",modal_data={item_category="ingredient"}})
         local e = lib.globals.modal_elements(player)
-        click(e.technology_mode)
-        assert(e.technology_frame.visible and not e.picker_content_frame.visible)
+        assert(e.mode_buttons.ingredient.toggled and e.picker_content_frame.visible)
+        e.search_textfield.text = "iron"
+        e.item_amount_textfield.text = "42"
+        click(e.mode_buttons.technology)
+        assert(e.mode_buttons.technology.toggled and not e.mode_buttons.ingredient.toggled)
+        assert(e.technology_frame.visible and not e.picker_content_frame.visible and not e.search_textfield.visible)
+        assert(not e.belt_flow.visible and not e.quality_selector.parent.visible)
+        assert(e.item_amount_textfield.text == "")
         assert(e.technology_selector.elem_type == "technology")
         choose(e,"test-technology-ratio")
+        assert(e.amount_label.caption[1] == "fp.technology_rate")
+        e.item_amount_textfield.text = "17"
+        click(e.mode_buttons.product)
+        assert(e.mode_buttons.product.toggled and e.picker_content_frame.visible and e.search_textfield.visible)
+        assert(e.search_textfield.text == "iron" and e.amount_label.caption[1] == "fp.amount_per")
+        assert(e.item_amount_textfield.text == "" and not e.dialog_submit_button.enabled)
+        click(e.mode_buttons.technology)
         e.item_amount_textfield.text="60"
         script.get_event_handler(defines.events.on_gui_text_changed){name=defines.events.on_gui_text_changed,
             tick=game.tick,player_index=player.index,element=e.item_amount_textfield}
@@ -51,7 +64,8 @@ return {
         lib.gui.close_dialog(player,"submit")
         local itemproto = prototyper.util.find("items","custom-technology-test-technology-ratio","entity")
         local target = factory:find{proto=itemproto}
-        assert(target and target.proto.technology_name == "test-technology-ratio" and not target.quality_proto)
+        assert(target and target.proto.technology_name == "test-technology-ratio" and not target.quality_proto
+            and target.category == "product")
         target.definition.amount=1
         local recipe = prototyper.util.find("recipes","impostor-technology-test-technology-ratio")
         local line = c.Line.init(recipe)
@@ -194,7 +208,7 @@ return {
         lib.context.set(player,factory)
         lib.gui.open_dialog(player,{dialog="picker",modal_data={item_category="product",item_id=target.id}})
         e=lib.globals.modal_elements(player)
-        assert(e.technology_frame.visible and e.technology_selector.elem_value=="test-technology-ratio")
+        assert(not e.mode_buttons and e.technology_frame.visible and e.technology_selector.elem_value=="test-technology-ratio")
         choose(e,"test-technology-slow")
         lib.gui.close_dialog(player,"submit")
         assert(target.proto.name=="custom-technology-test-technology-slow" and line.recipe.proto.energy==45,
@@ -229,7 +243,7 @@ return {
 
         lib.gui.open_dialog(player,{dialog="picker",modal_data={item_category="product",create_factory=true}})
         e = lib.globals.modal_elements(player)
-        click(e.technology_mode)
+        click(e.mode_buttons.technology)
         choose(e,"test-technology-ratio")
         e.item_amount_textfield.text="60"
         script.get_event_handler(defines.events.on_gui_text_changed){name=defines.events.on_gui_text_changed,
@@ -241,7 +255,7 @@ return {
 
         lib.context.set(player,factory)
         lib.gui.open_dialog(player,{dialog="picker",modal_data={item_category="product"}})
-        e=lib.globals.modal_elements(player);click(e.technology_mode);choose(e,"test-technology-ratio")
+        e=lib.globals.modal_elements(player);click(e.mode_buttons.technology);choose(e,"test-technology-ratio")
         assert(not e.dialog_submit_button.enabled,"A duplicate technology target must be rejected")
         choose(e,"test-technology-same")
         e.item_amount_textfield.text="60"

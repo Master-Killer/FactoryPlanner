@@ -15,6 +15,7 @@ local set_picker_quality
 ---@field belts_or_lanes BeltsOrLanes
 ---@field amount_defined_by ItemDefinitionType
 ---@field item_proto FPItemPrototype?
+---@field technology_mode boolean?
 ---@field belt_proto FPBeltPrototype?
 ---@field belt_stack integer
 ---@field selected_group_id integer?
@@ -370,7 +371,8 @@ local function set_item_proto(modal_data, item_proto)
         modal_elements.amount_label.caption = {"fp.platform_target", {"fp.platform_"..name}, {"fp.platform_unit_"..name}}
     else
         modal_elements.amount_label.caption = modal_data.quantity_total and {"fp.quantity_total"}
-            or {"fp.amount_per", {"fp." .. lib.gui.timescale_as_string(modal_data.timescale)}}
+            or {modal_data.technology_mode and "fp.technology_rate" or "fp.amount_per",
+                {"fp." .. lib.gui.timescale_as_string(modal_data.timescale)}}
     end
 
     local item_choice_button = modal_elements.item_choice_button
@@ -441,47 +443,61 @@ local function refresh_technology_picker(player, name)
     update_dialog_submit_button(elements)
 end
 
+---@param player LuaPlayer
+---@param mode "product" | "ingredient" | "technology"
 local function set_picker_mode(player, mode)
     local data = lib.globals.modal_data(player)
     local elements = data.modal_elements
-    data.technology_mode = mode
-    if elements.picker_content_frame then elements.picker_content_frame.visible = not mode end
-    if elements.active_button then elements.active_button.visible = not mode end
-    if elements.quality_selector then elements.quality_selector.parent.visible = not mode end
-    if elements.search_textfield then
-        elements.search_textfield.visible = not mode
-        for _, child in pairs(elements.search_textfield.parent.children) do
-            if child.tags.on_gui_click == "focus_modal_searchfield" then child.visible = not mode end
+    local is_technology = mode == "technology"
+    local technology_changed = (data.technology_mode == true) ~= is_technology
+    local category = mode == "ingredient" and "ingredient" or "product"
+    local category_changed = elements.mode_buttons and data.item_category ~= category
+    data.technology_mode = is_technology
+    if elements.mode_buttons then
+        data.item_category = category
+        for name, button in pairs(elements.mode_buttons) do button.toggled = name == mode end
+        if technology_changed then
+            -- Research units and item rates describe different targets.
+            elements.item_amount_textfield.text = ""
+            elements.machine_count_textfield.text = ""
+            lib.gui.update_expression_field(elements.item_amount_textfield, true)
+            lib.gui.update_expression_field(elements.machine_count_textfield, true)
         end
     end
-    elements.titlebar_flow.visible = (not mode and not data.technology_conversion)
-    elements.technology_frame.visible = mode
-    elements.belt_flow.visible = not mode and not data.quantity_total
-    elements.item_choice_button.visible = not mode
-    elements.technology_selector.visible = mode
+    if elements.picker_content_frame then elements.picker_content_frame.visible = not is_technology end
+    if elements.active_button then elements.active_button.visible = not is_technology end
+    if elements.quality_selector then elements.quality_selector.parent.visible = not is_technology end
+    if elements.search_textfield then
+        elements.search_textfield.visible = not is_technology
+        for _, child in pairs(elements.search_textfield.parent.children) do
+            if child.tags.on_gui_click == "focus_modal_searchfield" then child.visible = not is_technology end
+        end
+    end
+    elements.titlebar_flow.visible = not is_technology and not data.technology_conversion
+    elements.technology_frame.visible = is_technology
+    elements.belt_flow.visible = not is_technology and not data.quantity_total
+    elements.item_choice_button.visible = not is_technology
+    elements.technology_selector.visible = is_technology
     elements.amount_label.visible = not elements.convert_line_only
     elements.item_amount_textfield.visible = not elements.convert_line_only
     elements.machine_flow.visible = not elements.convert_line_only and not data.quantity_total
-    elements.amount_label.caption = data.quantity_total and {"fp.quantity_total"} or mode and {"fp.technology_rate",
-        {"fp." .. lib.gui.timescale_as_string(data.timescale)}} or
-        {"fp.amount_per", {"fp." .. lib.gui.timescale_as_string(data.timescale)}}
-    if data.item_proto and data.item_proto.name == "custom-thrust" then
-        elements.amount_label.caption = {"fp.thrust_target", {data.quantity_total and "fp.impulse_unit" or "fp.thrust_unit"}}
-    elseif data.item_proto and data.item_proto.name:match("^custom%-platform%-%a+$") then
-        local name = data.item_proto.name:match("^custom%-platform%-(.+)$")
-        elements.amount_label.caption = {"fp.platform_target", {"fp.platform_"..name}, {"fp.platform_unit_"..name}}
-    end
-    if elements.product_mode then
-        elements.product_mode.toggled = not mode
-        elements.technology_mode.toggled = mode
-    end
-    elements.quality_conflict = false
-    elements.technology_issue = nil
-    if mode then refresh_technology_picker(player, elements.technology_selector.elem_value)
-    elseif not data.item_id then
+    if is_technology then
+        refresh_technology_picker(player, elements.technology_selector.elem_value)
+    elseif technology_changed or (category_changed and data.item_proto
+            and not lib.availability.can_define_factory_item(data.item_proto, category)) then
+        elements.technology_issue = nil
         set_item_proto(data, nil)
         refresh_definition_controls(data)
         update_dialog_submit_button(elements)
+    end
+
+    if category_changed then
+        local selected_group = elements.groups[data.selected_group_id]
+        elements.picker_content_frame.clear()
+        add_item_picker(elements.picker_content_frame, player, selected_group and selected_group.name)
+    end
+    if not is_technology and elements.picker_content_frame then
+        modal_dialog.run_search(player)
     end
 end
 
@@ -723,27 +739,26 @@ local function open_picker_dialog(player, modal_data)
     modal_data.quality_name = modal_data.item and modal_data.item.quality_proto
         and modal_data.item.quality_proto.name or modal_data.quality_name or "normal"
 
-    local content_frame = modal_data.modal_elements.content_frame
+    local elements = modal_data.modal_elements
+    local content_frame = elements.content_frame
     content_frame.style.minimal_width = 325
     content_frame.style.bottom_padding = 6
     if not modal_data.item_id and not modal_data.technology_conversion then
         local modes = content_frame.add{type="flow", direction="horizontal"}
-        modal_data.modal_elements.product_mode = modes.add{type="button", caption={"fp.pu_product",2},
-            style="fp_button_push", tags={mod="fp", on_gui_click="picker_mode", technology=false}}
-        modal_data.modal_elements.technology_mode = modes.add{type="button", caption={"fp.technologies"},
-            style="fp_button_push", tags={mod="fp", on_gui_click="picker_mode", technology=true}}
+        modes.style.bottom_margin = 6
+        elements.mode_buttons = {}
+        for _, mode in ipairs{"product", "ingredient", "technology"} do
+            local caption = mode == "technology" and {"fp.picker_mode_technology"} or {"fp.pu_" .. mode, 1}
+            elements.mode_buttons[mode] = modes.add{type="button", caption=caption, style="fp_button_push",
+                tags={mod="fp", on_gui_click="picker_mode", mode=mode}, mouse_button_filter={"left"}}
+        end
     end
     add_item_pane(content_frame, modal_data, modal_data.item)
-    local elements = modal_data.modal_elements
     if modal_data.item then
         elements.active_button = elements.titlebar_flow.add{type="sprite-button", sprite="utility/check_mark_white",
             style="fp_button_frame", auto_toggle=true, toggled=modal_data.item.active,
             tooltip={"fp.toggle_target", {"fp.pl_" .. modal_data.item_category, 1}}}
         elements.titlebar_flow.visible = true
-    elseif not modal_data.technology_conversion then
-        elements.subheader.add{type="switch", switch_state=modal_data.item_category == "product" and "left" or "right",
-            left_label_caption={"fp.pu_product",1}, right_label_caption={"fp.pu_ingredient",1},
-            tags={mod="fp", on_gui_switch_state_changed="picker_change_category"}}
     end
 
     -- The item picker only needs to show when adding a new item
@@ -759,10 +774,8 @@ local function open_picker_dialog(player, modal_data)
         modal_data.modal_elements.picker_content_frame = picker_content_frame
         picker_content_frame.style.top_margin = 8
         add_item_picker(picker_content_frame, player)
-        apply_item_filter(player, "")
         modal_data.modal_elements.search_textfield.tooltip={"fp.picker_quality_search_tt"}
     end
-    local elements = modal_data.modal_elements
     local frame = elements.auxiliary_flow.add{type="frame", direction="vertical", style="inside_shallow_frame"}
     frame.style.padding = 12
     frame.style.width = 420
@@ -774,7 +787,8 @@ local function open_picker_dialog(player, modal_data)
     local selected = modal_data.item and technology.name(modal_data.item.proto)
     if selected and prototypes.technology[selected] then elements.technology_selector.elem_value = selected end
     add_quality_bar(modal_data)
-    set_picker_mode(player, modal_data.technology_mode or selected ~= nil)
+    local mode = (modal_data.technology_mode or selected ~= nil) and "technology" or modal_data.item_category
+    set_picker_mode(player, mode)
 end
 
 ---@param player LuaPlayer
@@ -863,33 +877,6 @@ end
 local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
-    on_gui_switch_state_changed = {
-        {
-            name = "picker_change_category",
-            handler = function(player, _, event)
-                ---@cast event EventData.on_gui_switch_state_changed
-                local modal_data = lib.globals.modal_data(player)  ---@as PickerDialogModalData
-                local modal_elements = modal_data.modal_elements
-                local category = (event.element.switch_state == "left") and "product" or "ingredient"
-                modal_data.item_category = category
-                if category == "ingredient" and modal_data.technology_mode then set_picker_mode(player, false) end
-                if modal_elements.technology_mode then modal_elements.technology_mode.enabled = category == "product" end
-
-                local item_proto = modal_data.item_proto
-                if item_proto and not lib.availability.can_define_factory_item(item_proto, category) then
-                    set_item_proto(modal_data, nil)
-                    refresh_definition_controls(modal_data)
-                    update_dialog_submit_button(modal_elements)
-                end
-
-                local selected_group = modal_elements.groups[modal_data.selected_group_id]
-                local selected_group_name = selected_group and selected_group.name
-                modal_elements.picker_content_frame.clear()
-                add_item_picker(modal_elements.picker_content_frame, player, selected_group_name)
-                modal_dialog.run_search(player)
-            end
-        }
-    },
     on_gui_checked_state_changed = {
         {
             name = "picker_toggle_machines",
@@ -918,7 +905,10 @@ listeners.gui = {
         }
     },
     on_gui_click = {
-        {name="picker_mode", handler=function(player, tags) set_picker_mode(player, tags.technology) end},
+        {name="picker_mode", handler=function(player, tags)
+            local button = lib.globals.modal_elements(player).mode_buttons[tags.mode]
+            if not button.toggled then set_picker_mode(player, tags.mode) end
+        end},
         {name="picker_view_technology", handler=function(player, tags)
             player.open_technology_gui(tags.technology_name)
         end},
@@ -1069,10 +1059,11 @@ listeners.dialog = {
     metadata = function(modal_data)
         ---@cast modal_data PickerDialogModalData
         local action = (modal_data.item_id) and {"fp.edit"} or {"fp.add"}
+        local adding_target = not modal_data.item_id and not modal_data.technology_conversion
         return {
-            caption = {"", action, " ", {"fp.pl_" .. (modal_data.item_category or "product"), 1}},
-            subheader_text = not modal_data.item_id and {"fp.picker_add_as"} or nil,
-            search_handler_name = (not modal_data.item_id and not modal_data.technology_conversion) and "apply_item_filter" or nil,
+            caption = adding_target and {"fp.picker_add_target"}
+                or {"", action, " ", {"fp.pl_" .. (modal_data.item_category or "product"), 1}},
+            search_handler_name = adding_target and "apply_item_filter" or nil,
             disable_scroll_pane = true,
             show_submit_button = true,
             show_delete_button = (modal_data.item_id ~= nil)

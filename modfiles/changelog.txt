@@ -4,6 +4,13 @@ Date: 00. 00. 0000
   Features:
   Changes:
   Bugfixes:
+
+---------------------------------------------------------------------------------------------------
+Version: 2.2.39
+Date: 15. 11. 2026
+  Changes:
+    - Combined the product, ingredient, and technology choices in one target picker.
+  Bugfixes:
     - Fixed false duplicate warnings when creating a factory with a quality item or technology.
     - Cleared the duplicate warning when selecting another product or ingredient.
 

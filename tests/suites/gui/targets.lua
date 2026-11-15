@@ -99,6 +99,34 @@ tests.testArchivedTargetToggle = {check=function(context)
 end}
 
 -- Target picker
+tests.testPickerProductToIngredient = {check=function(context)
+    local player, factory = fixture(context)
+    main_dialog.rebuild(player, false)
+    lib.gui.open_dialog(player, {dialog="picker", modal_data={item_category="product"}})
+    local data = lib.globals.modal_data(player)
+    local elements = data.modal_elements
+    assert(elements.mode_buttons.product.toggled)
+
+    local proto = prototyper.util.find("items", "copper-plate", "item")
+    player.cursor_stack.set_stack{name=proto.name, count=1}
+    dispatch(player, elements.item_choice_button, defines.events.on_gui_click)
+    player.clear_cursor()
+    assert(data.item_proto == proto)
+    elements.item_amount_textfield.text = "60"
+    dispatch(player, elements.item_amount_textfield, defines.events.on_gui_text_changed)
+
+    dispatch(player, elements.mode_buttons.ingredient, defines.events.on_gui_click)
+    assert(elements.mode_buttons.ingredient.toggled and not elements.mode_buttons.product.toggled)
+    assert(data.item_proto == proto and elements.item_amount_textfield.text == "60")
+    assert(elements.dialog_submit_button.enabled)
+    lib.gui.close_dialog(player, "submit")
+    local ingredient = assert(factory:find{proto=proto, category="ingredient"})
+
+    lib.gui.open_dialog(player, {dialog="picker", modal_data={item_id=ingredient.id, item_category="ingredient"}})
+    assert(not lib.globals.modal_elements(player).mode_buttons)
+    lib.gui.close_dialog(player, "cancel")
+end}
+
 for _, category in ipairs{"product", "ingredient"} do
     for _, create_factory in ipairs{false, true} do
         tests["testPickerCursorSelection_" .. category .. (create_factory and "_new" or "_existing")] = {check=function(context)
