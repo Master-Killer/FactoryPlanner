@@ -245,11 +245,13 @@ local function close_beacon_dialog(player, action)
     local modal_data = lib.globals.modal_data(player)  ---@as BeaconDialogModalData
 
     if action == "submit" then
+        modal_data.line.parent:clear_solver_cache("top")
         solver.update(player)
         lib.gui.run_refresh(player, "production")
 
     elseif action == "delete" then
         modal_data.line:set_beacon(nil)
+        modal_data.line.parent:clear_solver_cache("top")
         solver.update(player)
         lib.gui.run_refresh(player, "production")
 

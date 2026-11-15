@@ -137,7 +137,7 @@ run_configuration() {
   fi
   cp -r "$suite_dir" "$mods/factoryplanner-test/suite" || return 1
   {
-    printf 'return {configuration='
+    printf 'return {benchmark=true, configuration='
     if [ -n "$configuration" ]; then lua_string "$configuration"; else printf 'nil'; fi
     printf ', screenshots=%s, filter=' "$screenshots"
     lua_string "$cases"

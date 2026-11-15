@@ -112,15 +112,21 @@ return {check=function(context)
         local filters = blueprint.get_blueprint_entities()[1].control_behavior.sections.sections[1].filters
         assert(filters[1].count == 100, "Copy total quantities without applying the rate period")
         player.clear_cursor()
-        dispatch(player, find(root, "ingredients_to_combinator"))
-        blueprint = player.cursor_record or player.cursor_stack
-        filters = blueprint.get_blueprint_entities()[1].control_behavior.sections.sections[1].filters
-        local copied_plates = false
-        for _, filter in ipairs(filters) do
-            if filter.name == "iron-plate" and filter.count == 200 then copied_plates = true end
+        for _, case in ipairs{{"ingredient", "iron-plate", 200}, {"product", "iron-gear-wheel", 100}} do
+            local button = find(root, "items_to_combinator", function(candidate)
+                return candidate.tags.item_category == case[1]
+            end)
+            assert(button, "A calculated flow needs its combinator button")
+            dispatch(player, button)
+            blueprint = player.cursor_record or player.cursor_stack
+            filters = blueprint.get_blueprint_entities()[1].control_behavior.sections.sections[1].filters
+            local found = false
+            for _, filter in ipairs(filters) do
+                if filter.name == case[2] and filter.count == case[3] then found = true end
+            end
+            assert(found, "Copy the calculated flow in total quantities")
+            player.clear_cursor()
         end
-        assert(copied_plates, "Copy the material list in total quantities")
-        player.clear_cursor()
         local copy = factory:clone(player)
         assert(copy.quantity_total and copy.first.definition.amount == 100)
         district.needs_refresh = true

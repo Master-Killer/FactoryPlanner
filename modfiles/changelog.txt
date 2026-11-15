@@ -6,6 +6,12 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.38
+Date: 15. 11. 2026
+  Changes:
+    - Integrated Factory Planner 2.1.22 with the fork’s quality and production block features.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.37
 Date: 01. 11. 2026
   Changes:
@@ -307,6 +313,25 @@ Date: 13. 10. 2026
   Changes:
     - Keep recent recipe objects and existing choices available when a plan cannot be solved.
     - Package each development version as a separate immutable archive.
+Version: 2.1.22
+Date: 10. 11. 2026
+  Features:
+    - Implemented moving held district/factory/recipe using the up/down keys
+    - Added a 'put into combinator' button to top level products
+    - Enabled creating a factory by ingredient from District products
+  Changes:
+    - Added a warning when the Gaussian solver returns a negative machine amount, instead of silently accepting it (#935)
+    - Solver results are now cached per subfloor, improving performance when editing parts of a factory (#912)
+    - Re-added the button to select a District to the District list
+    - Removed special 'items' like power and heat from the compact view to save space
+  Bugfixes:
+    - Fixed a crash when opening the item picker dialog (#946)
+    - Fixed an issue where no factories are shown after an archived factory is automatically deleted
+    - Fixed that left-clicking the utility dialog combinator button omitted items already in inventory
+    - Fixed that some research productivity boni weren't picked up on
+    - Fixed that adding a factory while viewing the District overview would not exit it
+
+---------------------------------------------------------------------------------------------------
 Version: 2.1.21
 Date: 23. 10. 2026
   Bugfixes:

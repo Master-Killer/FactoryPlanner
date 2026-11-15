@@ -46,7 +46,7 @@ def main():
             "{label='" + case['label'] + "',adjust='" + case.get('adjustment', '') +
             "',export=[=[" + case['source'].read_text().strip() + "]=]}," for case in cases) + '\n}')
         (suite / 'suite.lua').write_text("return {{name='normal',cases={testUserChains=require('suite.chains')}}}")
-        (tester / 'options.lua').write_text(f"return {{configuration='normal',filter='',profile='{profile}',variant='integrated'}}")
+        (tester / 'options.lua').write_text(f"return {{benchmark=true, configuration='normal',filter='',profile='{profile}',variant='integrated'}}")
         (mods / 'mod-list.json').write_text(json.dumps({'mods': [{'name': name, 'enabled': True} for name in [
             'base', 'recycler', 'quality', 'space-age', 'elevated-rails', 'factoryplanner', 'factoryplanner-test']]}))
         config = run / 'config.ini'

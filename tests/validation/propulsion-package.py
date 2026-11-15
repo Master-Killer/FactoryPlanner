@@ -48,7 +48,7 @@ def main():
         config.write_text(f'[path]\nread-data={read_data}\nwrite-data={userdata}\n'
                           f'[general]\nlocale={language}\n[other]\nhide-achievement-popups=true\n')
         case_filter = args.graphics_case if graphics else ''
-        (probe / 'options.lua').write_text('return {configuration="normal", filter="' + case_filter
+        (probe / 'options.lua').write_text('return {benchmark=true, configuration="normal", filter="' + case_filter
             + '", screenshots=' + ('true' if graphics else 'false') + '}\n')
         ticks = 80 if graphics else 1
         command = [str(executable), '-c', str(config), '--mod-directory', str(mods), '--disable-audio',

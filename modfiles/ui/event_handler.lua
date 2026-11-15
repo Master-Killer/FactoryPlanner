@@ -12,6 +12,11 @@ local event_listener_names = {
     "ui.main.production_handler", "ui.main.solver_bar"
 }
 
+-- Tests use the same dispatch as ordinary handlers, in FactoryPlanner's Lua context
+if script.active_mods["factoryplanner-test"] then
+    table.insert(event_listener_names, "__factoryplanner-test__.runner")
+end
+
 ---@class ListenerDefinitions
 ---@field gui GUIListenerDefinition?
 ---@field player table<string, PlayerEventHandler>?
@@ -23,8 +28,11 @@ local event_listener_names = {
 
 local event_listeners = {}  ---@type ListenerDefinitions[]
 for _, listener_path in ipairs(event_listener_names) do
-    for _, listener in pairs(require(listener_path)--[[@as ListenerDefinitions]]) do
-        table.insert(event_listeners, listener)
+    local listeners = require(listener_path)
+    if type(listeners) == "function" then
+        test_runner = listeners  -- Benchmark and save validation entry point
+    else
+        for _, listener in pairs(listeners) do table.insert(event_listeners, listener) end
     end
 end
 
@@ -304,6 +312,8 @@ local player_events = {
     "fp_top_floor",
     "fp_navigate_back",
     "fp_navigate_forward",
+    "fp_move_up",
+    "fp_move_down",
     "fp_toggle_fold_out_subfloors",
     "fp_cycle_production_views",
     "fp_reverse_cycle_production_views",
@@ -387,7 +397,9 @@ local function handle_player_event(event)
     end
 
     if event.input_name then  -- only for keyboard shortcut events
-        drop_held_object(player, lib.globals.ui_state(player).held_object_id)
+        if event_name ~= "fp_move_up" and event_name ~= "fp_move_down" then
+            drop_held_object(player, lib.globals.ui_state(player).held_object_id)
+        end
         if lib.context.record(player) then lib.gui.run_refresh(player, "title_bar") end
     end
 end

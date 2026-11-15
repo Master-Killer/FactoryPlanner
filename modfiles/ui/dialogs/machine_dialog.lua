@@ -344,6 +344,7 @@ local function close_machine_dialog(player, action)
             end
         end
         machine.module_set:normalize({sort=true})
+        line.parent:clear_solver_cache("top")
 
         solver.update(player)
         lib.gui.run_refresh(player, "production")

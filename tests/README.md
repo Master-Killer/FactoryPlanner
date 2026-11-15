@@ -1,96 +1,173 @@
 # Tests
 
-Run commands from the repository root. Set `FACTORIO` to the game executable if it
-isn't installed at `/opt/factorio/bin/x64/factorio`. On macOS:
+The launcher runs natively on Windows, Linux and macOS. It requires Python 3.10+
+(with no extra packages), Git on PATH, and Factorio 2.1.24 or newer with
+`--test-scenario` support. Bash and `timeout` are not needed to run tests.
+
+Run commands from the repository root. On Linux and macOS:
 
 ```sh
-export FACTORIO=/Applications/factorio.app/Contents/MacOS/factorio
+python3 tests/run.py                                  # All suites and configurations
+python3 tests/run.py suite gui                        # One suite
+python3 tests/run.py suite gui no-wagons               # One prototype configuration
+python3 tests/run.py suite data normal Clipboard      # Filter case names with a Lua pattern
+python3 tests/run.py suite solver input-targets InputPacing_simplex
 ```
+
+On Windows, use `py -3` in place of `python3`, from PowerShell or Command Prompt:
+
+```powershell
+$env:FACTORIO = 'C:\Program Files\Factorio\bin\x64\factorio.exe'
+py -3 tests/run.py
+```
+
+The explicit `suites` command also runs all suites and configurations.
+
+In Command Prompt, set the executable with
+`set "FACTORIO=C:\Program Files\Factorio\bin\x64\factorio.exe"` instead.
+
+The launcher uses `FACTORIO` when set, then looks for `factorio` on PATH. Otherwise
+it tries `/Applications/factorio.app/Contents/MacOS/factorio` on macOS or
+`/opt/factorio/bin/x64/factorio` on Linux. For a Steam installation, another install
+location, or Windows without Factorio on PATH, set `FACTORIO` to the actual executable.
+On Linux and macOS, for example:
 
 ```sh
-bash tests/run.sh save-create                   # Smoke test map creation
-bash tests/run.sh suites                        # All suites and configurations
-bash tests/run.sh suite views                   # One suite
-bash tests/run.sh suite views no-wagons          # One configuration
-bash tests/run.sh suite lib normal Clipboard    # Filter case names with a Lua pattern
-bash tests/run.sh suite quality                 # Native quality rules with actual crafters
-bash tests/run.sh suite space-age               # Vulcanus mining and Simplex numerical regression
+export FACTORIO="/path/to/factorio/bin/x64/factorio"
 ```
 
-Each directory in `tests/suites/` contains a `suite.lua` manifest and its test
-modules. The manifest returns an ordered array of named configurations:
+Test commands use the installed executable without updating it. CI provisions the
+newest available Python 3.13 build compatible with the runner before testing, and runs
+`bash tests/update-factorio.sh` as a separate step before testing. You can also run
+it manually for a Linux headless installation; update checks and downloads are
+best effort, so a failed update does not prevent testing the installed version.
+The Ubuntu 20.04 runner currently resolves to Python 3.13.3; newer builds from
+`setup-python` require upgrading the runner OS.
+
+## Organization
+
+| Suite | Coverage |
+| --- | --- |
+| `lib` | Formatting, expressions, defaults and utility behavior |
+| `data` | Object definitions, current-format packing/cloning, clipboard semantics and model calculations |
+| `generator` | Prototype interpretation and generated objects |
+| `solver` | Assignments, rates, consumption and nested-floor calculations |
+| `gui` | Item views, pickers, menus, districts, shortcuts and tooltips |
+| `views`, `dimensions` | Fork-specific presentation, actions and dimensions |
+| `quality`, `space-age` | Quality rules, common blocks and spatial production |
+
+Tests do not cover migrations. Packing/unpacking and cloning checks use objects
+created by the current code. Do not add legacy-save fixtures, migration calls, or
+export/import round trips that invoke migrations. Each configuration starts a fresh
+scenario, so ordinary tests do not load an older save or trigger configuration changes.
+
+A case should cover one behavior. Keep meaningful transitions such as disabling
+and re-enabling a target together; split unrelated scenarios into separate named
+cases. Parameterized cases include their solver or definition type in their name,
+so each combination is reported and can be filtered independently.
+
+GUI cases may use the real solver to verify an interaction. Arithmetic expectations
+belong in solver cases; prototype expectations belong in generator cases. A GUI
+assertion verifies API state, not rendered appearance or physical input handling.
+
+## Prototype configurations
+
+Each directory in `tests/suites/` has a `suite.lua` manifest. It returns an ordered
+array of configurations with an explicit list of data-stage setup functions:
 
 ```lua
-local wagons = require("suite.wagons")
+local cases = require("suite.input-targets")
 
-return {
-    {name="normal", cases={testWagonViews=wagons.case(true, true)}},
-    {name="no-wagons", cases={testWagonViews=wagons.case(false, false)}}
-}
+return {{
+    name = "input-targets",
+    setup = {require("prototypes").input_targets},
+    cases = cases
+}}
 ```
 
-Every configuration gets a fresh Factorio launch using the same clean save.
-Cases within it share the game's prototypes and runtime state. A case can supply
-`setup()` for data-stage prototype changes and must supply `check(context)` for
-runtime assertions. Cases run in name order; runtime checks should restore state
-they modify. A setup failure stops that configuration before its runtime checks.
+The launcher prepares mod copies once per suite and rewrites `options.lua` for each
+configuration. Every configuration gets a fresh Factorio launch using the test mod's
+minimal scenario. All setup functions run once, in order, regardless of the runtime
+case filter. Filtering a case therefore keeps its prototype environment identical to
+the complete run. A setup failure stops that configuration before runtime checks.
 
-The quality suite enables the quality mod and runs 650 benchmark ticks. Its
-configuration checks at tick 600; optional `prepare(context)` methods create the
-entities needed for these checks. Other suites retain their one-tick launches.
-The space-age suite enables Space Age, quality and elevated rails. It imports a
-Vulcanus plan with its acid/electricity/mining cycle, removes and restores tungsten
-mining, and checks that truly unbounded problems are still rejected.
-The native oracle uses a guaranteed single upgrade, so its assertions are
-deterministic rather than estimates of rare random outputs.
+Use separate configurations when fixtures change global prototype properties or
+interact through generated recipes. Share compatible setup explicitly. Prototype
+fixtures needed by multiple suites live in `tests/mod/prototypes.lua`; a fixture used
+only by one module can keep its `setup` function beside its checks, referenced by
+the configuration. Fork suites without an explicit setup list run the setup functions of all cases in the configuration.
 
-For rendered quality screenshots, use `FP_TEST_GRAPHICS=1`. On macOS,
-`FACTORIO_GUI_LAUNCH=1` opens the application through Launch Services and collects
-its log after it exits. For example, set the existing executable path in `FACTORIO`,
-then run:
+Configurations use letters, digits, hyphens and underscores. The first configuration
+reports the manifest to the launcher, avoiding a separate discovery launch or Lua
+interpreter. Later configurations and suites still run after a failure.
 
-```sh
-FP_TEST_GRAPHICS=1 FACTORIO_GUI_LAUNCH=1 bash tests/run.sh suite quality
-```
+The launcher writes `options.lua` for configuration and case selection. Configuration
+setup needs these options during the data stage, where `script.test_arg` is unavailable.
 
-Screenshots are written to the isolated instance's `script-output/quality-ui`
-directory. `bash tests/factorio.sh --instance` prints that instance directory.
-The application exits automatically after the graphical benchmark. No personal
-save or active mod directory is used.
+On macOS and Linux, `FP_TEST_GRAPHICS=1 bash tests/run.sh suite quality`
+uses the benchmark fixture for screenshot validation. Package and migration
+checks live under `tests/validation/`.
 
-Keep compatible cases in one configuration. Add configurations when tests need
-different prototypes, such as missing wagons. Single-configuration suites use the
-same structure. Configuration names use letters, digits, hyphens, and underscores.
+## Runtime fixtures and assertions
 
-The first configuration reports the manifest to the launcher while it runs, so
-suite discovery needs neither a separate game launch nor a standalone Lua
-interpreter. A failure still allows the remaining configurations and suites to run
-once their manifest has loaded.
+Each case supplies `check(context)`. Cases run in name order with isolated player
+preferences, UI state, navigation context, clipboard and realm. The fixture scope
+removes newly created model objects and factory inventories, GUI roots and scheduled
+callbacks, and restores the cursor, opened GUI and pause state even when setup or checks fail.
+This is not a snapshot of all game state: prototypes are shared for the configuration,
+and changes outside the owned player state require explicit cleanup.
 
-Output lists individual tests directly under each suite, followed by a suite total.
-Suites with multiple configurations append the configuration name to each test to
-distinguish repeated cases. Failures include tracebacks. A filter matching no cases
-is a failure.
+Shared fixture builders live in `tests/mod/fixtures.lua`; assertions and GUI helpers
+live in `tests/mod/helpers.lua`. Related behaviors share test files while retaining
+independent case names:
 
-Temporary mod copies and successful logs are removed after each invocation. Failed
-logs are retained in a temporary directory whose path is printed with the failure.
-The shared `tests/factorio.sh` wrapper also maintains one game instance per worktree.
+- `fixtures.factory`, `fixtures.line` and `fixtures.target` arrange ordinary objects.
+- `fixtures.view(context)` prepares item-view preferences and returns the player and state.
+- `context.player` is the test player; `context.classes` supplies the model classes.
+- `context.set(object, key, value)` restores an external property after the case.
+- `context.defer(function() ... end)` registers other cleanup in reverse order.
+- `helpers.gui.require(root, tags)` requires a unique matching element; `helpers.gui.find` permits absence.
+- `helpers.gui.click` and `helpers.gui.dispatch` supply consistent event fields and accept overrides.
+- `helpers.collector()` collects independent comparisons through `check`, `equal`
+  and `close`, then reports them with `done()`.
 
-CI runs each suite as a job. When adding a suite, add its name to the matrix in
-`.github/workflows/ci.yml`; additional configurations need no CI changes.
+Use ordinary `assert` for prerequisites and dependent interactions. Include a useful
+message; numeric comparisons should include expected and actual values. Preserve
+simple, hand-computable expected results instead of deriving them from the behavior
+being tested. Fixture cleanup failure stops the remaining cases in that configuration.
 
-For real persistence checks, run `python3 tests/validation/persistence.py` with
-`FACTORIO` pointing to the existing executable. This creates isolated local servers,
-migrates actual saves from the official 2.1.19 sources, reloads quality plans, then
-removes a test quality. It never downloads the game or loads personal saves.
+## Reports and CI
 
-`python3 -B tests/validation/performance.py` records native LuaProfiler measurements
-for the official reference, ordinary plans on the branch, and quality plans.
-It uses three fresh processes per mode, three warmups and five measured iterations
-per size. The GUI timings measure element construction, not GPU rendering.
+Output lists individual tests under each suite and includes configuration names when
+needed. Failures include tracebacks. A filter matching no cases is a failure.
+Temporary mod copies and successful logs are removed; failed logs are retained at the
+printed path. Each test invocation prepares a fresh temporary instance and a minimal
+config once, then reuses them for its game launches. Tests use the installation's
+data and standard settings, without copying personal configuration or player data.
+The instance is removed when the invocation ends.
 
-For the technology selector's real Space Age pack combination, run
-`FP_TEST_SPACE_AGE=1 bash tests/run.sh suite quality normal Technology`.
-This enables the native Space Age dependencies only in the isolated test instance.
-The technology catalogue validator in `tests/validation/technology-catalog.py` can
-compare a compatible local pYanodon modset or import a local science-cost cache.
+The standalone development launcher, `tests/factorio.py`, keeps a persistent instance
+per worktree under the shared Git directory's `factorio-instances/`. It copies user
+settings from `%APPDATA%/Factorio` on Windows, `~/Library/Application Support/factorio`
+on macOS, or `~/.factorio` on Linux. Set `FACTORIO_USERDATA` to override that location
+for development launches. `player-data.json` is copied only when present, and a
+minimal config is generated if no personal config exists.
+
+`python3 tests/factorio.py --instance` prints the development instance path, and
+`python3 tests/factorio.py --dump-data` runs Factorio in it. Use `py -3` on Windows.
+
+Factorio's `--test-scenario` mode creates a player in headless mode. The runner is an
+ordinary `on_tick` listener inside FactoryPlanner's Lua context. On the first tick,
+it checks that player initialization completed, runs the cases, and reports results.
+Calling `script.finish_test` ends the process after that tick, so no temporary event
+handler or unregistration is needed. Factorio's exit status determines success or
+failure, including empty selections and setup errors. Log markers supply reports,
+passed-case totals, and configuration discovery; they do not determine the verdict.
+
+Each game process has a 30-second timeout, including startup. Override it with
+`FACTORIO_TEST_TIMEOUT` in seconds. Python kills a timed-out process and waits for
+it to exit; there is no additional grace period. A timeout fails the run. The launcher
+does not use `--test-ticks`, which would exit successfully without requiring test completion.
+
+CI runs each suite as a job. Add new suite names to `.github/workflows/ci.yml` and the
+VS Code task picker; additional configurations require no CI changes.

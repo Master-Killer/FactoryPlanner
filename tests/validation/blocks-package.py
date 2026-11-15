@@ -30,7 +30,7 @@ def main():
             shutil.copytree(ROOT/'tests/suites'/suite,probe/'suite')
             metadata=json.loads((probe/'info.json').read_text());metadata['spoiling_required']=True
             (probe/'info.json').write_text(json.dumps(metadata))
-            (probe/'options.lua').write_text(f'return {{configuration="normal", filter="{case}", screenshots={str(graphics).lower()}, screenshot_scope="{scope}"}}\n')
+            (probe/'options.lua').write_text(f'return {{benchmark=true, configuration="normal", filter="{case}", screenshots={str(graphics).lower()}, screenshot_scope="{scope}"}}\n')
             (mods/'mod-list.json').write_text(json.dumps({'mods':[{'name':name,'enabled':name in
                 ('base','quality','recycler','factoryplanner','factoryplanner-test')} for name in
                 ('base','quality','recycler','space-age','elevated-rails','factoryplanner','factoryplanner-test')]}))

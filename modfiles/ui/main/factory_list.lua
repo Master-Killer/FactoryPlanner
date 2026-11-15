@@ -15,7 +15,6 @@ local function delete_factory_for_good(metadata)
     end
     factory.parent:remove(factory)
 
-    if not main_dialog.is_in_focus(player) then return end
     -- Refresh all if the archive is currently open
     if selected_factory and selected_factory.archived == true then
         lib.gui.run_refresh(player, "all")
@@ -32,6 +31,7 @@ local function toggle_archive(player, _, _)
     local district = (factory) and factory.parent or lib.context.get(player, "District")
     local filter = {archived=not archive_open}
     local new_factory = district:find(filter)
+    if not archive_open and not new_factory then return end  -- safeguard
 
     main_dialog.toggle_districts_view(player, true)
     lib.context.set(player, new_factory or district, true)
@@ -89,7 +89,7 @@ local function duplicate_factory(player, factory)
     local pivot = (not factory.archived) and factory or nil
     factory.parent:insert(clone, pivot, "next")
 
-    solver.update(player, clone)
+    solver.update(player, clone, true)
     main_dialog.toggle_districts_view(player, true)
     lib.context.set(player, clone)
     lib.gui.run_refresh(player, "all")
@@ -105,6 +105,21 @@ local function place_factory(player, tags, _)
 
     relative_factory.parent:move(held_factory, relative_factory, tags.direction)
     ui_state.held_object_id = nil  -- consume the held object
+
+    lib.gui.run_refresh(player, "factory_list")
+end
+
+---@param player LuaPlayer
+---@param event PlayerEventData
+local function move_held_factory(player, event)
+    if not main_dialog.is_in_focus(player) then return end
+    if lib.globals.main_elements(player).factory_list.search_textfield.text ~= "" then return end
+
+    local factory = lib.gui.held_object(player, "factory_list")  ---@as Factory?
+    if not factory then return end
+
+    local direction = (event.input_name == "fp_move_up") and "previous" or "next"
+    factory.parent:shift(factory, direction, 1)
 
     lib.gui.run_refresh(player, "factory_list")
 end
@@ -395,6 +410,7 @@ function factory_list.add_factory(player, name, item_proto)
     local district = lib.context.get(player, "District")  ---@as District
     district:insert(factory)
     lib.context.set(player, factory)
+    main_dialog.toggle_districts_view(player, true)
 
     return factory
 end
@@ -518,6 +534,9 @@ listeners.gui = {
 }  ---@as GUIListenerDefinition
 
 listeners.player = {
+    fp_move_up = move_held_factory,
+    fp_move_down = move_held_factory,
+
     fp_focus_searchfield = function(player, _)
         if main_dialog.is_in_focus(player) then toggle_factory_search(player) end
     end,

@@ -56,7 +56,7 @@ def main():
                 output.write(source,f"{prefix}/locale/{source.parent.name}/config.cfg")
             output.writestr(f"{prefix}/QUALITY-DEVELOPMENT.md",
                 "# Version de développement — qualité et Simplex\n\n"
-                f"Basée sur Factory Planner 2.1.21 ; cette archive {metadata['version']} n’est pas une publication officielle.\n\n"
+                f"Basée sur Factory Planner 2.1.22 ; cette archive {metadata['version']} n’est pas une publication officielle.\n\n"
                 "Prise en charge : objectifs et recettes qualifiés, coproduits, consommation et recyclage Simplex, "
                 "minage avec modules qualité, carburants et résidus, décomposition et recherche par technologie réelle. "
                 "Les anciens plans qualifiés conservant leur calcul doivent utiliser Simplex à tous les étages. Les débits sont des moyennes.\n\n"

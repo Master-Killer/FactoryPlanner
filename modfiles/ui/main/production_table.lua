@@ -144,9 +144,8 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
         color = "yellow"
     elseif status == "disabled" then
         color = "red"
-    elseif status == "unavailable_recipe" or status == "incompatible_recipe" or status == "incompatible_machine"
-            or status == "unconfigured_temperature" or status == "unconfigured_environment" or status == "incompatible_environment" or status == "ineffective_weapon" or status == "missing_spatial_source" or status == "linearly_dependent" or status == "solver_error" then
-        color = "orange"
+    elseif status and status ~= "no_demand" then
+        color = line_object.class == "Floor" and "orange" or "yellow"
     end
 
     local recipe_proto = relevant_line.recipe.proto

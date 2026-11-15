@@ -76,12 +76,15 @@ end
 local function determine_column_counts(floor, available_columns)
     local row_counts = {}  ---@type CompactRowCounts[]
     for line in floor:iterator() do
-        local counts = {products = #line.products, ingredients = #line.ingredients,
+        local counts = {products = 0, ingredients = 0,
             machines = (line.beacon ~= nil) and 2 or 1}
         for _, category in ipairs{"products", "ingredients"} do
             for _, item in pairs(line[category]) do
-                if (item.target_amount or 0) > 0 and item:get_remaining_amount() > 0 then
+                if not item.proto.special then
                     counts[category] = counts[category] + 1
+                    if (item.target_amount or 0) > 0 and item:get_remaining_amount() > 0 then
+                        counts[category] = counts[category] + 1
+                    end
                 end
             end
         end
@@ -281,17 +284,18 @@ local function add_item_flow(line, relevant_line, item_category, metadata)
     local column_count = metadata.column_counts[item_category]
     local item_table = metadata.parent.add{type="table", column_count=column_count}
 
-    local first_special_index = nil  -- keep catalysts and fuel before power
+    local first_special_index
     for _, target in ipairs{true, false} do
         for index, item in pairs(line[item_category]) do
+            if lib.is_special_power_item(item.proto.name) then goto skip_item end
             local part_amount = target and (item.target_amount or 0) or item:get_remaining_amount()
             if part_amount <= 0 and (target or item.amount ~= 0) then goto skip_item end
 
             local proto, type = item.proto, item.proto.type
             local flags = {
                 target = target,
+                special = proto.special,
                 entity = (type == "entity"),
-                special = (type == "entity" and proto.special),
                 cursor = (type ~= "entity"),
                 technology = proto.technology_name ~= nil,
                 factoriopedia = (lib.get_factoriopedia_proto(proto) ~= nil)
@@ -301,8 +305,6 @@ local function add_item_flow(line, relevant_line, item_category, metadata)
             local part_color = "default"
             if target then
                 part_color = "green"
-            elseif flags.special and item_category == "ingredients" then
-                part_color = "blue"
             end
             if relevant_line.done then part_color = part_color .. "_grayscale" end
             local title = target
@@ -329,18 +331,18 @@ local function add_item_flow(line, relevant_line, item_category, metadata)
                 amount, number_tooltip, secondary_amount = item_views.process_item(metadata.player, proto,
                     part_amount, machine_amount)
                 if amount == -1 then goto skip_item end  -- an amount of -1 means it was below the margin of error
+            end
 
-                if type == "fluid" and item_category == "ingredients" and line.class ~= "Floor" then  ---@cast line Line
-                    local temperature_data = line.recipe.temperature_data[proto.name]
-                    table.insert(name_line, temperature_data.annotation)
+            if type == "fluid" and item_category == "ingredients" and line.class ~= "Floor" then  ---@cast line Line
+                local temperature_data = line.recipe.temperature_data[proto.name]
+                table.insert(name_line, temperature_data.annotation)
 
-                    local temperature = line.recipe:get_temperature(proto)
-                    if temperature == nil then
-                        part_color = "orange"
-                        temperature_line = {"fp.no_temperature_configured"}
-                    else
-                        temperature_line = {"fp.configured_temperature", temperature}
-                    end
+                local temperature = line.recipe:get_temperature(proto)
+                if temperature == nil then
+                    part_color = "orange"
+                    temperature_line = {"fp.no_temperature_configured"}
+                else
+                    temperature_line = {"fp.configured_temperature", temperature}
                 end
             end
 
@@ -354,10 +356,7 @@ local function add_item_flow(line, relevant_line, item_category, metadata)
                 secondary_number=secondary_amount, style=style, mouse_button_filter={"left-and-right"},
                 raise_hover_events=true, index=insertion_index})
             metadata.tooltips[button.index] = tooltip
-
-            if insertion_index then
-                first_special_index = insertion_index + 1
-            end
+            if insertion_index then first_special_index = insertion_index + 1 end
             if flags.special then first_special_index = first_special_index or position end
 
             item_highlights.register_line_item(metadata.player, button, line, proto, item_category)
@@ -494,11 +493,11 @@ local function refresh_compact_header(player, factory)
     local table_items = item_frame.add{type="table", column_count=column_count, style="filter_slot_table"}
 
     for index, ingredient in pairs(current_floor.ingredients) do
+        if lib.is_special_power_item(ingredient.proto.name) then goto skip_ingredient end
         local amount, number_tooltip, secondary_amount
         local proto = ingredient.proto
-        local special = (proto.type == "entity" and proto.special)
         local flags = {
-            special = special,
+            special = proto.special,
             cursor = (proto.type ~= "entity"),
             factoriopedia = (lib.get_factoriopedia_proto(proto) ~= nil)
         }

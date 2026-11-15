@@ -371,14 +371,13 @@ end
 ---@field products SolverMap
 ---@field ingredients SolverMap
 ---@field line_result_map LineResultMap
----@field cache_invalid boolean?
 ---@field gaussian_free_items FPItemPrototype[]?  -- gaussian
 ---@field linear_dependence_data LinearDependanceData?  -- gaussian
----@field simplex_basis_cache SimplexBasisCache?  -- simplex
 
 ---@class LineResult
 ---@field id ObjectID
 ---@field machine_amount number
+---@field is_invalid boolean?
 
 ---@param factory_data FactoryData
 ---@param floor_id ObjectID
@@ -404,7 +403,7 @@ end
 ---@field solver_choice SolverName
 ---@field line_ids ObjectID[]
 ---@field gaussian_free_items FPItemPrototype[]
----@field simplex_basis SimplexBasisCache?
+---@field result_cache FloorResult?
 ---@field simplex_item_weights SolverMap
 
 ---@alias FloorDataMap table<ObjectID, FloorData>
@@ -426,7 +425,7 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
         solver_choice = floor.solver,
         line_ids = {},
         gaussian_free_items = free_items,
-        simplex_basis = floor.simplex_basis_cache,
+        result_cache = floor.solver_result_cache,
         simplex_item_weights = {},
     }  ---@type FloorData
     floor_data.quality_enabled = quality_enabled
@@ -440,22 +439,21 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
         floor_data.simplex_item_weights[structures.pack_item(item_weight.proto)] = item_weight.weight
     end
 
-    for line in floor:iterator() do
-        if line.class == "Floor" then  ---@cast line Floor
+    for line_object in floor:iterator() do
+        if line_object.class == "Floor" then
             local subfloor_floor_map, subfloor_line_map
-            subfloor_floor_map, subfloor_line_map = generate_floor_data(player, factory, line, machine_requirements, quality_enabled)
-            if subfloor_floor_map[line.id] then table.insert(floor_data.line_ids, line.id) end
+            subfloor_floor_map, subfloor_line_map = generate_floor_data(player, factory, line_object, machine_requirements, quality_enabled)
+            if subfloor_floor_map[line_object.id] then table.insert(floor_data.line_ids, line_object.id) end
             for k, v in pairs (subfloor_floor_map) do floor_data_map[k] = v end
             for k, v in pairs (subfloor_line_map) do line_data_map[k] = v end
-        else  ---@cast line Line
-            local requirement = machine_requirements[line.id]
-            if line:get_blocker() then
+        else  -- Line
+            local requirement = machine_requirements[line_object.id]
+            if line_object:get_blocker() then
                 -- A blocked defining recipe disables the entire subtree
-                if not factory.adjustable_blocks and line == floor.first and floor.level > 1 then break end
+                if not factory.adjustable_blocks and line_object == floor.first and floor.level > 1 then break end
             else
-                local data = generate_line_data(player, factory, line, requirement, quality_enabled)
-                line_data_map[line.id] = data
-                table.insert(floor_data.line_ids, line.id)
+                line_data_map[line_object.id] = generate_line_data(player, factory, line_object, requirement, quality_enabled)
+                table.insert(floor_data.line_ids, line_object.id)
             end
         end
     end
@@ -714,6 +712,7 @@ local function update_line(line_id, line_data, result, scale_factor)
 
     line.machine_requirement = line_data and line_data.machine_requirement
     line.is_linearly_dependent = nil
+    line.is_result_invalid = nil
 
     if line.production_ratio == 0 then
         set_zeroed_items(line, "products", line.recipe.products)
@@ -730,14 +729,15 @@ end
 ---@param result_map FloorResultMap
 ---@param floor_id ObjectID
 ---@param scale_factor number
+---@param use_cache boolean
 ---@return integer machine_amount
-local function update_floor(factory_data, result_map, floor_id, scale_factor)
+local function update_floor(factory_data, result_map, floor_id, scale_factor, use_cache)
     local floor = OBJECT_INDEX[floor_id]  ---@as Floor
     local result = result_map[floor_id]
     local floor_machines = 0
 
     for line_object in floor:iterator(nil, floor:find_last(), "previous") do
-        local line_result = result and result.line_result_map[line_object.id]
+        local line_result = result and result.status == "solved" and result.line_result_map[line_object.id] or nil
         if line_object.class == "Line" then
             local line_data = factory_data.line_data_map[line_object.id]
             local line_machines = update_line(line_object.id, line_data, line_result, scale_factor)
@@ -759,7 +759,7 @@ local function update_floor(factory_data, result_map, floor_id, scale_factor)
             update_object_items(line_object, "products", product_result)
             update_object_items(line_object, "ingredients", ingredient_result)
 
-            local subfloor_machines = update_floor(factory_data, result_map, line_object.id, subfloor_scale_factor)
+            local subfloor_machines = update_floor(factory_data, result_map, line_object.id, subfloor_scale_factor, use_cache)
             line_object.machine_amount = subfloor_machines
             floor_machines = floor_machines + subfloor_machines
         end
@@ -769,7 +769,7 @@ local function update_floor(factory_data, result_map, floor_id, scale_factor)
     if result then
         floor.gaussian_free_items = result.gaussian_free_items or floor.gaussian_free_items
         floor.linear_dependence_data = result.linear_dependence_data
-        floor.simplex_basis_cache = result.simplex_basis_cache
+        floor.solver_result_cache = use_cache and result.status == "solved" and result or nil
 
         if result.linear_dependence_data then
             for line_object in floor:iterator() do
@@ -779,10 +779,17 @@ local function update_floor(factory_data, result_map, floor_id, scale_factor)
             end
         end
 
-        floor.solver_error = result and result.status ~= "solved" and result.status or nil
+        if result.status == "result_invalid" then
+            for line_object in floor:iterator() do
+                local line_result = result.line_result_map[line_object.id]
+                if line_result and line_result.is_invalid then line_object.is_result_invalid = true end
+            end
+        end
+
+        floor.solver_error = result.status ~= "solved" and result.status or nil
     else
         floor.linear_dependence_data = nil
-        floor.simplex_basis_cache = nil
+        floor.solver_result_cache = nil
         floor.solver_error = nil
     end
 
@@ -791,14 +798,15 @@ end
 
 ---@param factory_data FactoryData
 ---@param result_map FloorResultMap
-local function update_factory(factory_data, result_map)
+---@param use_cache boolean
+local function update_factory(factory_data, result_map, use_cache)
     local factory = OBJECT_INDEX[factory_data.factory_id]  ---@as Factory
 
     local top_floor_result = result_map[factory.top_floor.id]
     local product_result = top_floor_result and top_floor_result.products or {}
     local ingredient_result = top_floor_result and top_floor_result.ingredients or {}
 
-    update_floor(factory_data, result_map, factory.top_floor.id, 1)
+    update_floor(factory_data, result_map, factory.top_floor.id, 1, use_cache)
 
     if factory.parent then factory.parent.needs_refresh = true end
 
@@ -919,90 +927,94 @@ local function prune_spatial_lines(floor_data, line_data_map)
 
 end
 
---- Updates the whole factory calculations from top to bottom
+--- Updates the whole factory from top to bottom.
 ---@param player LuaPlayer
----@param factory Factory?
-local function update_once(player, factory)
-    factory = factory or lib.context.get(player, "Factory")  ---@as Factory
-    if factory and factory.valid then
-        factory:migrate_asteroids(player)
-        -- Cancel any pending update as it'll be running right now
-        if factory.tick_of_solver_update then
-            lib.nth_tick.cancel(factory.tick_of_solver_update)
-            factory.tick_of_solver_update = nil
-        end
+---@param factory Factory
+---@param flush_cache boolean?
+local function update_once(player, factory, flush_cache)
+    -- Cancel any pending update as it'll be running right now
+    if factory.tick_of_solver_update then
+        flush_cache = true
+        lib.nth_tick.cancel(factory.tick_of_solver_update)
+        factory.tick_of_solver_update = nil
+    end
 
-        -- Clear solve caches on updated floors
-        local floor = lib.context.get(player, "Floor")
-        while floor and floor.class == "Floor" do
-            floor:clear_solver_cache(true)
-            floor = floor.parent
+    local uses_quality = solver.uses_quality(factory)
+    local has_collection = solver.has_collection(factory)
+    local floor = lib.context.get(player, "Floor")
+    local use_cache = not (factory.adjustable_blocks or uses_quality or has_collection or factory._platform_solution)
+    for target in factory:iterator({active=true}) do
+        if target.definition.type == "machines" then
+            use_cache = false
+            break
         end
+    end
+    if flush_cache or not use_cache
+        or not floor or floor:get_factory() ~= factory then
+        factory:clear_solver_cache()
+    else
+        floor:clear_solver_cache("top")
+    end
 
-        local factory_data = generate_factory_data(player, factory)
-        local result_map = {}  ---@type FloorResultMap
-        local quality_problem = factory.adjustable_blocks and factory_data.missing_machine_target and "flow_target_unsatisfied" or nil
-        if not factory.adjustable_blocks and next(factory.simplex_flow_constraints or {}) and factory.top_floor.solver ~= "simplex" then
-            quality_problem = "flow_requires_simplex"
-        end
-        if solver.uses_quality(factory) then
-            local function inspect(floor)
-                if not factory.adjustable_blocks and floor.solver ~= "simplex" then quality_problem = "quality_requires_simplex" end
-                for line in floor:iterator() do
-                    if factory.adjustable_blocks and line.class == "Line" and not factory_data.line_data_map[line.id] then
-                        -- Unavailable recipes do not participate in the shared problem.
-                    elseif line.class == "Floor" then inspect(line)
-                    elseif not line.recipe.proto.can_set_quality
-                        and line.recipe.quality_proto.name ~= "normal" then
-                        quality_problem = "quality_recipe_unsupported"
-                    elseif line.recipe.proto.custom and line.total_effects.quality ~= 0
-                        and line.recipe.proto.quality_kind ~= "mining" then
-                        quality_problem = "quality_synthetic_unsupported"
-                    elseif not factory.quality_future_mode and (not player.force.is_quality_unlocked(
-                        line.recipe.quality_proto.name) or (line.machine.ammo_quality and not player.force.is_quality_unlocked(line.machine.ammo_quality)) or (line.machine.fuel and line.machine.fuel.quality_proto
-                        and not player.force.is_quality_unlocked(line.machine.fuel.quality_proto.name))) then
-                        quality_problem = "quality_locked"
-                    end
+    local factory_data = generate_factory_data(player, factory)
+    local result_map = {}  ---@type FloorResultMap
+    local quality_problem = factory.adjustable_blocks and factory_data.missing_machine_target and "flow_target_unsatisfied" or nil
+    if not factory.adjustable_blocks and next(factory.simplex_flow_constraints or {}) and factory.top_floor.solver ~= "simplex" then
+        quality_problem = "flow_requires_simplex"
+    end
+    if uses_quality then
+        local function inspect(floor)
+            if not factory.adjustable_blocks and floor.solver ~= "simplex" then quality_problem = "quality_requires_simplex" end
+            for line in floor:iterator() do
+                if factory.adjustable_blocks and line.class == "Line" and not factory_data.line_data_map[line.id] then
+                    -- Unavailable recipes do not participate in the shared problem.
+                elseif line.class == "Floor" then inspect(line)
+                elseif not line.recipe.proto.can_set_quality
+                    and line.recipe.quality_proto.name ~= "normal" then
+                    quality_problem = "quality_recipe_unsupported"
+                elseif line.recipe.proto.custom and line.total_effects.quality ~= 0
+                    and line.recipe.proto.quality_kind ~= "mining" then
+                    quality_problem = "quality_synthetic_unsupported"
+                elseif not factory.quality_future_mode and (not player.force.is_quality_unlocked(
+                    line.recipe.quality_proto.name) or (line.machine.ammo_quality and not player.force.is_quality_unlocked(line.machine.ammo_quality)) or (line.machine.fuel and line.machine.fuel.quality_proto
+                    and not player.force.is_quality_unlocked(line.machine.fuel.quality_proto.name))) then
+                    quality_problem = "quality_locked"
                 end
             end
-            inspect(factory.top_floor)
-            -- A quality plan's coefficients change with research and force state as well as keys.
-            for _, data in pairs(factory_data.floor_data_map) do data.simplex_basis = nil end
+        end
+        inspect(factory.top_floor)
+    end
+
+    ---@param floor_id ObjectID
+    local function solve_floor(floor_id)
+        -- Recurse the floor tree from the leaves to the top floor (root)
+        local floor_data = factory_data.floor_data_map[floor_id]
+        if not floor_data then return end
+        if quality_problem then
+            result_map[floor_id] = {id=floor_id, status=quality_problem,
+                products={}, ingredients={}, line_result_map={}}
+            for _, line_id in pairs(floor_data.line_ids) do
+                if factory_data.floor_data_map[line_id] then solve_floor(line_id) end
+            end
+            return
+        end
+        for _, line_object_id in pairs(floor_data.line_ids) do
+            if factory_data.floor_data_map[line_object_id] then
+                solve_floor(line_object_id)
+            end
         end
 
-        ---@param floor_id ObjectID
-        ---@return boolean? cache_invalid
-        local function solve_floor(floor_id)
-            -- Recurse the floor tree from the leaves to the top floor (root)
-            local floor_data = factory_data.floor_data_map[floor_id]
-            if not floor_data then return end
-            if quality_problem then
-                result_map[floor_id] = {id=floor_id, status=quality_problem,
+        for _, id in ipairs(floor_data.line_ids) do
+            if factory_data.floor_data_map[id] and not factory_data.line_data_map[id] then
+                local child = result_map[id]
+                result_map[floor_id] = {id=floor_id, status=child and child.status or "spatial_target_unsatisfied",
                     products={}, ingredients={}, line_result_map={}}
-                for _, line_id in pairs(floor_data.line_ids) do
-                    if factory_data.floor_data_map[line_id] then solve_floor(line_id) end
-                end
                 return
             end
-            for _, line_object_id in pairs(floor_data.line_ids) do
-                if factory_data.floor_data_map[line_object_id] then
-                    local cache_invalid = solve_floor(line_object_id)
-                    if cache_invalid then
-                        floor_data.simplex_basis = nil
-                    end
-                end
-            end
-
-            for _, id in ipairs(floor_data.line_ids) do
-                if factory_data.floor_data_map[id] and not factory_data.line_data_map[id] then
-                    local child = result_map[id]
-                    result_map[floor_id] = {id=floor_id, status=child and child.status or "spatial_target_unsatisfied",
-                        products={}, ingredients={}, line_result_map={}}
-                    return
-                end
-            end
-            prune_spatial_lines(floor_data, factory_data.line_data_map)
-            local result = nil
+        end
+        prune_spatial_lines(floor_data, factory_data.line_data_map)
+        local result = floor_data.result_cache
+        if not result then
             if floor_data.solver_choice == "sequential" then
                 result = sequential_engine.solve_floor(factory_data, floor_id)
             elseif floor_data.solver_choice == "simplex" then
@@ -1010,32 +1022,31 @@ local function update_once(player, factory)
             elseif floor_data.solver_choice == "gaussian" then
                 result = gaussian_engine.solve_floor(factory_data, floor_id)
             end
+        end
 
-            if result then
-                result_map[floor_id] = result
-                if floor_data.level > 1 then  -- no need to do this for the top floor
-                    generate_line_data_from_result(factory_data, floor_id, result)
-                end
-                return result.cache_invalid
+        if result then
+            result_map[floor_id] = result
+            if floor_data.level > 1 then  -- no need to do this for the top floor
+                generate_line_data_from_result(factory_data, floor_id, result)
             end
         end
+    end
 
-        if factory.adjustable_blocks and not quality_problem then
-            result_map = simplex_engine.solve_plan(factory_data, factory.top_floor.id)
-        else
-            solve_floor(factory.top_floor.id)
-        end
-        update_factory(factory_data, result_map)
-        if (factory.adjustable_blocks or solver.uses_quality(factory) or solver.has_collection(factory) or next(factory.simplex_flow_constraints or {}))
-                and not factory.top_floor.solver_error then
-            for product in factory:iterator() do
-                local target = product:get_defined_amount()
-                if product.active and target and product.amount < target - math.abs(target) * MAGIC_NUMBERS.margin_of_error then
-                    factory.top_floor.solver_error = (next(factory.simplex_flow_constraints or {})
-                        or factory.adjustable_blocks and not solver.uses_quality(factory))
-                        and "flow_target_unsatisfied" or solver.has_collection(factory) and "spatial_target_unsatisfied" or "quality_target_unsatisfied"
-                    break
-                end
+    if factory.adjustable_blocks and not quality_problem then
+        result_map = simplex_engine.solve_plan(factory_data, factory.top_floor.id)
+    else
+        solve_floor(factory.top_floor.id)
+    end
+    update_factory(factory_data, result_map, use_cache)
+    if (factory.adjustable_blocks or uses_quality or has_collection or next(factory.simplex_flow_constraints or {}))
+            and not factory.top_floor.solver_error then
+        for product in factory:iterator() do
+            local target = product:get_defined_amount()
+            if product.active and target and product.amount < target - math.abs(target) * MAGIC_NUMBERS.margin_of_error then
+                factory.top_floor.solver_error = (next(factory.simplex_flow_constraints or {})
+                    or factory.adjustable_blocks and not uses_quality)
+                    and "flow_target_unsatisfied" or has_collection and "spatial_target_unsatisfied" or "quality_target_unsatisfied"
+                break
             end
         end
     end
@@ -1044,7 +1055,7 @@ end
 
 -- Iterate the physical coefficients around the existing linear flow solver.
 -- Preview passes measure full target demand; the final pass enforces one platform's arrivals.
-function solver.update(player, factory)
+function solver.update(player, factory, flush_cache)
     factory = factory or lib.context.get(player, "Factory")
     if not factory or not factory.valid then return end
     factory:migrate_asteroids(player)
@@ -1062,7 +1073,7 @@ function solver.update(player, factory)
     scan(factory.top_floor)
     if #sources == 0 or not space_platform.model(factory) then
         factory._platform_solution = nil
-        return update_once(player, factory)
+        return update_once(player, factory, flush_cache)
     end
     factory.top_floor:set_solver("simplex", true)
     local geometry = space_platform.parameters(factory)
@@ -1073,7 +1084,7 @@ function solver.update(player, factory)
     factory._platform_solution = state
     local converged = false
     for iteration=1,64 do
-        update_once(player, factory)
+        update_once(player, factory, true)
         local fixed_thrust = 0
         local function thrust(floor)
             for line in floor:iterator() do
@@ -1124,7 +1135,7 @@ function solver.update(player, factory)
         if change < 1e-7 then converged = true; break end
     end
     state.preview = false
-    update_once(player, factory)
+    update_once(player, factory, true)
     if not converged then factory.top_floor.solver_error = "platform_no_equilibrium"
     elseif factory.top_floor.solver_error == "spatial_target_unsatisfied"
         and (state.fixed_propulsion or geometry.free_axis == "fixed") then
@@ -1140,7 +1151,7 @@ listeners.global = {
         ---@cast metadata UpdateSolverMetadata
         local player = game.get_player(metadata.player_index)  ---@as LuaPlayer
         local factory = OBJECT_INDEX[metadata.factory_id]
-        solver.update(player, factory)
+        solver.update(player, factory, true)
 
         -- Scheduled updates run without user interaction, so the interface needs a refresh
         if lib.context.get(player, "Factory") == factory then

@@ -347,7 +347,7 @@ function Recipe:pack(full)
         quality_proto = prototyper.util.simplify_prototype(self.quality_proto, nil),
         priority_item = (self.priority_item) and
             prototyper.util.simplify_prototype(self.priority_item, "type") or nil,
-        temperatures = self.temperatures
+        temperatures = lib.flib.shallow_copy(self.temperatures)
     }
 end
 

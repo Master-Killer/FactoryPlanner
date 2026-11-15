@@ -222,7 +222,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     end
 
     -- Solve the tableau
-    local result = tableau:solve(floor_id, not factory_data.adjustable_blocks and floor_data.simplex_basis or nil, factory_data.adjustable_blocks or floor_data.quality_enabled)
+    local result = tableau:solve(floor_id, factory_data.adjustable_blocks or floor_data.quality_enabled)
     if result.status == "solved" and next(unconstrained_products) then
         -- Free exports have no objective weight or consumer; recover their full output from the solved lines.
         for _, line_data in pairs(relevant_line_data) do
@@ -306,7 +306,6 @@ function simplex_engine.solve_plan(factory_data, root_id)
         end
     end
     results[root_id].products, results[root_id].ingredients = solved.products, solved.ingredients
-    results[root_id].simplex_basis_cache = solved.simplex_basis_cache
     return results
 end
 

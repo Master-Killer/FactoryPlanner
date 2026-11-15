@@ -221,7 +221,7 @@ function Factory:refresh_lines(player, starting_tick)
     if not starting_tick then return nil end  -- callers that re-solve on their own pass no tick
 
     -- Keep the selected factory's data consistent until its scheduled UI refresh
-    if lib.context.get(player, "Factory") == self then solver.update(player, self) end
+    if lib.context.get(player, "Factory") == self then solver.update(player, self, true) end
 
     self:schedule_solver_update(starting_tick, player)
     return starting_tick + MAGIC_NUMBERS.factory_solver_update_delay
@@ -232,7 +232,7 @@ function Factory:migrate_asteroids(player)
 end
 
 function Factory:clear_solver_cache()
-    self.top_floor:clear_solver_cache()
+    self.top_floor:clear_solver_cache("bottom")
 end
 
 -- Preserve the displayed objectives when changing between rates and total quantities.
@@ -303,7 +303,7 @@ function Factory:pack(full)
         name = self.name,
         blueprint_strings = blueprint_strings,
         notes = self.notes,
-        productivity_boni = self.productivity_boni,
+        productivity_boni = lib.flib.shallow_copy(self.productivity_boni),
         laboratory_speed_bonus = self.laboratory_speed_bonus,
         quality_future_mode = self.quality_future_mode or false,
         quantity_total = self.quantity_total or false,

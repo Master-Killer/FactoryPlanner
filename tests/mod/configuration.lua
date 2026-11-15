@@ -1,6 +1,6 @@
 ---@diagnostic disable
 
--- run.sh copies the selected suite into this mod and writes its command-line options
+-- run.py copies the selected suite into this mod and writes its command-line options
 local configurations = require("suite.suite")
 local options = require("options")
 assert(#configurations > 0, "Suite has no configurations")
@@ -23,5 +23,4 @@ end
 table.sort(cases)
 
 local suffix = (#configurations > 1) and (" [" .. selected_name .. "]") or ""
-return {name=selected_name, suffix=suffix, cases=selected.cases, names=cases,
-    configurations=configurations, ticks=selected.ticks}
+return {name=selected_name, suffix=suffix, cases=selected.cases, setup=selected.setup, ticks=selected.ticks, names=cases, configurations=configurations}

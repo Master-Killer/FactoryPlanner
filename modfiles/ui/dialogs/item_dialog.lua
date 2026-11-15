@@ -185,10 +185,13 @@ local function close_item_dialog(player, action)
             end
         end
 
-        if modal_data.object.class == "Fuel" then
-            modal_data.object.temperature = temperature
+        local object = modal_data.object
+        if object.class == "Fuel" then
+            object.temperature = temperature
+            object.parent.parent.parent:clear_solver_cache("top")
         else  -- "Recipe"
-            modal_data.object:set_temperature(modal_data.name, temperature)
+            object:set_temperature(modal_data.name, temperature)
+            object.parent.parent:clear_solver_cache("top")
         end
 
         solver.update(player)

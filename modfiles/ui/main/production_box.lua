@@ -74,10 +74,9 @@ local function handle_solver_change(player, tags, event)
         target_floor = factory.top_floor
     end
     if not target_floor:set_solver(tags.solver, recursive) then return end
-    factory:clear_solver_cache()
 
     main_dialog.toggle_districts_view(player, true)
-    solver.update(player)
+    solver.update(player, factory, recursive)
     lib.gui.run_refresh(player, "production")
 end
 
@@ -93,7 +92,7 @@ local function repair_factory(player, _, _)
     factory:repair(player)
 
     main_dialog.toggle_districts_view(player, true)
-    solver.update(player)
+    solver.update(player, factory, true)
     lib.gui.run_refresh(player, "all")  -- needs the full refresh to reset factory list buttons
 end
 
