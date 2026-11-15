@@ -1,5 +1,7 @@
 # Planification de la qualité
 
+- [Fusion officielle 2.1.22 et validation — 2.2.38](51-fusion-officielle-2.1.22.md)
+
 - [Blocs à sorties ajustables : utilisation, implémentation et validation — 2.2.37](50-blocs-ajustables-implementation.md)
 
 - [Plan : blocs à plusieurs sorties et frontières configurables — 1 novembre 2026](49-plan-blocs-multisorties.md)
