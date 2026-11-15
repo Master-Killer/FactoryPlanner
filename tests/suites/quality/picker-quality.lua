@@ -59,7 +59,10 @@ return {check=function(context)
     assert(elements.quality_conflict and not elements.dialog_submit_button.enabled,
         "Footer choices must preserve duplicate-quality protection")
     search("")
+    click(button("copper-plate"))
+    assert(elements.dialog_submit_button.enabled, "A different product must clear the previous duplicate warning")
     click(elements.quality_buttons.rare)
+    click(button("iron-plate"))
     assert(not elements.quality_conflict and elements.dialog_submit_button.enabled)
     search("water rare")
     for _,group in pairs(elements.groups) do
@@ -76,6 +79,16 @@ return {check=function(context)
     lib.gui.close_dialog(player,"submit")
     assert(factory:find{proto=plate,quality_proto=prototyper.util.find("qualities","rare")},
         "Submitting must preserve the exact quality chosen below the grid")
+    lib.gui.open_dialog(player,{dialog="picker",modal_data={item_category="product",create_factory=true}})
+    elements=lib.globals.modal_elements(player)
+    click(button("iron-plate"))
+    elements.item_amount_textfield.text="1"
+    click(elements.quality_buttons.rare)
+    assert(elements.dialog_submit_button.enabled, "A new factory must accept a quality already used in the current factory")
+    lib.gui.close_dialog(player,"submit")
+    local new_factory=lib.context.get(player,"Factory")
+    assert(new_factory~=factory and new_factory:find{proto=plate,quality_proto=prototyper.util.find("qualities","rare")})
+    lib.context.set(player,factory)
     lib.gui.open_dialog(player,{dialog="picker",modal_data={item_category="product"}})
     elements=lib.globals.modal_elements(player)
     if options.screenshots then

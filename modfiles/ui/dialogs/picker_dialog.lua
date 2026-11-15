@@ -362,6 +362,7 @@ end
 local function set_item_proto(modal_data, item_proto)
     local modal_elements = modal_data.modal_elements
     modal_data.item_proto = item_proto
+    modal_elements.quality_conflict = false
     if item_proto and item_proto.name == "custom-thrust" then
         modal_elements.amount_label.caption = {"fp.thrust_target", {modal_data.quantity_total and "fp.impulse_unit" or "fp.thrust_unit"}}
     elseif item_proto and item_proto.name:match("^custom%-platform%-%a+$") then
@@ -433,7 +434,7 @@ local function refresh_technology_picker(player, name)
     set_item_proto(data, item)
     local factory = lib.context.get(player, "Factory")
     local existing = not data.create_factory and item and factory and factory:find{proto=item}
-    elements.quality_conflict = existing ~= nil and existing ~= data.item
+    elements.quality_conflict = existing and existing ~= data.item
         and (not data.technology_conversion or existing.id ~= data.technology_conversion.item_id)
     technology.details(player, name, elements.technology_details)
     refresh_definition_controls(data)
@@ -491,13 +492,12 @@ set_picker_quality = function(player, quality_name, skip_filter)
     modal_data.quality_name = quality_name
     if elements.quality_selector then elements.quality_selector.elem_value=quality_name end
     for name, button in pairs(elements.quality_buttons or {}) do button.toggled=name==quality_name end
-    elements.quality_conflict = false
     if modal_data.item_proto then
+        set_item_proto(modal_data, modal_data.item_proto)
         local factory = lib.context.get(player, "Factory")
         local quality = modal_data.item_proto.type == "item" and prototyper.util.find("qualities", quality_name) or nil
         local existing = not modal_data.create_factory and factory and factory:find{proto=modal_data.item_proto, quality_proto=quality}
-        elements.quality_conflict = existing ~= nil and existing ~= modal_data.item
-        set_item_proto(modal_data, modal_data.item_proto)
+        elements.quality_conflict = existing and existing ~= modal_data.item
     end
     if elements.picker_content_frame then
         elements.picker_content_frame.clear()

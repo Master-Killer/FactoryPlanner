@@ -4,6 +4,8 @@ Date: 00. 00. 0000
   Features:
   Changes:
   Bugfixes:
+    - Fixed false duplicate warnings when creating a factory with a quality item or technology.
+    - Cleared the duplicate warning when selecting another product or ingredient.
 
 ---------------------------------------------------------------------------------------------------
 Version: 2.2.38

@@ -227,6 +227,18 @@ return {
         assert(factory.simplex_flow_constraints['entity/'..itemproto.name]=="output")
         assert(#techutil.pending(factory)==0)
 
+        lib.gui.open_dialog(player,{dialog="picker",modal_data={item_category="product",create_factory=true}})
+        e = lib.globals.modal_elements(player)
+        click(e.technology_mode)
+        choose(e,"test-technology-ratio")
+        e.item_amount_textfield.text="60"
+        script.get_event_handler(defines.events.on_gui_text_changed){name=defines.events.on_gui_text_changed,
+            tick=game.tick,player_index=player.index,element=e.item_amount_textfield}
+        assert(e.dialog_submit_button.enabled, "A new factory must accept a technology already used in the current factory")
+        lib.gui.close_dialog(player,"submit")
+        local new_factory = lib.context.get(player,"Factory")
+        assert(new_factory ~= factory and new_factory:find{proto=itemproto})
+
         lib.context.set(player,factory)
         lib.gui.open_dialog(player,{dialog="picker",modal_data={item_category="product"}})
         e=lib.globals.modal_elements(player);click(e.technology_mode);choose(e,"test-technology-ratio")
