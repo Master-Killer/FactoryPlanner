@@ -1,0 +1,120 @@
+   0.000 2026-11-17 20:03:25; Factorio 2.1.24 (build 87808, mac-arm64, full, space-age)
+   0.003 Operating system: macOS 15.8.2
+   0.003 Program arguments: "/Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/MacOS/factorio" "-c" "/private/tmp/fp-flux-repro-b7ufzh12/config.ini" "--mod-directory" "/private/tmp/fp-flux-repro-b7ufzh12/mods" "--disable-audio" "--benchmark-graphics" "/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip" "--benchmark-ticks" "40" "--window-size" "1920x1080" 
+   0.003 Config path: /private/tmp/fp-flux-repro-b7ufzh12/config.ini
+   0.003 Read data path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/data
+   0.003 Write data path: /private/tmp/fp-flux-repro-b7ufzh12/user-data [137970/471482MB]
+   0.003 Binaries path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents
+   0.074 System info: [CPU: arm64, 12 cores, RAM: 36864 MB]
+   0.085 Display options: [FullScreen: false] [VSync: true] [UIScale: automatic (100.0%)] [Native DPI: true] [Screen: 4294967295] [Special: lmW] [Lang: fr]
+   0.211 Video driver: cocoa
+   0.212 Available displays: 2
+   0.212  [0]: Built-in Retina Display - {1, [0,0], 2056x1329, SDL_PIXELFORMAT_ARGB8888, 120.00 Hz}
+   0.212  [1]: DELL U2720Q - {2, [-384,-2160], 3840x2160, SDL_PIXELFORMAT_ARGB8888, 60.00 Hz}
+   0.239 Initialised Metal:[1] Apple M3 Pro
+   0.239   [Size] Window: 1920x1080, Drawable: 3840x2160
+   0.239   [Supports] depth16_format:yes, storage_mode_memoryless:yes, sampler_border_color:yes
+   0.239   [Device] depth24_stencil8_format:NO, memoryless_render_targets:yes, nonprivate_depth_stencil:yes
+   0.239   [Device] timestamp_counters:yes, invocation_counters:NO, draw_boundary_counters:NO, blit_boundary_counters:NO, stage_boundary_counters:yes
+   0.239 Graphics settings preset: very-high
+   0.239   Dedicated video memory size 27648 MB (detected from Apple M3 Pro; VendorID: 0x106b)
+   0.245 Graphics options: [Graphics quality: high] [Video memory usage: all] [DXT: high-quality]
+   0.245                   [Max threads (load/render): 32/12] [Max texture size: 0] [Tex.Stream.: false] [Rotation quality: normal] [Other: STDCWTl] [B:0,C:0,S:100]
+   0.245 Audio is disabled
+   0.363 Info ModManager.cpp:455: FeatureFlag: expansion, expansion-shaders, freezing, quality, rail-bridges, segmented-units, space-travel, spoiling
+   0.366 Loading mod core 0.0.0 (data.lua)
+   0.381 Loading mod base 2.1.24 (data.lua)
+   0.651 Loading mod elevated-rails 2.1.24 (data.lua)
+   0.685 Loading mod factoryplanner 2.2.39 (data.lua)
+   0.694 Loading mod recycler 2.1.24 (data.lua)
+   0.703 Loading mod quality 2.1.24 (data.lua)
+   0.712 Loading mod space-age 2.1.24 (data.lua)
+   0.968 Loading mod base 2.1.24 (data-updates.lua)
+   0.979 Loading mod recycler 2.1.24 (data-updates.lua)
+   1.002 Loading mod quality 2.1.24 (data-updates.lua)
+   1.013 Loading mod space-age 2.1.24 (data-updates.lua)
+   1.026 Loading mod factoryplanner 2.2.39 (data-final-fixes.lua)
+   1.094 Checksum for core: 3668028660
+   1.094 Checksum of base: 3864816957
+   1.094 Checksum of elevated-rails: 1429039930
+   1.094 Checksum of factoryplanner: 798861475
+   1.094 Checksum of recycler: 3293728126
+   1.094 Checksum of quality: 4220722184
+   1.094 Checksum of space-age: 3636981730
+   1.094 Checksum of factoryplanner-test: 0
+   1.412 Prototype list checksum: 3760143327
+   1.474 Info PlayerData.cpp:582: Local player-data.json unavailable
+   1.476 Post-data load graphics options: [Light occlusion: YES]
+   1.738 Crop bitmaps.
+   1.740 Parallel sprite loader initialized (threads: 12, bitmaps: 8839)
+  10.266 Initial atlas bitmap size is 16384
+  10.274 Created an atlas bitmap (size 16384x16384) [none]
+  10.287 Created an atlas bitmap (size 16384x16384) [none]
+  10.300 Created an atlas bitmap (size 16384x16372) [none]
+  10.300 Created an atlas bitmap (size 16384x14368) [none]
+  10.301 Created an atlas bitmap (size 16384x16032) [low-object]
+  10.302 Created an atlas bitmap (size 16384x16320) [corpse-decay]
+  10.302 Created an atlas bitmap (size 4096x2848) [corpse-decay]
+  10.302 Created an atlas bitmap (size 16384x9344) [decal]
+  10.302 Created an atlas bitmap (size 16384x5956) [none]
+  10.302 Created an atlas bitmap (size 8192x2800) [none]
+  10.302 Created an atlas bitmap (size 16384x3436) [procession-cover, linear-minification, linear-magnification]
+  10.302 Created an atlas bitmap (size 4096x1392) [none]
+  10.302 Created an atlas bitmap (size 1676x79) [not-compressed]
+  10.302 Created an atlas bitmap (size 16384x4368) [mipmap, linear-minification, linear-magnification, linear-mip-level]
+  10.302 Created an atlas bitmap (size 4096x3040) [smoke, mipmap, linear-minification, linear-magnification]
+  10.306 Created an atlas bitmap (size 16384x16368) [terrain, mipmap, linear-minification, linear-mip-level]
+  10.306 Created an atlas bitmap (size 16384x10752) [terrain, mipmap, linear-minification, linear-mip-level]
+  10.306 Created an atlas bitmap (size 8192x6096) [terrain-effect-map, mipmap, linear-minification, linear-mip-level]
+  10.306 Created an atlas bitmap (size 8192x2800) [mipmap]
+  10.306 Created an atlas bitmap (size 8192x4544) [mipmap]
+  10.306 Created an atlas bitmap (size 8192x3408) [mipmap]
+  10.306 Created an atlas bitmap (size 3504x768) [mipmap]
+  10.306 Created an atlas bitmap (size 4096x3152) [mipmap]
+  10.306 Created an atlas bitmap (size 4096x3152) [mipmap]
+  10.306 Created an atlas bitmap (size 4096x3152) [mipmap]
+  10.306 Created an atlas bitmap (size 8192x4096) [icon, not-compressed, mipmap, linear-minification, linear-magnification, linear-mip-level, ]
+  10.307 Created an atlas bitmap (size 16384x10268) [alpha-mask]
+  10.321 Created an atlas bitmap (size 16384x16384) [shadow, linear-magnification, alpha-mask]
+  10.324 Created an atlas bitmap (size 16384x16340) [shadow, linear-magnification, alpha-mask]
+  10.324 Created an atlas bitmap (size 16384x5132) [shadow, linear-magnification, alpha-mask]
+  10.324 Created an atlas bitmap (size 8192x5264) [shadow, mipmap, linear-magnification, alpha-mask]
+  10.324 Created an atlas bitmap (size 4096x336) [icon-background, not-compressed, mipmap, linear-minification, linear-magnification, linear-mip-level, ]
+  10.324 Loading 3D bitmaps: 20
+  10.629 Texture processor created (4096). GPU accelerated compression Supported: yes, Enabled: yes/yes. Test passed. YCoCgDXT PSNR: 35.83, BC3 PSNR: 33.82
+  10.695 Parallel sprite loader initialized (threads: 11, bitmaps: 8839)
+  29.516 Sprites loaded
+  29.565 Generated mipmaps (4) for atlas [4] of size 16384x16032   
+  29.572 Generated mipmaps (3) for atlas [13] of size 16384x4368   
+  29.575 Generated mipmaps (3) for atlas [14] of size 4096x3040   
+  29.590 Generated mipmaps (3) for atlas [15] of size 16384x16368   
+  29.601 Generated mipmaps (3) for atlas [16] of size 16384x10752   
+  29.604 Generated mipmaps (3) for atlas [17] of size 8192x6096   
+  29.655 Generated mipmaps (3) for atlas [18] of size 8192x2800   
+  29.725 Generated mipmaps (3) for atlas [19] of size 8192x4544   
+  29.732 Generated mipmaps (3) for atlas [20] of size 8192x3408   
+  29.733 Generated mipmaps (3) for atlas [21] of size 3504x768   
+  29.735 Generated mipmaps (3) for atlas [22] of size 4096x3152   
+  29.767 Generated mipmaps (3) for atlas [23] of size 4096x3152   
+  29.768 Generated mipmaps (3) for atlas [24] of size 4096x3152   
+  29.792 Generated mipmaps (5) for atlas [25] of size 8192x4096   
+  29.794 Generated mipmaps (3) for atlas [30] of size 8192x5264   
+  29.813 Custom mipmaps uploaded (3532)
+  29.837 Estimated VRAM usage for textures: 3863.65 MB (Atlases: 3763.83 MB, Textures: 99.82 MB)
+  29.839 Info GlobalContext.cpp:1347: Resetting config.
+  29.840 Custom inputs active: 20
+  29.873 Factorio initialised
+  29.884 Loading map /Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip: 1069423 bytes.
+  29.900 Loading level.dat: 863141 bytes.
+  29.900 Info Scenario.cpp:152: Map version 2.1.12-2
+  29.912 Blueprint storage "blueprint-storage-2.dat" was not found, trying to load previous version storage "blueprint-storage.dat"
+  29.914 Loading script.dat: 1222 bytes.
+  29.939 Checksum for script __level__/control.lua: 2385776952
+  29.985 Checksum for script __factoryplanner__/control.lua: 2016152467
+  30.604 Script @__factoryplanner-test__/runner.lua:56: FP_FLOW_REPRO {"variant":"add-belt","sample":1,"stage":"before","status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"inputs":{"transport-belt":97.719869706840398748681764118373394012451171875,"inserter":97.719869706840398748681764118373394012451171875,"custom-electric-power":149294245.3854505717754364013671875},"recipes":["logistic-science-pack"],"provider_gear_output":97.7198697068403561161176185123622417449951171875,"global_gear_input":0,"common":true,"policies":{"item/iron-gear-wheel":"balance"}}
+  30.642 Script @__factoryplanner-test__/runner.lua:56: FP_FLOW_REPRO {"variant":"add-belt","sample":1,"stage":"after-add","status":"no_solution","target":0,"expected":135.3600000000000136424205265939235687255859375,"inputs":{},"recipes":["logistic-science-pack","transport-belt"],"provider_gear_output":0,"global_gear_input":0,"common":true,"policies":{"item/iron-gear-wheel":"balance"}}
+  30.642 Script @__factoryplanner-test__/runner.lua:56: FP_FLOW_REPRO {"variant":"add-belt","sample":1,"stage":"after","status":"no_solution","target":0,"expected":135.3600000000000136424205265939235687255859375,"inputs":{},"recipes":["logistic-science-pack","transport-belt"],"provider_gear_output":0,"global_gear_input":0,"common":true,"policies":{"item/iron-gear-wheel":"balance"}}
+  30.643 Script @__factoryplanner-test__/runner.lua:160: FP_FLOW_REPRO_PASS
+  31.024 Quitting: automatic-quit.
+  31.024 Info GlobalContext.cpp:763: Deleting active scenario.
+  31.932 Goodbye

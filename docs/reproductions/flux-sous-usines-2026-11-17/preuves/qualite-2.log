@@ -1,0 +1,72 @@
+   0.000 2026-11-17 20:20:38; Factorio 2.1.24 (build 87808, mac-arm64, full, space-age)
+   0.003 Operating system: macOS 15.8.2
+   0.003 Program arguments: "/Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/MacOS/factorio" "-c" "/private/tmp/fp-flux-repro-r42g721y/config.ini" "--mod-directory" "/private/tmp/fp-flux-repro-r42g721y/mods" "--disable-audio" "--benchmark" "/Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip" "--benchmark-ticks" "1" 
+   0.003 Config path: /private/tmp/fp-flux-repro-r42g721y/config.ini
+   0.003 Read data path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/data
+   0.003 Write data path: /private/tmp/fp-flux-repro-r42g721y/user-data [137924/471482MB]
+   0.003 Binaries path: /Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents
+   0.024 System info: [CPU: arm64, 12 cores, RAM: 36864 MB]
+   0.032 Running in headless mode
+   0.032 Audio is disabled
+   0.032 Info ModManager.cpp:455: FeatureFlag: expansion, expansion-shaders, freezing, quality, rail-bridges, segmented-units, space-travel, spoiling
+   0.035 Loading mod core 0.0.0 (data.lua)
+   0.043 Loading mod base 2.1.24 (data.lua)
+   0.144 Loading mod elevated-rails 2.1.24 (data.lua)
+   0.158 Loading mod factoryplanner 2.2.39 (data.lua)
+   0.164 Loading mod recycler 2.1.24 (data.lua)
+   0.172 Loading mod quality 2.1.24 (data.lua)
+   0.178 Loading mod space-age 2.1.24 (data.lua)
+   0.383 Loading mod base 2.1.24 (data-updates.lua)
+   0.393 Loading mod recycler 2.1.24 (data-updates.lua)
+   0.408 Loading mod quality 2.1.24 (data-updates.lua)
+   0.418 Loading mod space-age 2.1.24 (data-updates.lua)
+   0.428 Loading mod factoryplanner 2.2.39 (data-final-fixes.lua)
+   0.486 Checksum for core: 3668028660
+   0.486 Checksum of base: 3864816957
+   0.486 Checksum of elevated-rails: 1429039930
+   0.486 Checksum of factoryplanner: 798861475
+   0.486 Checksum of recycler: 3293728126
+   0.486 Checksum of quality: 4220722184
+   0.486 Checksum of space-age: 3636981730
+   0.486 Checksum of factoryplanner-test: 0
+   0.741 Prototype list checksum: 3760143327
+   0.784 Info PlayerData.cpp:582: Local player-data.json unavailable
+   0.785 Info GlobalContext.cpp:1347: Resetting config.
+   0.785 Factorio initialised
+   0.786 Loading map /Users/francoisdevemy/PycharmProjects/py/FactoryPlanner-quality/tests/test.zip: 1069423 bytes.
+   0.799 Loading level.dat: 863141 bytes.
+   0.799 Info Scenario.cpp:152: Map version 2.1.12-2
+   0.816 Blueprint storage "blueprint-storage-2.dat" was not found, trying to load previous version storage "blueprint-storage.dat"
+   0.818 Loading script.dat: 1222 bytes.
+   0.833 Checksum for script __level__/control.lua: 2385776952
+   0.870 Checksum for script __factoryplanner__/control.lua: 281522916
+   1.117 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"baseline","sample":1,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":119,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   1.268 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"baseline","sample":2,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":285,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   1.406 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"baseline","sample":3,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":451,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   1.542 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"without-quality","sample":1,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":617,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   1.681 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"without-quality","sample":2,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":783,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   1.806 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"without-quality","sample":3,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":949,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   1.956 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"plates-two","sample":1,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":1115,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   2.102 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"plates-two","sample":2,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":1289,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   2.250 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"plates-two","sample":3,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":1463,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   2.432 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"plates-all","sample":1,"status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":1637,"name":"impostor-iron-ore","machines":3075.03948382316184506635181605815887451171875}],"common":true,"version":"2.2.39"}
+   2.623 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"plates-all","sample":2,"status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":1819,"name":"impostor-iron-ore","machines":3075.03948382316184506635181605815887451171875}],"common":true,"version":"2.2.39"}
+   2.794 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"plates-all","sample":3,"status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":2001,"name":"impostor-iron-ore","machines":3075.03948382316184506635181605815887451171875}],"common":true,"version":"2.2.39"}
+   2.956 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"explicit-ore-output","sample":1,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":2183,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   3.114 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"explicit-ore-output","sample":2,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":2349,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   3.273 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"explicit-ore-output","sample":3,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":2515,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   3.423 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"project-surplus","sample":1,"status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"ores":{"epic":0.733950423998912082623746755416505038738250732421875,"legendary":0.081550047110990231402638528379611670970916748046875},"mines":[{"id":2681,"name":"impostor-iron-ore","machines":3075.039483823160480824299156665802001953125}],"common":true,"version":"2.2.39"}
+   3.566 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"project-surplus","sample":2,"status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"ores":{"epic":0.733950423998912082623746755416505038738250732421875,"legendary":0.081550047110990231402638528379611670970916748046875},"mines":[{"id":2847,"name":"impostor-iron-ore","machines":3075.039483823160480824299156665802001953125}],"common":true,"version":"2.2.39"}
+   3.723 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"project-surplus","sample":3,"status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"ores":{"epic":0.733950423998912082623746755416505038738250732421875,"legendary":0.081550047110990231402638528379611670970916748046875},"mines":[{"id":3013,"name":"impostor-iron-ore","machines":3075.039483823160480824299156665802001953125}],"common":true,"version":"2.2.39"}
+   3.739 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"legacy","sample":1,"status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"ores":{"epic":0.73395042399891234907727266545407474040985107421875,"legendary":0.0815500471109902491662069223821163177490234375},"mines":[{"id":3179,"name":"impostor-iron-ore","machines":3075.0394838231613903190009295940399169921875}],"common":false,"version":"2.2.39"}
+   3.750 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"legacy","sample":2,"status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"ores":{"epic":0.73395042399891234907727266545407474040985107421875,"legendary":0.0815500471109902491662069223821163177490234375},"mines":[{"id":3345,"name":"impostor-iron-ore","machines":3075.0394838231613903190009295940399169921875}],"common":false,"version":"2.2.39"}
+   3.762 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"legacy","sample":3,"status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"ores":{"epic":0.73395042399891234907727266545407474040985107421875,"legendary":0.0815500471109902491662069223821163177490234375},"mines":[{"id":3511,"name":"impostor-iron-ore","machines":3075.0394838231613903190009295940399169921875}],"common":false,"version":"2.2.39"}
+   3.913 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"witness-original","sample":1,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":3677,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   4.066 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"witness-projected","sample":1,"status":"solved","target":135.3600000000000136424205265939235687255859375,"expected":135.3600000000000136424205265939235687255859375,"ores":{"epic":0.733950423998912082623746755416505038738250732421875,"legendary":0.081550047110990231402638528379611670970916748046875},"mines":[{"id":3677,"name":"impostor-iron-ore","machines":3075.039483823160480824299156665802001953125}],"common":true,"version":"2.2.39"}
+   4.216 Script @__factoryplanner-test__/runner.lua:125: FP_QUALITY_REPRO {"variant":"witness-plain","sample":1,"status":"unbounded","target":0,"expected":135.3600000000000136424205265939235687255859375,"ores":{},"mines":[{"id":3677,"name":"impostor-iron-ore","machines":0}],"common":true,"version":"2.2.39"}
+   4.216 Script @__factoryplanner-test__/runner.lua:154: FP_QUALITY_REPRO_PASS
+Running update 0
+  Performed 1 updates in 6.065 ms
+  avg: 6.065 ms, min: 6.060 ms, max: 6.060 ms
+  checksum: 1115893565
+   7.264 Goodbye
