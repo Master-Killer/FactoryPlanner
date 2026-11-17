@@ -129,16 +129,23 @@ return {
         lib.gui.run_refresh(player,"production")
         local copper_button=find("switch_simplex_flow",copper)
         assert(copper_button and copper_button.quality.name=="rare", "Flow buttons must preserve the quality badge")
+        local previous_error=factory.top_floor.solver_error
         click(iron)
-        assert(factory.simplex_flow_constraints[iron]=="balance" and factory.top_floor.solver_error,
-            "One click must constrain and recalculate immediately")
-        assert(find("switch_simplex_flow",iron), "A failed solve must leave its controls accessible")
-        click(copper); click(copper)
-        assert(factory.simplex_flow_constraints[copper]=="free" and helpers.approx(target.amount,1),
-            "The next click must free the selected flow and restore production without confirmation")
-        click(copper,defines.mouse_button_type.right)
+        assert(factory.simplex_flow_constraints[iron]==nil and find("choose_simplex_flow_mode",iron),
+            "Selecting a flow opens its editor without changing its rule")
+        assert(factory.top_floor.solver_error==previous_error, "Selecting a flow must not recalculate the plan")
+        local iron_mode=find("choose_simplex_flow_mode",iron)
+        iron_mode.selected_index=1
+        dispatch(iron_mode,defines.events.on_gui_selection_state_changed)
+        assert(factory.top_floor.solver_error and find("switch_simplex_flow",iron))
+        click(copper)
         local dropdown=find("choose_simplex_flow_mode",copper)
-        assert(dropdown and dropdown.selected_index==2, "Right-click must expose the current direction")
+        assert(dropdown and dropdown.selected_index==4, "Selection exposes the current direction")
+        dropdown.selected_index=2
+        dispatch(dropdown,defines.events.on_gui_selection_state_changed)
+        assert(factory.simplex_flow_constraints[copper]=="free" and helpers.approx(target.amount,1),
+            "An explicit rule change restores production")
+        dropdown=find("choose_simplex_flow_mode",copper)
         dropdown.selected_index=4
         dispatch(dropdown,defines.events.on_gui_selection_state_changed)
         assert(factory.simplex_flow_constraints[copper]=="output" and factory.top_floor.solver_error,
@@ -150,7 +157,8 @@ return {
         dispatch(dropdown,defines.events.on_gui_selection_state_changed)
         assert(factory.simplex_flow_constraints[copper]==nil and not factory.top_floor.solver_error,
             "Restoring defaults must remove only this override")
-        click(copper); click(copper)
+        dropdown=find("choose_simplex_flow_mode",copper); dropdown.selected_index=2
+        dispatch(dropdown,defines.events.on_gui_selection_state_changed)
         local copper_control=find("switch_simplex_flow",copper)
         local row=copper_control.parent
         local configured_index, recent_index

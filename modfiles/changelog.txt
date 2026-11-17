@@ -6,6 +6,16 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.41
+Date: 17. 11. 2026
+  Changes:
+    - Edit each block's exchange rules directly, without a plan conversion prompt.
+    - Select a flow without changing its exchange rule.
+  Bugfixes:
+    - Remove local exchange rules for items no longer referenced by the block.
+    - Improve Simplex stability for quality surpluses and production blocks.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.39
 Date: 15. 11. 2026
   Changes:

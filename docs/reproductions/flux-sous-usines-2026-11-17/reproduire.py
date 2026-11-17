@@ -8,6 +8,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--graphics',choices=['project-surplus','baseline','add-belt','add-inserter','add-belt-gear-input','add-inserter-gear-input','right-belt','left-belt','add-belt-provider','add-inserter-provider'])
     parser.add_argument('--quality',choices=['first','second'])
+    parser.add_argument('--locale',choices=['fr','en'],default='fr')
     parser.add_argument('--max-quality',choices=['all','rare'],default='all')
     parser.add_argument('--archive',type=Path,default=ROOT/'.git/quality-validation/artifacts/factoryplanner_2.2.39.zip')
     args=parser.parse_args()
@@ -25,7 +26,7 @@ def main():
     (mods/'mod-list.json').write_text(json.dumps({'mods':[{'name':name,'enabled':True} for name in ['base','quality','recycler','space-age','elevated-rails','factoryplanner','factoryplanner-test']]}))
     userdata=workspace/'user-data';userdata.mkdir()
     config=workspace/'config.ini'
-    config.write_text(f'[path]\nread-data={read_data}\nwrite-data={userdata}\n[general]\nlocale=fr\n[other]\nhide-achievement-popups=true\n')
+    config.write_text(f'[path]\nread-data={read_data}\nwrite-data={userdata}\n[general]\nlocale={args.locale}\n[other]\nhide-achievement-popups=true\n')
     command=[str(executable),'-c',str(config),'--mod-directory',str(mods),'--disable-audio','--benchmark-graphics' if args.graphics else '--benchmark',str(ROOT/'tests/test.zip'),'--benchmark-ticks','40' if args.graphics else '1']
     if args.graphics:command+=['--window-size','1920x1080']
     result=subprocess.run(command,text=True,capture_output=True,timeout=180)

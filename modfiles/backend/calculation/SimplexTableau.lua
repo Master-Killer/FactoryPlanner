@@ -3,13 +3,13 @@ local structures = require("backend.calculation.structures")
 local util = require("__core__.lualib.util")
 
 local TOLERANCE = 1e-10  -- Tolerance for entering/exiting variable comparisons
-local MAX_FACTORIZATION_INTERVAL = 50  -- Maximum iterations between refactorizations
+local MAX_FACTORIZATION_INTERVAL = 50
 
 
 ---@alias InequalityType "==" | "<=" | ">="
 ---@alias ItemFlow "import" | "export" | "input" | "output"
 ---@alias FlowDirection "in" | "out"
----@alias SimplexSolverStatus "solved" | "in_progress" | "unbounded" | "no_solution"
+---@alias SimplexSolverStatus "solved" | "in_progress" | "unbounded" | "no_solution" | "numerical"
 ---@alias VariableType "unassigned" | "basic" | "non-basic"
 ---@alias ConstraintKey string `"item;<floor_id>;<proto-key>"` | `"c;<var-key>"`
 ---@alias VariableKey string `"line;<line_id>"` | `"item;<floor_id>;<in|out>;<proto-key>"` | `"s;<n>"` | `"y;<n>"`
@@ -292,11 +292,15 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
         end
     end
 
-    -- Add a virtual variables with huge cost for each non-basic row
+    -- Artificial variables complete the initial basis for the feasibility phase.
+    local artificial = {}
+    local phase_one = false
     for i = 1, #self.matrix[1] do
         if not basic[i] then
             local virtual_key = pack_slack_variable(#self.matrix + 1, true)
-            local col_index = self:_add_column(virtual_key, -1e100)
+            local col_index = self:_add_column(virtual_key)
+            artificial[virtual_key] = true
+            phase_one = true
             self.matrix[col_index]--[[@cast -nil]][i] = 1
             basic[i] = virtual_key
             basis_scalars[i] = 1
@@ -313,6 +317,19 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
 
     -- Re-scale the tableau only after the basis has been chosen
     self:_normalize(basis_scalars)
+
+    -- Row scaling alone can leave transfer columns several orders smaller
+    -- than recipe columns, particularly for electricity. Scale variables as well.
+    local column_scales = {}
+    for index, column in ipairs(self.matrix) do
+        local maximum = 0
+        for _, value in ipairs(column) do maximum = math.max(maximum, math.abs(value)) end
+        local scale = maximum > 0 and 1 / maximum or 1
+        column_scales[index] = scale
+        self.objective[index] = self.objective[index] * scale
+        for row, value in ipairs(column) do column[row] = value * scale end
+    end
+    for row, key in ipairs(basic) do basis_scalars[row] = basis_scalars[row] * column_scales[self.cols[key]] end
 
     local lu = LUDecomposition:init(basis_scalars)
     -- Solve the scaled initial basis; its diagonal is not necessarily one.
@@ -337,17 +354,40 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
             x_vector = lu:solve_right(self.solution)
             needs_factorization = false
             last_factorization = iterations
+        else
+            lu = nil
         end
     end
 
-    ---@return boolean
-    ---@return SolverStatus
-    local function solution_reached()
-        for i = 1, #basic do
-            local var_unpacked = basic[i] and unpack_key(basic[i]) or {}
-            if var_unpacked[1] == "y" then return true, "no_solution" end
+    local function finish_phase()
+        if not phase_one then return true, "solved" end
+        for row, key in ipairs(basic) do
+            if artificial[key] and x_vector[row] > TOLERANCE then return true, "no_solution" end
         end
-        return true, "solved"
+
+        -- Pivot zero artificial variables out, including degenerate pivots.
+        -- A remaining artificial basic variable represents a redundant row.
+        for row, key in ipairs(basic) do
+            if artificial[key] then
+                for index, candidate in ipairs(non_basic) do
+                    if not artificial[candidate] then
+                        local direction = lu:solve_right(self.matrix[self.cols[candidate]])
+                        if math.abs(direction[row]) > TOLERANCE then
+                            basic[row], non_basic[index] = candidate, key
+                            needs_factorization = true
+                            return false, "in_progress"
+                        end
+                    end
+                end
+            end
+        end
+        phase_one = false
+        return false, "in_progress"
+    end
+
+    local function cost(key)
+        if phase_one then return artificial[key] and 1 or 0 end
+        return self.objective[self.cols[key]]
     end
 
     ---@return boolean done
@@ -356,34 +396,35 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
         -- Compute the objective vector for the current basis
         local c_basic = {}  ---@type number[]
         for k = 1, #basic do
-            c_basic[k] = self.objective[self.cols[basic[k]]]
+            c_basic[k] = cost(basic[k])
         end
         local y_vector = lu:solve_left(c_basic)
 
-        local a_non_basic = {}  ---@type number[][]
-        for i = 1, #self.matrix do
-            a_non_basic[i] = self.matrix[self.cols[non_basic[i]--[[@cast -nil]]]]
-        end
-        local c_non_basic = solver.util.matrix.left_mult_cmo(y_vector, a_non_basic)
-
-        for j = 1, #c_non_basic do
-            ---@diagnostic disable: undefined-field
-            c_non_basic[j] = self.objective[self.cols[non_basic[j]]] - c_non_basic[j]
-        end
-
-        -- Select the variable with the most negative objective as the entering variable (Danzig's rule)
-        -- Add a minimum margin for extra safety
-        -- If there is so little score left to maximize, then the solution is pretty close to optimal anyway
         local entering_index = 0
         local min = -TOLERANCE
-        for j = 1, #non_basic do
-            if c_non_basic[j] < min then
-                entering_index = j
-                min = c_non_basic[j]  ---@as number
+        for j, key in ipairs(non_basic) do
+            if not artificial[key] then
+                local column = self.matrix[self.cols[key]]
+                local reduced = cost(key)
+                local magnitude = math.abs(reduced)
+                for row, dual in ipairs(y_vector) do
+                    local term = dual * column[row]
+                    reduced = reduced - term
+                    magnitude = magnitude + math.abs(term)
+                end
+                if reduced < min and reduced < -1e-14 * magnitude then
+                    entering_index, min = j, reduced
+                end
             end
         end
 
-        if entering_index == 0 then return solution_reached() end
+        if entering_index == 0 then
+            if iterations > last_factorization then
+                needs_factorization = true
+                return false, "in_progress"
+            end
+            return finish_phase()
+        end
         last_considered[non_basic[entering_index]] = iterations
 
         -- Compute the coefficients of the entering variable
@@ -413,7 +454,25 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
                 needs_factorization = true
                 return false, "in_progress"
             end
-            return true, "unbounded"
+            -- Confirm the ray in the scaled original equations using the same
+            -- direction and the primal objective, independently of the dual price.
+            local gain, magnitude = cost(non_basic[entering_index]), math.abs(cost(non_basic[entering_index]))
+            for row, key in ipairs(basic) do
+                if d_vector[row] > TOLERANCE or artificial[key] and math.abs(d_vector[row]) > TOLERANCE then
+                    return true, "numerical"
+                end
+                local term = cost(key) * d_vector[row]
+                gain, magnitude = gain - term, magnitude + math.abs(term)
+            end
+            for row, coefficient in ipairs(self.matrix[entering_column]) do
+                local residual, scale = coefficient, math.abs(coefficient)
+                for i, key in ipairs(basic) do
+                    local term = self.matrix[self.cols[key]][row] * d_vector[i]
+                    residual, scale = residual - term, scale + math.abs(term)
+                end
+                if math.abs(residual) > TOLERANCE * math.max(1, scale) then return true, "numerical" end
+            end
+            return true, not phase_one and gain < -math.max(TOLERANCE, 1e-14 * magnitude) and "unbounded" or "numerical"
         end
 
         -- Swap the variables
@@ -434,9 +493,6 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
             end
         end
 
-        -- Update the decomposition
-        -- Degenerate pivots change the basis without improving the solution. Rebuild
-        -- the factors instead of accumulating updates across these sensitive bases.
         if theta <= TOLERANCE or not lu:update(u_vector, leaving_index) then
             needs_factorization = true
         end
@@ -450,15 +506,11 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
     local max_iterations = math.max(1000, 20 * (#basic + #non_basic))
     local factorization_interval = math.min(#basic, MAX_FACTORIZATION_INTERVAL)
     repeat
-        -- If the factorization is too old, we need to recreate it
-        if iterations - last_factorization >= factorization_interval then
-            needs_factorization = true
-        end
-
+        if iterations - last_factorization >= factorization_interval then needs_factorization = true end
         -- Re-factorize if needed
         if needs_factorization then refactorize() end
         if not lu then
-            result.status = "no_solution"
+            result.status = "numerical"
             break
         end
 
@@ -467,10 +519,16 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
         iterations = iterations + 1
     until done or iterations == max_iterations
     if result.status ~= "solved" then return result end
+    for row, key in ipairs(basic) do
+        if x_vector[row] < -TOLERANCE or artificial[key] and math.abs(x_vector[row]) > TOLERANCE then
+            result.status = "numerical"
+            return result
+        end
+    end
 
     -- Interpret the result
     for row, key in pairs(basic) do
-        local amount = x_vector[row] or 0
+        local amount = (x_vector[row] or 0) * column_scales[self.cols[key]]
         if amount > (preserve_small_values and 0 or MAGIC_NUMBERS.margin_of_error) then
             local var_unpacked = unpack_key(key)
             if var_unpacked[1] == "line" then

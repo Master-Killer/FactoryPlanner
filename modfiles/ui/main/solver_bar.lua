@@ -4,7 +4,7 @@ local flow_colors = {balance="default", free="green", input="blue", output="red"
 
 local function flow_scope(player, factory)
     local floor = lib.context.get(player, "Floor")
-    if not factory.adjustable_blocks or floor.level == 1 then return factory end
+    if floor.level == 1 or not factory:supports_block_flows() then return factory end
     local state = lib.globals.ui_state(player)
     local key = factory.id .. ":" .. floor.id
     return (state.block_flow_scopes or {})[key] == "global" and factory or floor
@@ -12,7 +12,7 @@ end
 
 local function selected_flow(player, factory, value, write)
     local state = lib.globals.ui_state(player)
-    if not factory.adjustable_blocks then
+    if not factory.adjustable_blocks and flow_scope(player, factory).class == "Factory" then
         if write then state.simplex_flow_selection = value end
         return state.simplex_flow_selection
     end
@@ -26,7 +26,7 @@ local function get_flow_items(factory, floor, scope)
     local items = {}
     local recent = OBJECT_INDEX[factory.last_recipe_line_id or 0] or floor:find_last()
     if recent and recent.class == "Floor" then recent = recent.first end
-    local function add(item, is_recent, active)
+    local function add(item, is_recent, active, direction)
         local proto = item.proto or prototyper.util.find("items", item.name, item.type)
         if not proto or (proto.type ~= "item" and proto.type ~= "fluid") then return end
         local name = item.proto and proto.name or item.name
@@ -37,19 +37,20 @@ local function get_flow_items(factory, floor, scope)
             quality=quality_name and prototyper.util.find("qualities", quality_name), active=false}
         items[key].active = items[key].active or active ~= false
         items[key].recent = items[key].recent or is_recent
+        if active and direction then items[key][direction] = true end
     end
     local function scan(current)
         for line in current:iterator() do
             if line.class == "Floor" then scan(line)
-            elseif factory.adjustable_blocks or not line:get_blocker() then
+            else
                 local active = not line:get_blocker()
-                for _, item in pairs(line.recipe.products or {}) do add(item, line == recent, active) end
+                for _, item in pairs(line.recipe.products or {}) do add(item, line == recent, active, "produced") end
                 for _, item in pairs(line.recipe.ingredients or {}) do
-                    add({type=item.type, name=line.recipe:get_name_with_temperature(item), quality=item.quality}, line == recent, active)
+                    add({type=item.type, name=line.recipe:get_name_with_temperature(item), quality=item.quality}, line == recent, active, "consumed")
                 end
                 if line.machine.fuel then
                     local fuel = line.machine.fuel
-                    add({type=fuel.proto.type, name=fuel:get_name_with_temperature(), quality_proto=fuel.quality_proto}, line == recent, active)
+                    add({type=fuel.proto.type, name=fuel:get_name_with_temperature(), quality_proto=fuel.quality_proto}, line == recent, active, "consumed")
                 end
             end
         end
@@ -88,7 +89,7 @@ local flow_filters = {"all", "input", "output", "configured"}
 
 local function browser_state(player, factory)
     local state = lib.globals.ui_state(player)
-    if factory.adjustable_blocks then
+    if factory.adjustable_blocks or flow_scope(player, factory).class == "Floor" then
         state.block_flow_browsers = state.block_flow_browsers or {}
         local id = flow_scope(player, factory).id
         state.block_flow_browsers[id] = state.block_flow_browsers[id] or {factory_id=factory.id, open=false, search="", filter=1}
@@ -173,7 +174,7 @@ local function refresh_simplex_flows(player, factory, floor, parent)
     local row = parent.add{type="flow", direction="horizontal"}
     row.style.vertical_align = "center"
     row.add{type="label", caption={"fp.flow_choices"}, tooltip={scope.class == "Floor" and "fp.block_flow_choices_tt" or "fp.flow_choices_tt"}, style="bold_label"}
-    if factory.adjustable_blocks and floor.level > 1 then
+    if factory:supports_block_flows() and floor.level > 1 then
         local names, current = {}, floor
         while current and current.class == "Floor" and current.level > 1 do
             local representative = current.first
@@ -237,7 +238,12 @@ local function refresh_simplex_flows(player, factory, floor, parent)
         if not selected_item.active then editor.add{type="label", caption={"fp.flow_inactive"}} end
         local caption
         if not selected_item.active then caption={"fp.flow_inactive_tt"}
-        elseif factory.top_floor.solver_error then caption={"fp.flow_result_unavailable"}
+        elseif factory.top_floor.solver_error then
+            local policy = policies[selected_item.key]
+            if scope.class == "Floor" and selected_item.consumed and not selected_item.produced
+                    and (policy == "balance" or policy == "output") then
+                caption={"fp.block_flow_missing_input"}
+            else caption={"fp.flow_result_unavailable"} end
         else
             local input, output = external_balance(scope, selected_item.key)
             if input > 0 or output > 0 then
@@ -365,24 +371,6 @@ local function refresh_solver_bar(player)
     if ui_state.districts_view or factory == nil or not factory.valid then return end
     local floor = lib.context.get(player, "Floor")  ---@as Floor
 
-    if not factory.adjustable_blocks and factory.top_floor.solver == "simplex"
-            and not factory.archived and not factory:has_spatial_recipes() and not factory.space_context then
-        local compatibility = factory:get_simplex_compatibility()
-        if compatibility ~= "current" then
-            local migration = solver_flow.add{type="flow", direction="horizontal"}
-            migration.style.vertical_align = "center"
-            migration.add{type="label", caption={compatibility == "pending" and "fp.blocks_conversion_notice" or "fp.blocks_legacy_notice"},
-                tooltip={"fp.blocks_conversion_tt"}}
-            migration.add{type="button", caption={"fp.blocks_convert"}, tooltip={"fp.blocks_conversion_tt"},
-                tags={mod="fp", on_gui_click="convert_simplex_plan"}}
-            if compatibility == "pending" then
-                migration.add{type="button", caption={"fp.blocks_keep_legacy"},
-                    tags={mod="fp", on_gui_click="keep_legacy_simplex"}}
-            end
-            solver_frame.visible = true
-        end
-    end
-
     local status_flow = solver_flow.add{type="flow", direction="horizontal", visible=false}
     status_flow.style.vertical_align = "center"
     local label_error = status_flow.add{type="label", style="fp_label_solver"}  ---@type LuaGuiElement
@@ -407,7 +395,7 @@ local function refresh_solver_bar(player)
         solver_frame.visible = true
         return
     end
-    if not factory.archived and factory.top_floor.solver == "simplex" and floor.solver == "simplex" then
+    if not factory.archived and factory.top_floor.solver == "simplex" and (floor.solver == "simplex" or factory:supports_block_flows()) then
         local weights = floor.simplex_item_weights
         if next(weights) then
 
@@ -553,7 +541,7 @@ listeners.gui = {
             handler = function(player, _, event)
                 local factory = lib.context.get(player, "Factory")
                 local floor = lib.context.get(player, "Floor")
-                if not factory or not factory.adjustable_blocks then return end
+                if not factory or not factory:supports_block_flows() then return end
                 local state = lib.globals.ui_state(player)
                 state.block_flow_scopes = state.block_flow_scopes or {}
                 state.block_flow_scopes[factory.id .. ":" .. floor.id] = event.element.selected_index == 2 and "global" or "local"
@@ -579,26 +567,6 @@ listeners.gui = {
     },
     on_gui_click = {
         {
-            name = "convert_simplex_plan",
-            handler = function(player)
-                local factory = lib.context.get(player, "Factory")
-                if not factory or factory.archived or factory:has_spatial_recipes() or factory.space_context then return end
-                factory.simplex_compatibility = "current"
-                factory:set_adjustable_blocks(true)
-                solver.update(player, factory)
-                lib.gui.run_refresh(player, "production")
-            end
-        },
-        {
-            name = "keep_legacy_simplex",
-            handler = function(player)
-                local factory = lib.context.get(player, "Factory")
-                if not factory or factory.archived or factory.adjustable_blocks then return end
-                factory.simplex_compatibility = "legacy"
-                lib.gui.run_refresh(player, "solver_bar")
-            end
-        },
-        {
             name = "toggle_flow_browser",
             handler = function(player)
                 local factory = lib.context.get(player, "Factory")
@@ -610,22 +578,16 @@ listeners.gui = {
         },
         {
             name = "switch_simplex_flow",
-            handler = function(player, tags, event)
+            handler = function(player, tags)
                 local factory = lib.context.get(player, "Factory")
                 if not factory or factory.archived or not factory.adjustable_blocks and factory.top_floor.solver ~= "simplex" then return end
-                if event.button == defines.mouse_button_type.right then
-                    local state = lib.globals.ui_state(player)
-                    local selected = selected_flow(player, factory)
-                    if selected and selected.factory_id == factory.id and selected.item_key == tags.item_key then
-                        selected_flow(player, factory, nil, true)
-                    else
-                        selected_flow(player, factory, {factory_id=factory.id, item_key=tags.item_key}, true)
-                    end
-                    lib.gui.run_refresh(player, "solver_bar")
+                local selected = selected_flow(player, factory)
+                if selected and selected.factory_id == factory.id and selected.item_key == tags.item_key then
+                    selected_flow(player, factory, nil, true)
                 else
-                    local mode = (flow_scope(player, factory).simplex_flow_constraints or {})[tags.item_key]
-                    update_flow_choice(player, tags.item_key, mode == "balance" and "free" or "balance")
+                    selected_flow(player, factory, {factory_id=factory.id, item_key=tags.item_key}, true)
                 end
+                lib.gui.run_refresh(player, "solver_bar")
             end
         },
         {

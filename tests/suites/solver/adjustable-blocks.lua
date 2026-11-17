@@ -223,22 +223,23 @@ return {
         assert(f.adjustable_blocks and f.top_floor.solver=="simplex",
             "Choosing Simplex in a new plan always selects the common calculation")
         preferences.per_floor_solver=per_floor
-        -- An old plan keeps its calculation until the user explicitly converts it.
+        -- An existing proportional plan uses common calculation while it has local rules.
         local packed=f:pack(false)
         packed.adjustable_blocks=nil;packed.simplex_compatibility=nil
         local old=classes.Factory.unpack(packed);district:insert(old);old:validate(player)
-        assert(not old.adjustable_blocks and old.simplex_compatibility=="pending")
-        lib.context.set(player,old);lib.gui.run_refresh(player,"production")
-        assert(find("convert_simplex_plan") and find("keep_legacy_simplex"))
-        assert(not old.adjustable_blocks,"Opening an old plan does not convert it")
-        dispatch(find("keep_legacy_simplex"),defines.events.on_gui_click)
-        assert(old.simplex_compatibility=="legacy" and not old.adjustable_blocks)
-        assert(not find("keep_legacy_simplex"),"The compatibility decision is retained")
-        local retained=old:clone(player)
-        assert(retained.simplex_compatibility=="legacy" and not retained.adjustable_blocks)
-        dispatch(find("convert_simplex_plan"),defines.events.on_gui_click)
-        assert(old.adjustable_blocks and old.simplex_compatibility=="current")
-        assert(not find("convert_simplex_plan") and not find("choose_block_calculation"))
+        local old_block=old.top_floor.first
+        local function clear_rules(floor)
+            floor.simplex_flow_constraints={}
+            for child in floor:iterator({class="Floor"}) do clear_rules(child) end
+        end
+        clear_rules(old.top_floor)
+        lib.context.set(player,old);lib.context.set(player,old_block)
+        solver.update(player,old);lib.gui.run_refresh(player,"production")
+        assert(not old.adjustable_blocks and not find("convert_simplex_plan") and not find("keep_legacy_simplex"))
+        old_block:set_flow_constraint(key("electronic-circuit"),"output")
+        solver.update(player,old);assert(old.adjustable_blocks)
+        old_block:set_flow_constraint(key("electronic-circuit"),nil)
+        solver.update(player,old);assert(not old.adjustable_blocks)
         lib.context.set(player,f)
         lib.context.set(player,block);lib.gui.run_refresh(player,"production")
         if options.screenshots then
@@ -255,7 +256,7 @@ return {
                 root.visible=true;root.location={24,24}
                 script.on_nth_tick(24,function()
                     script.on_nth_tick(24,nil)
-                    assert(find("convert_simplex_plan") and find("keep_legacy_simplex"))
+                    assert(not find("convert_simplex_plan") and not find("keep_legacy_simplex"))
                     assert(not pending.adjustable_blocks and helpers.approx(target.amount,7))
                     game.take_screenshot{player=player,show_gui=true,force_render=true,
                         resolution={player.display_resolution.width,player.display_resolution.height},path="quality-ui/adjustable-block-conversion.png"}

@@ -249,6 +249,11 @@ function Factory:set_quantity_total(enabled, timescale)
     self:clear_solver_cache()
 end
 
+-- Spatial plans still use their dedicated per-floor calculation.
+function Factory:supports_block_flows()
+    return (self.top_floor.solver == "simplex" or self.adjustable_blocks) and not self.space_context and not self:has_spatial_recipes()
+end
+
 function Factory:get_simplex_compatibility()
     if not self.simplex_compatibility then
         self.simplex_compatibility = self.adjustable_blocks and "current" or "pending"

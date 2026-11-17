@@ -1053,14 +1053,71 @@ local function update_once(player, factory, flush_cache)
 end
 
 
+-- Retain rules referenced by any recipe in the block, including disabled recipes.
+-- Rebuild produced qualities from the force so a previously solved rate is unnecessary.
+local function clean_block_flows(player, factory)
+    local has_rules = false
+    local function visit(floor, collect)
+        local policies = floor.level > 1 and floor.simplex_flow_constraints or nil
+        local referenced = (collect or policies and next(policies)) and {} or nil
+        local function add(items, recipe)
+            for _, item in pairs(items) do
+                local name = recipe and recipe:get_name_with_temperature(item) or item.name
+                referenced[structures.pack_item{type=item.type, name=name, quality=item.quality}] = true
+            end
+        end
+        for line in floor:iterator() do
+            if line.class == "Floor" then
+                local child = visit(line, referenced ~= nil)
+                if referenced and child then
+                    for key in pairs(child) do referenced[key] = true end
+                end
+            elseif referenced then
+                local products, ingredients = quality.build(
+                    line.recipe, player.force, line.total_effects, factory.quality_future_mode)
+                add(products)
+                add(ingredients, line.recipe)
+                local fuel = line.machine.fuel
+                local burner = line.machine.proto.burner
+                if fuel and burner then
+                    local quality_name = fuel.quality_proto and fuel.quality_proto.name
+                    referenced[structures.pack_item{type=fuel.proto.type, name=fuel:get_name_with_temperature(),
+                        quality=quality_name}] = true
+                    if fuel.proto.burnt_result then
+                        referenced[structures.pack_item{type="item", name=fuel.proto.burnt_result, quality=quality_name}] = true
+                    end
+                    local spent = burner.produces_spent_fluid and (burner.spent_fluid or fuel.proto.spent_fluid)
+                    if spent then
+                        referenced[structures.pack_item{type="fluid",
+                            name=lib.temperature.name_with(spent.name, spent.temperature)}] = true
+                    end
+                end
+            end
+        end
+        if policies and referenced then
+            for key in pairs(policies) do
+                if not referenced[key] then policies[key] = nil end
+            end
+            has_rules = has_rules or next(policies) ~= nil
+        end
+        return referenced
+    end
+    visit(factory.top_floor, false)
+    return has_rules
+end
+
 -- Iterate the physical coefficients around the existing linear flow solver.
 -- Preview passes measure full target demand; the final pass enforces one platform's arrivals.
 function solver.update(player, factory, flush_cache)
     factory = factory or lib.context.get(player, "Factory")
     if not factory or not factory.valid then return end
     factory:migrate_asteroids(player)
-    if factory.adjustable_blocks and (factory:has_spatial_recipes() or factory.space_context) then
-        -- Spatial models retain their validated calculation until common solving supports them.
+    if factory.top_floor.solver == "simplex" then
+        local supports_blocks = factory:supports_block_flows()
+        local has_block_rules = supports_blocks and clean_block_flows(player, factory)
+        local common = supports_blocks and (factory:get_simplex_compatibility() == "current" or has_block_rules)
+        if (factory.adjustable_blocks == true) ~= common then factory:set_adjustable_blocks(common) end
+    elseif factory.adjustable_blocks and (factory.space_context or factory:has_spatial_recipes()) then
         factory:set_adjustable_blocks(false)
     end
     local sources = {}

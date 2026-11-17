@@ -98,12 +98,22 @@ function simplex_engine.solve_floor(factory_data, floor_id)
     local intermediates = solver.util.set.intersection(products, ingredients)  ---@type SolverSet
 
     local unconstrained_products = {}  ---@type SolverSet
-    if not factory_data.adjustable_blocks and (floor_data.quality_enabled or factory_data.platform_model) and floor_data.level == 1 and next(factory_data.products)
+    if (floor_data.quality_enabled or factory_data.platform_model) and floor_data.level == 1 and next(factory_data.products)
             and objective_vector.product == 0 then
         local targets = {}  ---@type SolverSet
         for _, item in pairs(factory_data.products) do targets[structures.pack_item(item)] = true end
+        -- A terminal surplus may cross only unrestricted block boundaries.
+        local scoped = {}
+        for id, subtree in pairs(subtrees) do
+            if id ~= floor_id then
+                for key in pairs(factory_data.floor_data_map[id].flow_constraints) do
+                    if subtree.products[key] then scoped[key] = true end
+                end
+            end
+        end
         for item_key in pairs(products) do
-            if not ingredients[item_key] and not targets[item_key] and not policies[item_key] then
+            if not scoped[item_key] and not ingredients[item_key] and not targets[item_key] and not policies[item_key]
+                    and not (factory_data.machine_products or {})[item_key] then
                 unconstrained_products[item_key] = true
             end
         end
@@ -148,7 +158,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
                     if not joined and (policy == "input" or not policy and subtree.ingredients[key]) then
                         tableau:add_transfer_variable(key, id, subtree.parent_scope, "in")
                     end
-                    if not joined and (policy == "output" or not policy and subtree.products[key]) then
+                    if not unconstrained_products[key] and not joined and (policy == "output" or not policy and subtree.products[key]) then
                         tableau:add_transfer_variable(key, id, subtree.parent_scope, "out")
                     end
                 end
