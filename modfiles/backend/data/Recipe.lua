@@ -3,12 +3,14 @@ local SimpleItem = require("backend.data.SimpleItem")
 local structures = require("backend.calculation.structures")
 
 ---@alias RecipeCatalysts { products: SimpleItem[], ingredients: SimpleItem[] }
+---@alias ResearchPackPreference {quality: string, accepted: table<string, true>?}
 
 ---@class Recipe: Object, ObjectMethods
 ---@field class "Recipe"
 ---@field parent Line
 ---@field proto FPRecipePrototype | FPPackedPrototype
 ---@field quality_proto FPQualityPrototype | FPPackedPrototype
+---@field research_packs table<string, ResearchPackPreference>?
 ---@field available boolean
 ---@field priority_item (FPItemPrototype | FPPackedPrototype)?
 ---@field temperatures table<string, float>
@@ -337,6 +339,7 @@ end
 ---@field proto FPPackedPrototype
 ---@field priority_item FPPackedPrototype?
 ---@field temperatures table<string, float>
+---@field research_packs table<string, ResearchPackPreference>?
 
 ---@param full boolean
 ---@return PackedRecipe packed_self
@@ -345,6 +348,7 @@ function Recipe:pack(full)
         class = self.class,
         proto = prototyper.util.simplify_prototype(self.proto, nil),
         quality_proto = prototyper.util.simplify_prototype(self.quality_proto, nil),
+        research_packs = self.research_packs and lib.flib.deep_copy(self.research_packs),
         priority_item = (self.priority_item) and
             prototyper.util.simplify_prototype(self.priority_item, "type") or nil,
         temperatures = lib.flib.shallow_copy(self.temperatures)
@@ -358,6 +362,7 @@ local function unpack(packed_self, parent)
     -- Prototypes are unpacked at validate
     local unpacked_self = init(parent, packed_self.proto, packed_self.quality_proto)
     unpacked_self.priority_item = packed_self.priority_item
+    unpacked_self.research_packs = packed_self.research_packs and lib.flib.deep_copy(packed_self.research_packs)
 
     -- Will be automatically unpacked by the validation process
     unpacked_self.temperatures = packed_self.temperatures
@@ -374,6 +379,27 @@ function Recipe:validate(player)
     self.quality_proto = prototyper.util.validate_prototype_object(
         self.quality_proto or defaults.get_fallback("qualities").proto, nil)
     self.valid = self.valid and not self.quality_proto.simplified
+
+    if self.valid and self.research_packs then
+        local packs = {}
+        if self.proto.quality_kind == "research" and type(self.research_packs) == "table" then
+            for _, ingredient in ipairs(self.proto.ingredients) do
+                local preference = self.research_packs[ingredient.name]
+                if type(preference) == "table" then
+                    local selected = type(preference.quality) == "string" and prototypes.quality[preference.quality]
+                    local base = selected and selected.name or self.quality_proto.name
+                    local accepted = {}
+                    for name, enabled in pairs(type(preference.accepted) == "table" and preference.accepted or {}) do
+                        if enabled == true and type(name) == "string" and name ~= base and prototypes.quality[name] then
+                            accepted[name] = true
+                        end
+                    end
+                    packs[ingredient.name] = {quality=base, accepted=next(accepted) and accepted or nil}
+                end
+            end
+        end
+        self.research_packs = next(packs) and packs or nil
+    end
 
     if self.valid then self:refresh_availability(player.force--[[@as LuaForce]]) end
 

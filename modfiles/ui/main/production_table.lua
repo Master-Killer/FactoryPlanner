@@ -175,10 +175,10 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
     local tags = {mod="fp", on_gui_click="act_on_line_recipe", line_id=line_object.id, on_gui_hover="set_tooltip",
         context="production_table", flags=flags}
     local button = parent_flow.add{type="sprite-button", tags = tags, sprite=recipe_proto.sprite, style=style,
-        quality=relevant_line.recipe.quality_proto.name,
+        quality=not flags.technology and relevant_line.recipe.quality_proto.name or nil,
         mouse_button_filter={"left-and-right"}, raise_hover_events=true}
     metadata.tooltips[button.index] = tooltip
-    if #storage.prototypes.qualities > 1 and recipe_proto.can_set_quality
+    if not flags.technology and #storage.prototypes.qualities > 1 and recipe_proto.can_set_quality
         and relevant_line:can_improve_quality() then
         local selector = parent_flow.add{type="choose-elem-button", elem_type="quality",
             elem_value=relevant_line.recipe.quality_proto.name, style="fp_sprite-button_inset",

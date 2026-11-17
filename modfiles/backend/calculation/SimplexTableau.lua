@@ -154,6 +154,27 @@ function SimplexTableau:add_transfer_variable(item, scope_id, parent_scope_id, d
     end
 end
 
+-- Each substitute uses its own item balance and offsets the laboratory's primary demand.
+function SimplexTableau:add_research_substitutes(line, base, alternatives)
+    local demand = self:_add_row("research-demand;" .. line.id .. ";" .. base)
+    local slack = self:_add_column(pack_slack_variable(demand + 1))
+    self.matrix[slack][demand] = 1
+    self.matrix[self.cols[pack_line_variable(line.id)]][demand] = -line.ingredients[base]
+    self.research_swaps = self.research_swaps or {}
+    for item, equivalent in pairs(alternatives) do
+        local key = "research;" .. (#self.matrix + 1)
+        local column = self:_add_column(key, 10 * equivalent)
+        local base_key = self:item_row_key(base, line.scope_id)
+        local item_key = self:item_row_key(item, line.scope_id)
+        local base_row = self.rows[base_key] or self:_add_row(base_key)
+        local item_row = self.rows[item_key] or self:_add_row(item_key)
+        self.matrix[column][base_row] = equivalent
+        self.matrix[column][item_row] = -1
+        self.matrix[column][demand] = equivalent
+        self.research_swaps[key] = {id=line.id, base=base, item=item, equivalent=equivalent}
+    end
+end
+
 --- Adds a slack variable to the inequality constraint of the given item
 ---@param item SolverItemKey
 ---@param flow ItemFlow
@@ -527,6 +548,7 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
     end
 
     -- Interpret the result
+    local research_deltas = {}
     for row, key in pairs(basic) do
         local amount = (x_vector[row] or 0) * column_scales[self.cols[key]]
         if amount > (preserve_small_values and 0 or MAGIC_NUMBERS.margin_of_error) then
@@ -537,6 +559,12 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
                     id = id,
                     machine_amount = amount
                 }
+            elseif var_unpacked[1] == "research" then
+                local swap = self.research_swaps[key]
+                local delta = research_deltas[swap.id] or {}
+                delta[swap.base] = (delta[swap.base] or 0) - amount * swap.equivalent
+                delta[swap.item] = (delta[swap.item] or 0) + amount
+                research_deltas[swap.id] = delta
             elseif var_unpacked[1] == "item" then
                 local item_key = var_unpacked[2]  ---@as SolverItemKey
 
@@ -548,6 +576,9 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
                 end
             end
         end
+    end
+    for id, delta in pairs(research_deltas) do
+        if result.line_result_map[id] then result.line_result_map[id].research_delta = delta end
     end
 
     structures.map.reduce_items(result.products, result.ingredients, true)

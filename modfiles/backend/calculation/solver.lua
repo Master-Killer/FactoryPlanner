@@ -124,6 +124,7 @@ end
 ---@field fuel_item SolverItem?
 ---@field priority_item SolverItem?
 ---@field machine_requirement MachineRequirement?
+---@field research_alternatives table<SolverItemKey, table<SolverItemKey, number>>?
 
 --- Applies all effects on the machine of the line and returns how many
 --- products/ingredients are produced/consumed per second by one machine
@@ -349,6 +350,28 @@ local function generate_line_data(player, factory, line, requirement, quality_en
     -- Needed to reduce looped fuel + safeguard
     structures.map.reduce_items(products, ingredients)
 
+    local research_alternatives
+    if recipe_proto.quality_kind == "research" and line.recipe.research_packs then
+        for _, item in ipairs(line.recipe.ingredients) do
+            local preference = line.recipe.research_packs[item.name]
+            if preference and preference.accepted then
+                local pack = prototypes.item[item.name]
+                local base = structures.pack_item(item)
+                for name in pairs(preference.accepted) do
+                    local alternative = prototypes.quality[name]
+                    if alternative and name ~= item.quality and (factory.quality_future_mode or force.is_quality_unlocked(name))
+                            and (ingredients[base] or 0) > 0 then
+                        local key = structures.pack_item{type="item", name=item.name, quality=name}
+                        research_alternatives = research_alternatives or {}
+                        research_alternatives[base] = research_alternatives[base] or {}
+                        research_alternatives[base][key] = quality.science_capacity(pack, alternative)
+                            / quality.science_capacity(pack, prototypes.quality[item.quality])
+                    end
+                end
+            end
+        end
+    end
+
     return {
         id = line.id,
         floor_id = line.parent.id,
@@ -358,6 +381,7 @@ local function generate_line_data(player, factory, line, requirement, quality_en
         fuel_item = fuel_item,
         priority_item = priority_item,
         machine_requirement = requirement,
+        research_alternatives = research_alternatives,
     }  ---@type LineData
 end
 
@@ -378,6 +402,7 @@ end
 ---@field id ObjectID
 ---@field machine_amount number
 ---@field is_invalid boolean?
+---@field research_delta SolverMap? Absolute changes to ingredient rates on the solved floor.
 
 ---@param factory_data FactoryData
 ---@param floor_id ObjectID
@@ -493,6 +518,7 @@ end
 ---@field ingredients SolverItem[]
 ---@field floor_data_map FloorDataMap
 ---@field line_data_map LineDataMap
+---@field optional_research_inputs SolverSet
 
 --- Returns a table containing all the data needed to run the calculations for the given factory
 ---@param player LuaPlayer
@@ -522,6 +548,17 @@ local function generate_factory_data(player, factory)
     end
 
     local products, ingredients = get_factory_items(factory)
+    local optional_research_inputs = {}
+    if #ingredients > 0 then
+        local ordinary = {}
+        for _, data in pairs(line_data_map) do
+            for key in pairs(data.ingredients) do ordinary[key] = true end
+            for _, choices in pairs(data.research_alternatives or {}) do
+                for key in pairs(choices) do optional_research_inputs[key] = true end
+            end
+        end
+        for key in pairs(ordinary) do optional_research_inputs[key] = nil end
+    end
     local machine_products = {}
     if factory.adjustable_blocks then
         for item in factory:iterator({category="product"}) do
@@ -544,6 +581,7 @@ local function generate_factory_data(player, factory)
         platform_preview_fixed = factory._platform_solution and factory._platform_solution.preview and fixed_propulsion,
         products = products,
         ingredients = ingredients,
+        optional_research_inputs = optional_research_inputs,
         floor_data_map = floor_data_map,
         line_data_map = line_data_map,
     }  ---@type FactoryData
@@ -693,6 +731,9 @@ local function update_line(line_id, line_data, result, scale_factor)
 
         product_result = scale_item_map(line_data.products, machine_amount)
         ingredient_result = scale_item_map(line_data.ingredients, machine_amount)
+        for key, amount in pairs(result.research_delta or {}) do
+            structures.map.add(ingredient_result, structures.unpack_item(key), amount * scale_factor, true)
+        end
 
         -- Update the fuel
         if line_data.fuel_item then
@@ -860,6 +901,7 @@ function solver.uses_quality(factory)
                     if floor_uses_quality(line) then return true end
                 elseif (line.machine.ammo_quality and line.machine.ammo_quality ~= "normal")
                     or (line.recipe.quality_proto and line.recipe.quality_proto.name ~= "normal")
+                    or next(line.recipe.research_packs or {})
                     or (line.machine.fuel and line.machine.fuel.quality_proto and line.machine.fuel.quality_proto.name ~= "normal")
                     or (line.total_effects and line.total_effects.quality ~= 0) then return true end
                 if line.class == "Line" and line.recipe.proto.has_quality_rules then
@@ -980,6 +1022,12 @@ local function update_once(player, factory, flush_cache)
                     and not player.force.is_quality_unlocked(line.machine.fuel.quality_proto.name))) then
                     quality_problem = "quality_locked"
                 end
+                if line.class == "Line" and not factory.quality_future_mode
+                        and (not factory.adjustable_blocks or factory_data.line_data_map[line.id]) then
+                    for _, preference in pairs(line.recipe.research_packs or {}) do
+                        if not player.force.is_quality_unlocked(preference.quality) then quality_problem = "quality_locked" end
+                    end
+                end
             end
         end
         inspect(factory.top_floor)
@@ -1042,7 +1090,8 @@ local function update_once(player, factory, flush_cache)
             and not factory.top_floor.solver_error then
         for product in factory:iterator() do
             local target = product:get_defined_amount()
-            if product.active and target and product.amount < target - math.abs(target) * MAGIC_NUMBERS.margin_of_error then
+            if product.active and target and product.amount < target - math.abs(target) * MAGIC_NUMBERS.margin_of_error
+                    and (product.category == "product" or not factory_data.optional_research_inputs[structures.pack_item(product)]) then
                 factory.top_floor.solver_error = (next(factory.simplex_flow_constraints or {})
                     or factory.adjustable_blocks and not uses_quality)
                     and "flow_target_unsatisfied" or has_collection and "spatial_target_unsatisfied" or "quality_target_unsatisfied"
@@ -1077,6 +1126,12 @@ local function clean_block_flows(player, factory)
                     line.recipe, player.force, line.total_effects, factory.quality_future_mode)
                 add(products)
                 add(ingredients, line.recipe)
+                for name, preference in pairs(line.recipe.research_packs or {}) do
+                    for accepted in pairs(preference.accepted or {}) do
+                        local key = structures.pack_item{type="item", name=name, quality=accepted}
+                        referenced[key] = true
+                    end
+                end
                 local fuel = line.machine.fuel
                 local burner = line.machine.proto.burner
                 if fuel and burner then

@@ -171,6 +171,11 @@ local function attempt_adding_line(player, recipe_id, modal_data, skip_update)
             end
         end
     end
+    if recipe_proto.quality_kind == "research" and modal_data.production_type == "consume" and requested_quality ~= "normal" then
+        local requested = prototyper.util.find("items", modal_data.product_id, modal_data.category_id)
+        line.recipe.research_packs = {[requested.name]={quality=requested_quality}}
+        selected_quality = "normal"
+    end
     line.recipe.quality_proto = prototyper.util.find("qualities", selected_quality)
 
     -- If finding a machine fails, this line is invalid

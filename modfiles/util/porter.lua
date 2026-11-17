@@ -37,8 +37,18 @@ function _porter.generate_export_string(factories)
         factories = {}
     }
 
+    local function has_research_packs(floor)
+        for _, line in ipairs(floor.lines) do
+            if line.class == "Floor" then
+                if has_research_packs(line) then return true end
+            elseif line.recipe.research_packs then return true end
+        end
+        return false
+    end
     for _, factory in pairs(factories) do
-        table.insert(export_table.factories, factory:pack(false))
+        local packed = factory:pack(false)
+        if has_research_packs(packed.top_floor) then export_table.quality_schema = 4 end
+        table.insert(export_table.factories, packed)
     end
 
     return _porter.pack_export_string(export_table)  ---@as ExportString
@@ -58,7 +68,8 @@ function _porter.process_export_string(player, export_string)
     end) then return nil, "decoding_failure" end
     ---@cast export_table ExportTable
 
-    if export_table.quality_schema ~= nil and export_table.quality_schema ~= 1 and export_table.quality_schema ~= 2 and export_table.quality_schema ~= 3 then
+    local schema = export_table.quality_schema
+    if schema ~= nil and schema ~= 1 and schema ~= 2 and schema ~= 3 and schema ~= 4 then
         return nil, "quality_schema_unsupported"
     end
 

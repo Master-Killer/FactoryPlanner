@@ -3,6 +3,10 @@ local generator_util = require("backend.handlers.generator_util")
 
 local quality = {}
 
+function quality.science_capacity(pack, quality_proto)
+    return pack.get_durability(quality_proto) or pack.science_capacity * quality_proto.science_capacity_multiplier
+end
+
 local function quality_name(value)
     return type(value) == "string" and value or value and value.name
 end
@@ -80,12 +84,12 @@ function quality.build(recipe, force, effects, future_mode)
         if item.type == "item" then
             item.quality = (native and native.get_ingredient_quality(index, configured) or configured).name
             if recipe.proto.quality_kind == "research" then
+                local preference = recipe.research_packs and recipe.research_packs[item.name]
+                local base = preference and prototypes.quality[preference.quality] or configured
                 local pack = prototypes.item[item.name]
-                local normal_capacity = pack.get_durability("normal")
-                    or pack.science_capacity * prototypes.quality.normal.science_capacity_multiplier
-                local capacity = pack.get_durability(configured)
-                    or pack.science_capacity * configured.science_capacity_multiplier
-                item.amount = item.amount * normal_capacity / capacity
+                item.quality = base.name
+                item.amount = item.amount * quality.science_capacity(pack, prototypes.quality.normal)
+                    / quality.science_capacity(pack, base)
             end
         end
         ingredients[#ingredients + 1] = item

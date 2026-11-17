@@ -1,8 +1,11 @@
+local research_packs = require("ui.dialogs.research_packs")
+
 ---@class MachineDialogModalData: ModuleConfiguratorModalData
 ---@field machine_id ObjectID
 ---@field object Machine
 ---@field machine_backup Machine
 ---@field beacon_backup Beacon
+---@field research_pack_rows table<string, ResearchPackRow>?
 
 -- ** LOCAL UTIL **
 ---@param parent_flow LuaGuiElement
@@ -253,7 +256,9 @@ local function open_machine_dialog(player, modal_data)
 
     -- Input quality stays editable here when its direct table control is hidden.
     local recipe = modal_data.line.recipe
-    if not modal_data.line:can_improve_quality() and recipe.proto.can_set_quality
+    if recipe.proto.quality_kind == "research" and #storage.prototypes.qualities > 1 then
+        research_packs.add(player, modal_data)
+    elseif not modal_data.line:can_improve_quality() and recipe.proto.can_set_quality
         and #storage.prototypes.qualities > 1 then
         local flow = content_frame.add{type="flow", direction="horizontal"}
         flow.style.vertical_align = "center"
@@ -323,6 +328,7 @@ local function close_machine_dialog(player, action)
     local machine, line = modal_data.object, modal_data.line
 
     if action == "submit" then
+        if modal_data.research_pack_rows then research_packs.apply(modal_data) end
         if modal_data.modal_elements.platform_axis then
             machine.platform_free_axis = ({"speed", "width", "length", "fixed"})[modal_data.modal_elements.platform_axis.selected_index]
             for _, name in ipairs{"width", "length", "mass", "speed"} do
@@ -362,7 +368,8 @@ end
 local listeners = {}  ---@type ListenerDefinitions
 
 listeners.gui = {
-    on_gui_selection_state_changed = {{name="platform_axis", handler=function(player)
+    on_gui_selection_state_changed = {{name="refresh_research_pack", handler=research_packs.refresh},
+        {name="platform_axis", handler=function(player)
         local elements = lib.globals.modal_elements(player)
         local axis = ({"speed", "width", "length", "fixed"})[elements.platform_axis.selected_index]
         local modal_data = lib.globals.modal_data(player)
@@ -381,6 +388,7 @@ listeners.gui = {
         }
     },
     on_gui_click = {
+        {name="toggle_research_pack", handler=research_packs.toggle},
         {
             name = "configure_collection",
             handler = function(player, tags)
@@ -393,6 +401,7 @@ listeners.gui = {
         }
     },
     on_gui_checked_state_changed = {
+        {name="refresh_research_pack_acceptance", handler=research_packs.refresh},
         {
             name = "machine_checkbox_all",
             handler = refresh_defaults_buttons

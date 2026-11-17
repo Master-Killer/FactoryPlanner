@@ -6,6 +6,12 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.42
+Date: 17. 11. 2026
+  Features:
+    - Choose an independent production quality for each science pack and use selected alternative qualities already supplied by the plan.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.41
 Date: 17. 11. 2026
   Changes:

@@ -28,12 +28,24 @@ local objective_vector = {
 ---@param factory_data FactoryData
 ---@param floor_id ObjectID
 ---@return FloorResult?
-function simplex_engine.solve_floor(factory_data, floor_id)
+local function solve_floor(factory_data, floor_id, baseline)
     local relevant_line_data = {}  ---@type LineData[]
     local products = {}  ---@type SolverSet
     local ingredients = {}  ---@type SolverSet
     local floor_data = factory_data.floor_data_map[floor_id]
     local policies = floor_data.flow_constraints or {}
+    local accepted, eligible, swaps, explicit_inputs = {}, {}, {}, {}
+    if baseline then
+        for _, item in ipairs(factory_data.ingredients) do
+            if floor_data.level == 1 and item.amount > 0 then
+                local key = structures.pack_item(item)
+                local policy = policies[key]
+                if policy ~= "balance" and policy ~= "output" then
+                    eligible[key], explicit_inputs[key] = true, item.amount
+                end
+            end
+        end
+    end
 
     ---@param key SolverItemKey
     ---@param direction FlowDirection
@@ -77,6 +89,9 @@ function simplex_engine.solve_floor(factory_data, floor_id)
                 table.insert(relevant_line_data, line)
                 for key in pairs(line.products) do subtree.products[key] = true end
                 for key in pairs(line.ingredients) do subtree.ingredients[key] = true end
+                if baseline and baseline.line_result_map[line_id] then
+                    for key in pairs(line.products) do eligible[key] = true end
+                end
             end
         end
     end
@@ -84,6 +99,27 @@ function simplex_engine.solve_floor(factory_data, floor_id)
 
     -- Do not continue if the floor is empty
     if not next(relevant_line_data) then return end
+
+    if baseline then
+        local function register(scope, key)
+            subtrees[scope].ingredients[key] = true
+            if subtrees[scope].parent_scope then register(subtrees[scope].parent_scope, key) end
+        end
+        for _, line in ipairs(relevant_line_data) do
+            for base, choices in pairs(line.research_alternatives or {}) do
+                for key, equivalent in pairs(choices) do
+                    if eligible[key] then
+                        swaps[line.id] = swaps[line.id] or {}
+                        swaps[line.id][base] = swaps[line.id][base] or {}
+                        swaps[line.id][base][key] = equivalent
+                        accepted[key], ingredients[key] = true, true
+                        register(line.scope_id or floor_id, key)
+                    end
+                end
+            end
+        end
+        if not next(swaps) then return baseline end
+    end
 
     -- Populate the item sets based on the line data
     for _, line_data in pairs(relevant_line_data) do
@@ -146,6 +182,9 @@ function simplex_engine.solve_floor(factory_data, floor_id)
             end
             tableau:add_line_variable(constrained)
         else tableau:add_line_variable(line_data) end
+        for base, choices in pairs(swaps[line_data.id] or {}) do
+            tableau:add_research_substitutes(line_data, base, choices)
+        end
     end
 
     if factory_data.adjustable_blocks then
@@ -180,6 +219,10 @@ function simplex_engine.solve_floor(factory_data, floor_id)
 
         local import_allowed = policy and (policy == "free" or policy == "input")
             or not policy and ingredients[item_key]
+        -- Only configured input amounts or already required imports can supply substitute qualities.
+        local import_limit = accepted[item_key] and math.max(0, (baseline.ingredients[item_key] or 0)
+            - (explicit_inputs[item_key] or 0))
+        if import_limit == 0 then import_allowed = false end
         local item = structures.unpack_item(item_key)
         if (floor_data.level == 1 or products[item_key]) and item.type == "entity" and (item.name:match("^custom%-platform%-") and item.name ~= "custom-platform-capacity"
             or item.name == "custom-thrust" and factory_data.platform_model and not factory_data.platform_preview_fixed and products[item_key]) then import_allowed = false end
@@ -187,6 +230,7 @@ function simplex_engine.solve_floor(factory_data, floor_id)
             local objective = item_cost(item_key, "in") * (intermediates[item_key]
                 and objective_vector.intermediate_in or objective_vector.ingredient)
             tableau:add_item_variable(item_key, "import", objective)
+            if import_limit then tableau:add_item_constraint(item_key, "import", "<=", import_limit) end
         end
     end
 
@@ -212,7 +256,8 @@ function simplex_engine.solve_floor(factory_data, floor_id)
             local item_key = structures.pack_item(item)
             local policy = policies[item_key]
             if ingredients[item_key] and policy ~= "balance" and policy ~= "output" then
-                local objective = item_cost(item_key, "in") * objective_vector.limited_ingredient
+                local optional = (factory_data.optional_research_inputs or {})[item_key]
+                local objective = optional and 0 or item_cost(item_key, "in") * objective_vector.limited_ingredient
                 tableau:add_item_variable(item_key, "input", objective)
                 tableau:add_item_constraint(item_key, "input", item.name == "custom-platform-capacity" and "==" or "<=", item.amount, objective)
             end
@@ -229,6 +274,17 @@ function simplex_engine.solve_floor(factory_data, floor_id)
         -- Artificially limit the top line to one machine so we get a solution for this subfloor
         local _, line_data = next(relevant_line_data)  ---@cast line_data -nil
         tableau:add_line_constraint(line_data.id, "==", 1, objective_vector.target_machine, line_data.collection_capacity)
+    end
+
+    if baseline then
+        -- Keep existing supply and research demand as ceilings when redirecting optional packs.
+        for index, line in ipairs(relevant_line_data) do
+            local fixed = floor_data.level == 1 and line.machine_requirement or floor_data.level > 1 and index == 1
+            if not fixed and (swaps[line.id] or next(solver.util.set.intersection(line.products, accepted))) then
+                local previous = baseline.line_result_map[line.id]
+                tableau:add_line_constraint(line.id, "<=", previous and previous.machine_amount or 0)
+            end
+        end
     end
 
     -- Solve the tableau
@@ -248,6 +304,26 @@ function simplex_engine.solve_floor(factory_data, floor_id)
         end
     end
     return result
+end
+
+function simplex_engine.solve_floor(factory_data, floor_id)
+    local baseline = solve_floor(factory_data, floor_id)
+    if baseline and baseline.status == "solved" then
+        local function has_alternatives(id)
+            for _, line_id in ipairs(factory_data.floor_data_map[id].line_ids) do
+                local line = factory_data.line_data_map[line_id]
+                if factory_data.adjustable_blocks and factory_data.floor_data_map[line_id] then
+                    if has_alternatives(line_id) then return true end
+                elseif line.research_alternatives then return true end
+            end
+            return false
+        end
+        if has_alternatives(floor_id) then
+            local mixed = solve_floor(factory_data, floor_id, baseline)
+            if mixed.status == "solved" then return mixed end
+        end
+    end
+    return baseline
 end
 
 -- Recover net block exchanges from the solved recipe rates, cancelling opposite transfers.
@@ -278,6 +354,9 @@ function simplex_engine.solve_plan(factory_data, root_id)
                         for key, amount in pairs(factory_data.line_data_map[line_id][category]) do
                             structures.map.add(result[category], structures.unpack_item(key, amount * count))
                         end
+                    end
+                    for key, amount in pairs(line_result and line_result.research_delta or {}) do
+                        structures.map.add(result.ingredients, structures.unpack_item(key, amount), nil, true)
                     end
                 end
             end

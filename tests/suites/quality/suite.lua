@@ -18,6 +18,7 @@ return {{name="normal", ticks=600, cases={
     testQualityActions=require("suite.actions"),
     testQualityTotalQuantities=require("suite.quantity-total"),
     testQualityResearch=require("suite.research"),
+    testQualityResearchPacks=require("suite.research-packs"),
     testTechnologySelector=require("suite.technology"),
     testQualityExchanges=require("suite.exchanges"),
     testQualitySatisfaction=require("suite.satisfaction"),
