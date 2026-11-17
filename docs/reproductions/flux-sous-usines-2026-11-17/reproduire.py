@@ -8,6 +8,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--graphics',choices=['project-surplus','baseline','add-belt','add-inserter','add-belt-gear-input','add-inserter-gear-input','right-belt','left-belt','add-belt-provider','add-inserter-provider'])
     parser.add_argument('--quality',choices=['first','second'])
+    parser.add_argument('--max-quality',choices=['all','rare'],default='all')
     parser.add_argument('--archive',type=Path,default=ROOT/'.git/quality-validation/artifacts/factoryplanner_2.2.39.zip')
     args=parser.parse_args()
     executable=Path(os.environ.get('FACTORIO','/Users/francoisdevemy/Applications/Factorio 2.1/underlying 2.1.app/Contents/MacOS/factorio')).resolve()
@@ -20,7 +21,7 @@ def main():
     (probe/'info.json').write_text(json.dumps({'name':'factoryplanner-test','version':'2.1.0','title':'Flow reproduction','author':'test','factorio_version':'2.1','dependencies':['factoryplanner','space-age']}))
     shutil.copy2(HERE/('qualite.lua' if args.quality else 'runner.lua'),probe/'runner.lua')
     (probe/'exchange.lua').write_text('return '+json.dumps((HERE/('plan-qualite-2.txt' if args.quality=='second' else 'plan-qualite.txt' if args.quality else 'plan.txt')).read_text().strip())+'\n')
-    (probe/'options.lua').write_text('return {benchmark=true,graphics='+str(bool(args.graphics)).lower()+',variant='+json.dumps(args.graphics or '')+'}\n')
+    (probe/'options.lua').write_text('return {benchmark=true,graphics='+str(bool(args.graphics)).lower()+',variant='+json.dumps(args.graphics or '')+',max_quality='+json.dumps(args.max_quality)+'}\n')
     (mods/'mod-list.json').write_text(json.dumps({'mods':[{'name':name,'enabled':True} for name in ['base','quality','recycler','space-age','elevated-rails','factoryplanner','factoryplanner-test']]}))
     userdata=workspace/'user-data';userdata.mkdir()
     config=workspace/'config.ini'
@@ -44,7 +45,7 @@ def main():
             ('Méthode : un import, capture graphique native.' if args.graphics else 'Méthode : export fourni importé à neuf, trois répétitions par variante ; mêmes prototypes officiels et mêmes recherches débloquées. Les observations du témoin utilisent ensuite la même usine pour construire un contrôle de faisabilité.')+' Aucune durée de performance n’est mesurée.', '',
             '| Variante | Répétition | Statut | Objectif calculé / demandé |', '| --- | ---: | --- | ---: |']
         for rec in records:lines.append(f'| {rec["variant"]} | {rec["sample"]} | {rec["status"]} | {rec["target"]:.6g} / {rec["expected"]:.6g} |')
-        lines+=['',f'Archive : `{args.archive}`.',f'Preuves : `{workspace}`.']
+        lines+=['',f'Qualité maximale : `{args.max_quality}`.',f'Archive : `{args.archive}`.',f'Preuves : `{workspace}`.']
         (workspace/'rapport.md').write_text('\n'.join(lines)+'\n')
         print((workspace/'rapport.md').read_text())
         return
@@ -60,7 +61,7 @@ def main():
         assert len({(x['status'],x['target']) for x in group})==1
         lines.append(f'| {variant} | {rec["status"]} ({len(group)}/{len(group)}) | {rec["target"]:.6g} / {rec["expected"]:.6g} | '
             f'{rec["inputs"].get("iron-gear-wheel",0):.6g} | {rec["provider_gear_output"]:.6g} | {rec["global_gear_input"]:.6g} |')
-    lines+=['',f'Archive : `{args.archive}`.',f'SHA-256 : `{hashlib.sha256(args.archive.read_bytes()).hexdigest()}`.',f'Preuves : `{workspace}`.']
+    lines+=['',f'Qualité maximale : `{args.max_quality}`.',f'Archive : `{args.archive}`.',f'SHA-256 : `{hashlib.sha256(args.archive.read_bytes()).hexdigest()}`.',f'Preuves : `{workspace}`.']
     (workspace/'rapport.md').write_text('\n'.join(lines)+'\n')
     print((workspace/'rapport.md').read_text())
 if __name__=='__main__':main()

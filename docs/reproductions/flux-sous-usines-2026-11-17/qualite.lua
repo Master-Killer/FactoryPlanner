@@ -78,6 +78,16 @@ local function scan(floor,callback)
         if line.class=='Floor' then scan(line,callback) else callback(line) end
     end
 end
+local function setup(player)
+    player.force.research_all_technologies()
+    if options.max_quality=='rare' then
+        player.force.technologies['epic-quality'].researched=false
+        player.force.technologies['legendary-quality'].researched=false
+        assert(not player.force.is_quality_unlocked('epic'))
+        assert(not player.force.is_quality_unlocked('legendary'))
+        assert(player.force.is_quality_unlocked('rare'))
+    end
+end
 local function fresh(player)
     local imported,err=lib.porter.process_export_string(player,exchange);assert(imported,err)
     local f=imported.factories[1];assert(f.valid)
@@ -119,7 +129,7 @@ local function solve(player,f,variant,sample)
         if item.proto.name=='iron-ore' then ores[item.quality_proto and item.quality_proto.name or 'normal']=item.amount end
     end
     local result={variant=variant,sample=sample,status=f.top_floor.solver_error or 'solved',target=f.first.amount,
-        expected=f.first:get_defined_amount(),ores=ores,mines=mines,common=f.adjustable_blocks,version=script.active_mods.factoryplanner}
+        expected=f.first:get_defined_amount(),ores=ores,mines=mines,common=f.adjustable_blocks,future=f.quality_future_mode,unlocked={rare=player.force.is_quality_unlocked('rare'),epic=player.force.is_quality_unlocked('epic'),legendary=player.force.is_quality_unlocked('legendary')},version=script.active_mods.factoryplanner}
     log('FP_QUALITY_REPRO '..helpers.table_to_json(result))
     return result
 end
@@ -127,7 +137,7 @@ return function()
     if options.graphics then
         script.on_nth_tick(20,function()
             script.on_nth_tick(20,nil)
-            local player=game.players[1];player.force.research_all_technologies()
+            local player=game.players[1];setup(player)
             local f=fresh(player);project_surplus=options.variant=="project-surplus"
             solve(player,f,options.variant,1)
             main_dialog.rebuild(player,false);lib.gui.run_refresh(player,"all")
@@ -140,8 +150,9 @@ return function()
         end)
         return
     end
-    local player=game.players[1];player.force.research_all_technologies()
+    local player=game.players[1];setup(player)
     local variants={'baseline','without-quality','plates-two','plates-all','explicit-ore-output','project-surplus','legacy'}
+    if options.max_quality=='rare' then variants={'baseline','without-quality','plates-two','explicit-ore-output','project-surplus','legacy'} end
     for _,variant in ipairs(variants) do
         for sample=1,3 do
             local f=fresh(player)
@@ -149,7 +160,7 @@ return function()
             elseif variant=='plates-two' then add_plates(player,f,false)
             elseif variant=='plates-all' then add_plates(player,f,true)
             elseif variant=='explicit-ore-output' then
-                for _,q in ipairs{'uncommon','rare','epic','legendary'} do f:set_flow_constraint('item@'..#q..':'..q..'/iron-ore','output') end
+                for _,q in ipairs(options.max_quality=='rare' and {'uncommon','rare'} or {'uncommon','rare','epic','legendary'}) do f:set_flow_constraint('item@'..#q..':'..q..'/iron-ore','output') end
             elseif variant=='legacy' then f:set_adjustable_blocks(false);f.simplex_compatibility='legacy' end
             project_surplus=variant=="project-surplus"
             solve(player,f,variant,sample)
@@ -164,6 +175,9 @@ return function()
     project_surplus=false
     remove_quality(f)
     local plain=solve(player,f,'witness-plain',1)
+    project_surplus=true
+    solve(player,f,'witness-plain-projected',1)
+    project_surplus=false
     helpers.write_file('quality/witness-meta.json',helpers.table_to_json{original=original,plain=plain},false)
     log('FP_QUALITY_REPRO_PASS')
 end

@@ -1,6 +1,7 @@
 ---@diagnostic disable
 local options=require('__factoryplanner-test__.options')
 local exchange=require('__factoryplanner-test__.exchange')
+local production_handlers=require('__factoryplanner__.ui.main.production_handler')
 local District=require('__factoryplanner__.backend.data.District')
 local structures=require('__factoryplanner__.backend.calculation.structures')
 local function find(root,action,predicate)
@@ -99,7 +100,25 @@ end
 local function run_case(player,variant,sample)
     local factory,floor=fresh(player)
     snapshot(factory,floor,variant,sample,'before')
-    if variant=='right-belt' or variant=='left-belt' or variant=='right-inserter' or variant=='left-inserter' then
+    if variant:find('delete%-gear') then
+        local belt=add_recipe(player,floor,'transport-belt')
+        set_gear_mode(player,'input')
+        local gear=add_recipe(player,floor,'iron-gear-wheel')
+        set_gear_mode(player,'balance')
+        snapshot(factory,floor,variant,sample,'gear-present-constrained')
+        local function delete(line)
+            for _,listener in pairs(production_handlers) do
+                for _,entry in pairs(listener.gui.on_gui_click) do
+                    if entry.name=='act_on_line_recipe' then entry.handler(player,{line_id=line.id},'delete');return end
+                end
+            end
+            error('Delete handler missing')
+        end
+        if variant=='delete-gear-unreferenced' then delete(belt) end
+        delete(gear)
+        snapshot(factory,floor,variant,sample,'gear-deleted')
+        if variant=='delete-gear-unreferenced' then add_recipe(player,floor,'transport-belt') end
+    elseif variant=='right-belt'  or variant=='left-belt' or variant=='right-inserter' or variant=='left-inserter' then
         local name=variant:find('belt') and 'transport-belt' or 'inserter'
         local control=find(lib.globals.main_elements(player).main_frame,'switch_simplex_flow',
             function(tags) return tags.item_key=='item/'..name end)
@@ -137,7 +156,7 @@ return function()
     local function execute()
         local player=game.players[1]
         player.force.research_all_technologies()
-        local variants={'baseline','right-belt','right-inserter','left-belt','left-inserter',
+        local variants={'delete-gear-unreferenced','delete-gear-consumed','baseline','right-belt','right-inserter','left-belt','left-inserter',
             'add-belt','add-inserter','add-belt-gear-input','add-inserter-gear-input','add-belt-local-gear','add-inserter-local-gear','add-belt-provider','add-inserter-provider'}
         if options.graphics then variants={options.variant} end
         for _,variant in ipairs(variants) do

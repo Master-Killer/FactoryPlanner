@@ -1,6 +1,8 @@
 # Sous-usines et surplus de qualité : reproduction et proposition
 
-Les deux problèmes sont reproduits. Ils nécessitent deux corrections distinctes, autour d’une même règle : **une frontière de sous-usine doit contrôler les échanges autorisés ; un surplus autorisé doit rester un résultat du calcul, sans imposer sa consommation.**
+**Rectification du 17 novembre, après tes annotations :** la persistance de contrainte après suppression est confirmée. Le faux statut « non bornée » est démontré dans des scénarios contrôlés, mais mes premiers tests débloquaient aussi l’épique et le légendaire et ne reproduisaient donc pas les recherches de ta partie. Les exports inchangés se résolvent lorsque seules les qualités jusqu’à rare sont accessibles. [Nouveaux essais et comparaison YAFC](complement-yafc-et-retests.md).
+
+La proposition conserve une règle commune : **une frontière de sous-usine doit contrôler les échanges autorisés ; un surplus autorisé doit rester un résultat du calcul, sans imposer sa consommation.**
 
 Ce dossier contient une investigation et un prototype de diagnostic isolé. Aucun fichier du mod ni aucune installation personnelle n’a été modifié.
 
@@ -16,7 +18,7 @@ Archive principale : `factoryplanner_2.2.39.zip`, SHA-256 `2c054a2deea347e1ef3f1
 
 Export : [plan.txt](plan.txt).
 
-La sous-usine logistique contient initialement la recette des fioles, sans recette de convoyeur ni de bras. Elle conserve toutefois une contrainte locale **Engrenage → Contraint**. Cette contrainte interdit à la fois l’entrée et la sortie d’engrenages.
+La sous-usine logistique contient initialement la recette des fioles, sans recette de convoyeur ni de bras. Elle conserve toutefois une contrainte locale **Engrenage → Contraint**. Le nouvel essai confirme ton souvenir : contraindre les engrenages puis supprimer leur recette et toute consommation locale laisse cette règle en mémoire ; elle bloque un convoyeur ajouté ensuite (trois imports sur trois). Cette contrainte interdit à la fois l’entrée et la sortie d’engrenages.
 
 | Action par les gestionnaires réels de l’interface | Résultat, trois imports sur trois |
 | --- | --- |
@@ -63,7 +65,7 @@ Le dernier export donne aussi **Non bornée 3/3 en 2.2.37 et 3/3 en 2.2.38**. La
 
 ### Une preuve indépendante du statut retourné
 
-Le diagnostic capture la matrice avant son calcul. Une transformation exacte retire uniquement les lignes dont les contributions sont des productions positives et une sortie externe gratuite : aucune consommation, aucun transfert de bloc ni objectif n’est supprimé. Les sorties sont reconstruites à partir des quantités de recettes calculées. Dans le dernier export, ces lignes correspondent aux minerais épique et légendaire et aux plaques de fer rares inutilisées.
+Le diagnostic capture la matrice avant son calcul. Une transformation exacte retire uniquement les lignes dont les contributions sont des productions positives et une sortie externe gratuite : aucune consommation, aucun transfert de bloc ni objectif n’est supprimé. Les sorties sont reconstruites à partir des quantités de recettes calculées. Dans ce scénario **avec toutes les technologies débloquées**, ces lignes correspondent aux minerais épique et légendaire et aux plaques de fer rares inutilisées. Cela ne décrit pas ta partie, où les deux dernières qualités sont verrouillées ; cette preuve ne suffit donc pas à expliquer ta capture.
 
 ![Même export : calcul rétabli et minerais épique/légendaire en surplus](images/qualite-retablie.png)
 
@@ -73,7 +75,7 @@ Le calcul simplifié résout ensuite le plan. Le vérificateur indépendant réi
 - erreur relative de conservation maximale de `4,53 × 10⁻¹⁵`, sous le seuil de contrôle `10⁻⁸` ;
 - objectif borné : sa seule variable récompensée possède une limite explicite de 135,36.
 
-Le modèle original est donc admissible et son objectif est borné. **Le statut `unbounded` est erroné.** Une consommation supplémentaire des minerais ne devrait pas être nécessaire.
+Le modèle du scénario toutes technologies débloquées est donc admissible et son objectif est borné. **Le statut `unbounded` est erroné.** Une consommation supplémentaire des minerais ne devrait pas être nécessaire.
 
 Le code contient déjà une élimination des surplus terminaux gratuits (`unconstrained_products` dans `simplex_engine.lua`), mais la désactive pour le calcul commun (`not factory_data.adjustable_blocks`). Le prototype vérifie qu’une projection conservatrice rétablit ces deux exports. Il ne prouve pas encore quelle opération interne du Simplex produit le faux statut : les variables artificielles de cout `1e100` sont une piste numérique à instrumenter, pas une cause démontrée.
 
@@ -92,7 +94,7 @@ Deux présentations possibles :
 
 Exemple pour le bloc circuits : autoriser la sortie des circuits rouges, des circuits verts et éventuellement des plaques de cuivre ; garder les fils de cuivre en **Aucun échange** si leur fabrication doit rester interne. Les fioles vertes peuvent alors recevoir les circuits verts du bloc circuits. Aucun choix définitif à la création de l’usine.
 
-Ne pas effacer automatiquement une restriction existante lors de l’ajout d’une recette. Dans le cas reproduit, indiquer plutôt : **« Engrenages nécessaires dans ce bloc ; entrée interdite et aucune recette locale ne les produit »**, avec accès au réglage et à l’ajout de recette. Cette explication doit être limitée aux contradictions effectivement établies, sans prétendre expliquer tous les échecs du Simplex.
+Supprimer une règle devenue orpheline après suppression : aucune recette locale, aucun objectif et aucune recette désactivée ne référence plus cet objet. Conserver les règles encore pertinentes. Ne pas effacer automatiquement une restriction existante lors de l’ajout d’une recette. Dans le cas reproduit, indiquer plutôt : **« Engrenages nécessaires dans ce bloc ; entrée interdite et aucune recette locale ne les produit »**, avec accès au réglage et à l’ajout de recette. Cette explication doit être limitée aux contradictions effectivement établies, sans prétendre expliquer tous les échecs du Simplex.
 
 ### Solveur : frontières locales et surplus sans consommateur
 
@@ -101,7 +103,7 @@ Ne pas effacer automatiquement une restriction existante lors de l’ajout d’u
 - Généraliser prudemment la projection déjà présente : retirer seulement les surplus terminaux gratuits et autorisés, puis reconstruire leurs quantités à partir des recettes. Ne jamais contourner une interdiction locale, un objectif, une limite d’ingrédient ou un consommateur de cette qualité.
 - Conserver la validation globale et locale après reconstruction. Vérifier aussi le diagnostic `unbounded` avec une véritable direction d’amélioration admissible ; si cette vérification échoue, recalculer ou signaler un échec numérique, sans transformer arbitrairement le statut en succès.
 
-Cela corrige les deux comportements sans imposer de recettes artificielles pour absorber les minerais. La conservation des anciens résultats à ratios fixes demande une vérification distincte : retirer le dialogue ne justifie pas de promettre leur équivalence automatique avec un calcul commun.
+Cette simplification corrige les scénarios toutes technologies testés, mais reste insuffisante : un nouveau témoin plafonné à rare échoue même après projection. Elle ne constitue donc pas à elle seule une correction complète. Voir le complément pour la recommandation actualisée. La conservation des anciens résultats à ratios fixes demande une vérification distincte : retirer le dialogue ne justifie pas de promettre leur équivalence automatique avec un calcul commun.
 
 ### Vérifications à ajouter lors de l’implémentation
 
