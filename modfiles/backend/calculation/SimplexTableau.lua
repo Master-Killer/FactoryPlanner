@@ -155,7 +155,7 @@ function SimplexTableau:add_transfer_variable(item, scope_id, parent_scope_id, d
 end
 
 -- Each substitute uses its own item balance and offsets the laboratory's primary demand.
-function SimplexTableau:add_research_substitutes(line, base, alternatives)
+function SimplexTableau:add_research_substitutes(line, base, alternatives, objective)
     local demand = self:_add_row("research-demand;" .. line.id .. ";" .. base)
     local slack = self:_add_column(pack_slack_variable(demand + 1))
     self.matrix[slack][demand] = 1
@@ -163,7 +163,7 @@ function SimplexTableau:add_research_substitutes(line, base, alternatives)
     self.research_swaps = self.research_swaps or {}
     for item, equivalent in pairs(alternatives) do
         local key = "research;" .. (#self.matrix + 1)
-        local column = self:_add_column(key, 10 * equivalent)
+        local column = self:_add_column(key, objective * equivalent)
         local base_key = self:item_row_key(base, line.scope_id)
         local item_key = self:item_row_key(item, line.scope_id)
         local base_row = self.rows[base_key] or self:_add_row(base_key)
@@ -364,6 +364,7 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
     -- Keep track of the iterations in which variables enter the basis
     local last_considered = {}  ---@type table<VariableKey, integer>
     for key, _ in pairs(self.cols) do last_considered[key] = 0 end
+    local duplicate_columns = {}
 
     local function refactorize()
         local b_matrix = {}  ---@type number[][]
@@ -417,16 +418,24 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
     ---@return SolverStatus state
     local function iterate()
         -- Compute the objective vector for the current basis
-        local c_basic = {}  ---@type number[]
+        local c_basic, basic_set = {}, {}
         for k = 1, #basic do
             c_basic[k] = cost(basic[k])
+            basic_set[basic[k]] = true
         end
         local y_vector = lu:solve_left(c_basic)
 
         local entering_index = 0
         local min = -TOLERANCE
         for j, key in ipairs(non_basic) do
-            if not artificial[key] then
+            local equivalent = false
+            local duplicates = duplicate_columns[key]
+            if duplicates then
+                for duplicate in pairs(duplicates) do
+                    if basic_set[duplicate] then equivalent = true; break end
+                end
+            end
+            if not artificial[key] and not equivalent then
                 local column = self.matrix[self.cols[key]]
                 local reduced = cost(key)
                 local magnitude = math.abs(reduced)
@@ -496,6 +505,22 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
                 if math.abs(residual) > TOLERANCE * math.max(1, scale) then return true, "numerical" end
             end
             return true, not phase_one and gain < -math.max(TOLERANCE, 1e-14 * magnitude) and "unbounded" or "numerical"
+        end
+
+        -- Exactly equal columns at the same cost have zero reduced cost, even if the dual
+        -- calculation reports a small gain. Skipping the pair keeps identical recipes from cycling.
+        local entering_key, leaving_key = non_basic[entering_index], basic[leaving_index]
+        local leaving_column = self.cols[leaving_key]
+        if self.objective[entering_column] == self.objective[leaving_column] then
+            local equal = true
+            for row, coefficient in ipairs(self.matrix[entering_column]) do
+                if coefficient ~= self.matrix[leaving_column][row] then equal = false; break end
+            end
+            if equal then
+                duplicate_columns[entering_key] = duplicate_columns[entering_key] or {}
+                duplicate_columns[entering_key][leaving_key] = true
+                return false, "in_progress"
+            end
         end
 
         -- Swap the variables

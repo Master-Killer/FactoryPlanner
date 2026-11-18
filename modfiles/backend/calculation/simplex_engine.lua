@@ -15,6 +15,7 @@ local objective_vector = {
     ingredient = -0.001,
     intermediate_out = -1,
     intermediate_in = -1000,
+    research_substitute = 10,
     floor_transfer_out = 0,
     floor_transfer_in = 0,
 
@@ -34,7 +35,7 @@ local function solve_floor(factory_data, floor_id, baseline)
     local ingredients = {}  ---@type SolverSet
     local floor_data = factory_data.floor_data_map[floor_id]
     local policies = floor_data.flow_constraints or {}
-    local accepted, eligible, swaps, explicit_inputs = {}, {}, {}, {}
+    local accepted, eligible, swaps, explicit_inputs, research_primary = {}, {}, {}, {}, {}
     if baseline then
         for _, item in ipairs(factory_data.ingredients) do
             if floor_data.level == 1 and item.amount > 0 then
@@ -126,6 +127,7 @@ local function solve_floor(factory_data, floor_id, baseline)
                         swaps[line.id][base] = swaps[line.id][base] or {}
                         swaps[line.id][base][key] = equivalent
                         accepted[key], ingredients[key] = true, true
+                        research_primary[base] = true
                         register(line.scope_id or floor_id, key)
                     end
                 end
@@ -196,7 +198,7 @@ local function solve_floor(factory_data, floor_id, baseline)
             tableau:add_line_variable(constrained)
         else tableau:add_line_variable(line_data) end
         for base, choices in pairs(swaps[line_data.id] or {}) do
-            tableau:add_research_substitutes(line_data, base, choices)
+            tableau:add_research_substitutes(line_data, base, choices, objective_vector.research_substitute)
         end
     end
 
@@ -205,6 +207,12 @@ local function solve_floor(factory_data, floor_id, baseline)
         if policy == "balance" or policy == "input" then return false end
         local parent = subtrees[id].parent_scope
         return id == floor_id or allows_external_surplus(parent or floor_id, key)
+    end
+
+    local function export_cost(key, cost)
+        -- A substitution saving one primary pack must not pay for exporting that same pack.
+        if research_primary[key] then return math.min(cost, -objective_vector.research_substitute - 1) end
+        return cost
     end
 
     if factory_data.adjustable_blocks then
@@ -222,7 +230,8 @@ local function solve_floor(factory_data, floor_id, baseline)
                     elseif not policy and subtree.products[key] and not subtree.outputs[key] and ingredients[key]
                             and allows_external_surplus(id, key) then
                         -- Keep secondary surplus out of the parent supply without forcing its consumption.
-                        tableau:add_item_variable(key, "export", item_cost(key, "out") * objective_vector.intermediate_out, id)
+                        tableau:add_item_variable(key, "export", export_cost(key,
+                            item_cost(key, "out") * objective_vector.intermediate_out), id)
                     end
                 end
             end
@@ -238,7 +247,7 @@ local function solve_floor(factory_data, floor_id, baseline)
         if export_allowed and not unconstrained_products[item_key] then
             local objective = item_cost(item_key, "out") * (intermediates[item_key]
                 and objective_vector.intermediate_out or objective_vector.product)
-            tableau:add_item_variable(item_key, "export", objective)
+            tableau:add_item_variable(item_key, "export", export_cost(item_key, objective))
         end
 
         local import_allowed = policy and (policy == "free" or policy == "input")

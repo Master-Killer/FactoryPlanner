@@ -16,6 +16,7 @@ return {{name="normal", cases={
     testAsteroidFactory=asteroids.factory,
     testRareFactorySavedTableau=require("suite.rare-factory-tableau"),
     testRareFactory=require("suite.rare-factory"),
+    testResearchPackSupply=require("suite.research-pack-supply"),
     testTungstenMining=require("suite.tungsten"),
     testUnboundedSimplex=require("suite.unbounded")
 }}}
