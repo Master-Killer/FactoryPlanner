@@ -20,6 +20,13 @@ class ReleaseChangelog(unittest.TestCase):
         self.assertEqual(builder.release_changelog(template + history), history)
         self.assertEqual(builder.release_changelog(history), history)
 
+    def test_reject_version_without_separator_in_history(self):
+        separator = "-" * 99 + "\n"
+        history = separator + "Version: 2.2.44\n  Bugfixes:\n    - Restore notes.\n"
+        with self.assertRaisesRegex(ValueError, "changelog.txt:5"):
+            builder.validate_changelog(history + "Version: 2.1.22\n")
+        builder.validate_changelog(history + separator + "Version: 2.1.22\n")
+
 
 class PublishedArchives(unittest.TestCase):
     def setUp(self):

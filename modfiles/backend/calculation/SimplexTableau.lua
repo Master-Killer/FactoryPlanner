@@ -179,9 +179,11 @@ end
 ---@param item SolverItemKey
 ---@param flow ItemFlow
 ---@param objective number?
-function SimplexTableau:add_item_variable(item, flow, objective)
-    local item_row_key = pack_item_constraint(item)
+---@param scope_id ObjectID?
+function SimplexTableau:add_item_variable(item, flow, objective, scope_id)
+    local item_row_key = self:item_row_key(item, scope_id)
     local item_col_key = pack_item_variable(item, flow)
+    if scope_id then item_col_key = item_col_key .. SEPARATOR .. scope_id end
 
     -- This is opposite to recipes where products > 0 and ingredients < 0
     local direction = flow_direction(flow)

@@ -31,6 +31,7 @@ return {check=function(context)
         local key=structures.pack_item{type="item",name=name,quality="uncommon"}
         f:set_flow_constraint(key,"balance");circuits:set_flow_constraint(key,"output")
     end
+    science:set_flow_constraint(structures.pack_item{type="item",name="automation-science-pack",quality="uncommon"},"output")
     local function solve()
         solver.update(player,f)
         assert(not f.top_floor.solver_error,tostring(f.top_floor.solver_error))

@@ -6,6 +6,14 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.44
+Date: 18. 11. 2026
+  Changes:
+    - Calculate subfloors independently by default and allow additional exchanges through local flow rules.
+  Bugfixes:
+    - Restore release notes by separating all changelog entries correctly.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.42
 Date: 17. 11. 2026
   Features:
@@ -338,6 +346,8 @@ Date: 13. 10. 2026
   Changes:
     - Keep recent recipe objects and existing choices available when a plan cannot be solved.
     - Package each development version as a separate immutable archive.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.1.22
 Date: 10. 11. 2026
   Features:

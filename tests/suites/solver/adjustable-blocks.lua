@@ -40,8 +40,8 @@ return {
         lib.globals.player_table(player).realm:insert(district)
         local f=classes.Factory.init("Adjustable circuit block", "sequential")
         district:insert(f);lib.context.set(player,f)
-        assert(classes.Factory.init("New Simplex", "simplex").adjustable_blocks,
-            "New Simplex plans use common calculation without a technical option")
+        assert(not classes.Factory.init("New Simplex", "simplex").adjustable_blocks,
+            "New Simplex plans use independent blocks by default")
         f:set_adjustable_blocks(true)
         local function line(floor,name)
             local l=classes.Line.init(prototyper.util.find("recipes","test-block-"..name))
@@ -80,6 +80,10 @@ return {
         close(amount(block.products,"electronic-circuit"),5,"Net green block output")
         close(amount(f.top_floor.ingredients,"electronic-circuit"),0,"No external green import")
         close(rt.amount,3,"Constrained final output remains allowed")
+        block:set_flow_constraint(key("electronic-circuit"),nil)
+        solver.update(player,f)
+        assert(gt.amount==0, "A secondary circuit recipe does not supply a sibling by default")
+        block:set_flow_constraint(key("electronic-circuit"),"output")
         gt.definition.amount=8;solve()
         close(green.machine.amount,14,"Green demand adjusts independently")
         close(red.machine.amount,3,"Red output unchanged")
@@ -221,7 +225,7 @@ return {
         lib.gui.run_refresh(player,"production")
         dispatch(find("change_solver","simplex"),defines.events.on_gui_click)
         assert(f.adjustable_blocks and f.top_floor.solver=="simplex",
-            "Choosing Simplex in a new plan always selects the common calculation")
+            "Choosing Simplex applies configured block exchanges")
         preferences.per_floor_solver=per_floor
         -- An existing proportional plan uses common calculation while it has local rules.
         local packed=f:pack(false)

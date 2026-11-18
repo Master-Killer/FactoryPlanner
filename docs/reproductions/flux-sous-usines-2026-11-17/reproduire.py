@@ -6,7 +6,8 @@ HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--graphics',choices=['project-surplus','baseline','add-belt','add-inserter','add-belt-gear-input','add-inserter-gear-input','right-belt','left-belt','add-belt-provider','add-inserter-provider'])
+    parser.add_argument('--graphics',choices=['green-build','project-surplus','baseline','add-belt','add-inserter','add-belt-gear-input','add-inserter-gear-input','right-belt','left-belt','add-belt-provider','add-inserter-provider'])
+    parser.add_argument('--plan',type=Path)
     parser.add_argument('--quality',choices=['first','second'])
     parser.add_argument('--locale',choices=['fr','en'],default='fr')
     parser.add_argument('--max-quality',choices=['all','rare'],default='all')
@@ -21,8 +22,8 @@ def main():
     probe=mods/'factoryplanner-test';probe.mkdir()
     (probe/'info.json').write_text(json.dumps({'name':'factoryplanner-test','version':'2.1.0','title':'Flow reproduction','author':'test','factorio_version':'2.1','dependencies':['factoryplanner','space-age']}))
     shutil.copy2(HERE/('qualite.lua' if args.quality else 'runner.lua'),probe/'runner.lua')
-    (probe/'exchange.lua').write_text('return '+json.dumps((HERE/('plan-qualite-2.txt' if args.quality=='second' else 'plan-qualite.txt' if args.quality else 'plan.txt')).read_text().strip())+'\n')
-    (probe/'options.lua').write_text('return {benchmark=true,graphics='+str(bool(args.graphics)).lower()+',variant='+json.dumps(args.graphics or '')+',max_quality='+json.dumps(args.max_quality)+'}\n')
+    (probe/'exchange.lua').write_text('return '+json.dumps((args.plan or HERE/('plan-qualite-2.txt' if args.quality=='second' else 'plan-qualite.txt' if args.quality else 'plan.txt')).read_text().strip())+'\n')
+    (probe/'options.lua').write_text('return {benchmark=true,graphics='+str(bool(args.graphics)).lower()+',variant='+json.dumps(args.graphics or '')+',custom_plan='+str(bool(args.plan and not args.quality)).lower()+',max_quality='+json.dumps(args.max_quality)+'}\n')
     (mods/'mod-list.json').write_text(json.dumps({'mods':[{'name':name,'enabled':True} for name in ['base','quality','recycler','space-age','elevated-rails','factoryplanner','factoryplanner-test']]}))
     userdata=workspace/'user-data';userdata.mkdir()
     config=workspace/'config.ini'

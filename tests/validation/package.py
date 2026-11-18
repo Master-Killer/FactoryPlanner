@@ -4,6 +4,7 @@
 import hashlib
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 import subprocess
@@ -18,6 +19,23 @@ def release_changelog(text):
     sections = text.split(separator)
     return sections[0] + "".join(separator + section for section in sections[1:]
         if not section.startswith("Version: 0.00.00\n"))
+
+
+def validate_changelog(text):
+    """Reject malformed version boundaries before creating the archive."""
+    separator = "-" * 99
+    previous = None
+    versions = set()
+    for number, line in enumerate(text.splitlines(), 1):
+        if previous == separator or line.startswith("Version:"):
+            match = re.fullmatch(r"Version: ([0-9]+)\.([0-9]+)\.([0-9]+)", line)
+            version = tuple(map(int, match.groups())) if match else None
+            if previous != separator or not version or not any(version) or max(version) > 65535 or version in versions:
+                raise ValueError(f"changelog.txt:{number}: expected a unique valid Version after exactly 99 dashes")
+            versions.add(version)
+        previous = line
+    if not versions or previous == separator:
+        raise ValueError("changelog.txt: incomplete version section")
 
 
 def publish_archive(candidate, archive):
@@ -35,6 +53,8 @@ def publish_archive(candidate, archive):
 
 def main():
     metadata=json.loads((ROOT/"modfiles/info.json").read_text())
+    changelog = release_changelog((ROOT/"modfiles/changelog.txt").read_text())
+    validate_changelog(changelog)
     prefix=f'{metadata["name"]}_{metadata["version"]}'
     git=Path(subprocess.check_output(["git","rev-parse","--absolute-git-dir"],cwd=ROOT,text=True).strip())
     destination=git/"quality-validation/artifacts"; destination.mkdir(parents=True,exist_ok=True)
@@ -46,7 +66,7 @@ def main():
                 relative=source.relative_to(ROOT/"modfiles")
                 if source.is_file() and not any(part.startswith(".") or part=="tmp" for part in relative.parts):
                     if relative.as_posix() == "changelog.txt":
-                        output.writestr(f"{prefix}/changelog.txt", release_changelog(source.read_text()))
+                        output.writestr(f"{prefix}/changelog.txt", changelog)
                     else:
                         output.write(source,f"{prefix}/{relative.as_posix()}")
             output.write(ROOT/"LICENSE.md",f"{prefix}/LICENSE.md")
@@ -63,7 +83,7 @@ def main():
                 "Les objectifs peuvent définir des sorties ou des consommations. Les intermédiaires peuvent être fournis de l’extérieur. Le bas de page permet de choisir "
                 "le sens des échanges par objet et qualité. Le clic sélectionne l’objet et le menu modifie la règle. "
                 "Les besoins externes non configurés gardent leurs règles. "
-                "Les nouveaux plans Simplex calculent ensemble les recettes, avec contraintes de frontière par bloc et activation indépendante des blocs et recettes. Les anciens plans conservent leur calcul tant qu’aucune règle locale ne requiert un calcul commun. Les poids restent enregistrés mais inactifs dans le calcul commun ; les plans spatiaux conservent leur calcul validé. Le mode futur suppose explicitement toutes qualités débloquées.\n\n"
+                "Les plans Simplex calculent leurs blocs séparément par défaut. Les règles locales d’entrée et de sortie permettent d’ajouter des échanges. Une frontière fermée dans un bloc Simplex indépendant conserve le calcul par bloc. Les poids restent enregistrés mais inactifs dans le calcul commun ; les plans spatiaux conservent leur calcul validé. Le mode futur suppose explicitement toutes qualités débloquées.\n\n"
                 "Les anciens objectifs de recherche sont conservés comme références à convertir. "
                 "Choisir une technologie explicitement avant de recalculer ces plans.\n\n"
                 "Astéroïdes : collecte commune avec proportions de la provenance et surplus conservés. "

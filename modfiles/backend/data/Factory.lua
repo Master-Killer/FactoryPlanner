@@ -45,7 +45,7 @@ local function init(name, solver_name)
         productivity_boni = {},
         quality_future_mode = false,
         simplex_flow_constraints = {},
-        adjustable_blocks = solver_name == "simplex",
+        adjustable_blocks = false,
         simplex_compatibility = "current",
         first = nil,
         top_floor = Floor.init(1, solver_name),

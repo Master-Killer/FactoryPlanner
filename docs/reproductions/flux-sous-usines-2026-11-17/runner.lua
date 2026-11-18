@@ -46,12 +46,16 @@ local function snapshot(factory,floor,variant,sample,stage)
     scan_provider(factory.top_floor)
     local global_gear_input=0
     for _,item in pairs(factory.top_floor.ingredients) do if item.proto.name=='iron-gear-wheel' then global_gear_input=item.amount end end
-    local recipes={}
+    local recipes, machines = {}, {}
     for line in floor:iterator() do
-        if line.class=='Line' then recipes[#recipes+1]=line.recipe.proto.name end
+        if line.class=='Line' then
+            local name=line.recipe.proto.name
+            recipes[#recipes+1]=name
+            machines[name]=line.machine.amount
+        end
     end
     local result={variant=variant,sample=sample,stage=stage,status=factory.top_floor.solver_error or 'solved',
-        target=factory.first.amount,expected=factory.first:get_defined_amount(),inputs=inputs,recipes=recipes,
+        target=factory.first.amount,expected=factory.first:get_defined_amount(),inputs=inputs,recipes=recipes,machines=machines,
         provider_gear_output=provider_output,global_gear_input=global_gear_input,common=factory.adjustable_blocks,
         policies=lib.flib.shallow_copy(floor.simplex_flow_constraints or {})}
     log('FP_FLOW_REPRO '..helpers.table_to_json(result))
@@ -99,8 +103,22 @@ local function set_gear_mode(player,mode)
 end
 local function run_case(player,variant,sample)
     local factory,floor=fresh(player)
+    if variant == 'green-build' then
+        local remove={}
+        for line in floor:iterator() do
+            if line.class=='Line' and line~=floor.first then remove[#remove+1]=line end
+        end
+        for _,line in ipairs(remove) do floor:remove(line,true) end
+        solver.update(player,factory)
+        lib.gui.run_refresh(player,'production')
+    end
     snapshot(factory,floor,variant,sample,'before')
-    if variant:find('delete%-gear') then
+    if variant == 'green-build' then
+        for _, name in ipairs{'transport-belt','inserter','iron-gear-wheel'} do
+            add_recipe(player,floor,name)
+            snapshot(factory,floor,variant,sample,name)
+        end
+    elseif variant:find('delete%-gear') then
         local belt=add_recipe(player,floor,'transport-belt')
         set_gear_mode(player,'input')
         local gear=add_recipe(player,floor,'iron-gear-wheel')
@@ -158,6 +176,7 @@ return function()
         player.force.research_all_technologies()
         local variants={'delete-gear-unreferenced','delete-gear-consumed','baseline','right-belt','right-inserter','left-belt','left-inserter',
             'add-belt','add-inserter','add-belt-gear-input','add-inserter-gear-input','add-belt-local-gear','add-inserter-local-gear','add-belt-provider','add-inserter-provider'}
+        if options.custom_plan then variants={'baseline','green-build'} end
         if options.graphics then variants={options.variant} end
         for _,variant in ipairs(variants) do
             for sample=1,(options.graphics and 1 or 3) do run_case(player,variant,sample) end

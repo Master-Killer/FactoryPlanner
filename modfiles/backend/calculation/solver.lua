@@ -447,6 +447,7 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
     local floor_data = {
         id = floor.id,
         level = floor.level,
+        defining_line_id = floor.first and floor.first.id,
         solver_choice = floor.solver,
         line_ids = {},
         gaussian_free_items = free_items,
@@ -454,7 +455,7 @@ local function generate_floor_data(player, factory, floor, machine_requirements,
         simplex_item_weights = {},
     }  ---@type FloorData
     floor_data.quality_enabled = quality_enabled
-    floor_data.flow_constraints = lib.flib.shallow_copy(floor.level == 1 and factory.simplex_flow_constraints or factory.adjustable_blocks and floor.simplex_flow_constraints or {})
+    floor_data.flow_constraints = lib.flib.shallow_copy(floor.level == 1 and factory.simplex_flow_constraints or floor.simplex_flow_constraints or {})
 
     local floor_data_map = {}  ---@type FloorDataMap
     local line_data_map = {}  ---@type LineDataMap
@@ -1105,7 +1106,7 @@ end
 -- Retain rules referenced by any recipe in the block, including disabled recipes.
 -- Rebuild produced qualities from the force so a previously solved rate is unnecessary.
 local function clean_block_flows(player, factory)
-    local has_rules = false
+    local requires_common = false
     local function visit(floor, collect)
         local policies = floor.level > 1 and floor.simplex_flow_constraints or nil
         local referenced = (collect or policies and next(policies)) and {} or nil
@@ -1121,44 +1122,55 @@ local function clean_block_flows(player, factory)
                 if referenced and child then
                     for key in pairs(child) do referenced[key] = true end
                 end
-            elseif referenced then
-                local products, ingredients = quality.build(
-                    line.recipe, player.force, line.total_effects, factory.quality_future_mode)
-                add(products)
-                add(ingredients, line.recipe)
-                for name, preference in pairs(line.recipe.research_packs or {}) do
-                    for accepted in pairs(preference.accepted or {}) do
-                        local key = structures.pack_item{type="item", name=name, quality=accepted}
-                        referenced[key] = true
+            else
+                if floor.level > 1 and line.active then
+                    for _, preference in pairs(line.recipe.research_packs or {}) do
+                        if next(preference.accepted or {}) then requires_common = true; break end
                     end
                 end
-                local fuel = line.machine.fuel
-                local burner = line.machine.proto.burner
-                if fuel and burner then
-                    local quality_name = fuel.quality_proto and fuel.quality_proto.name
-                    referenced[structures.pack_item{type=fuel.proto.type, name=fuel:get_name_with_temperature(),
-                        quality=quality_name}] = true
-                    if fuel.proto.burnt_result then
-                        referenced[structures.pack_item{type="item", name=fuel.proto.burnt_result, quality=quality_name}] = true
+                if referenced then
+                    local products, ingredients = quality.build(
+                        line.recipe, player.force, line.total_effects, factory.quality_future_mode)
+                    add(products)
+                    add(ingredients, line.recipe)
+                    for name, preference in pairs(line.recipe.research_packs or {}) do
+                        for accepted in pairs(preference.accepted or {}) do
+                            local key = structures.pack_item{type="item", name=name, quality=accepted}
+                            referenced[key] = true
+                        end
                     end
-                    local spent = burner.produces_spent_fluid and (burner.spent_fluid or fuel.proto.spent_fluid)
-                    if spent then
-                        referenced[structures.pack_item{type="fluid",
-                            name=lib.temperature.name_with(spent.name, spent.temperature)}] = true
+                    local fuel = line.machine.fuel
+                    local burner = line.machine.proto.burner
+                    if fuel and burner then
+                        local quality_name = fuel.quality_proto and fuel.quality_proto.name
+                        referenced[structures.pack_item{type=fuel.proto.type, name=fuel:get_name_with_temperature(),
+                            quality=quality_name}] = true
+                        if fuel.proto.burnt_result then
+                            referenced[structures.pack_item{type="item", name=fuel.proto.burnt_result, quality=quality_name}] = true
+                        end
+                        local spent = burner.produces_spent_fluid and (burner.spent_fluid or fuel.proto.spent_fluid)
+                        if spent then
+                            referenced[structures.pack_item{type="fluid",
+                                name=lib.temperature.name_with(spent.name, spent.temperature)}] = true
+                        end
                     end
                 end
             end
         end
         if policies and referenced then
-            for key in pairs(policies) do
-                if not referenced[key] then policies[key] = nil end
+            for key, policy in pairs(policies) do
+                if not referenced[key] then
+                    policies[key] = nil
+                elseif policy ~= "balance" or floor.solver ~= "simplex" then
+                    -- A closed boundary is already enforceable in an independent Simplex block.
+                    requires_common = true
+                end
             end
-            has_rules = has_rules or next(policies) ~= nil
         end
         return referenced
     end
     visit(factory.top_floor, false)
-    return has_rules
+    return requires_common
 end
 
 -- Iterate the physical coefficients around the existing linear flow solver.
@@ -1169,8 +1181,7 @@ function solver.update(player, factory, flush_cache)
     factory:migrate_asteroids(player)
     if factory.top_floor.solver == "simplex" then
         local supports_blocks = factory:supports_block_flows()
-        local has_block_rules = supports_blocks and clean_block_flows(player, factory)
-        local common = supports_blocks and (factory:get_simplex_compatibility() == "current" or has_block_rules)
+        local common = supports_blocks and clean_block_flows(player, factory)
         if (factory.adjustable_blocks == true) ~= common then factory:set_adjustable_blocks(common) end
     elseif factory.adjustable_blocks and (factory.space_context or factory:has_spatial_recipes()) then
         factory:set_adjustable_blocks(false)

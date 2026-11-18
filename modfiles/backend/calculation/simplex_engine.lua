@@ -76,18 +76,31 @@ local function solve_floor(factory_data, floor_id, baseline)
     local subtrees = {}
     local function collect(id, parent_scope)
         local data = factory_data.floor_data_map[id]
-        local subtree = {products={}, ingredients={}, parent_scope=parent_scope}
+        local subtree = {products={}, ingredients={}, outputs={}, parent_scope=parent_scope}
         subtrees[id] = subtree
         for _, line_id in ipairs(data.line_ids) do
             if factory_data.adjustable_blocks and factory_data.floor_data_map[line_id] then
                 collect(line_id, id ~= floor_id and id or nil)
-                for key in pairs(subtrees[line_id].products) do subtree.products[key] = true end
-                for key in pairs(subtrees[line_id].ingredients) do subtree.ingredients[key] = true end
+                local child = subtrees[line_id]
+                for key in pairs(child.products) do subtree.products[key] = true end
+                for key in pairs(child.ingredients) do subtree.ingredients[key] = true end
+                for key, policy in pairs(factory_data.floor_data_map[line_id].flow_constraints) do
+                    if child.products[key] and (policy == "output" or policy == "free") then subtree.outputs[key] = "explicit" end
+                end
+                for key in pairs(child.outputs) do
+                    local policy = factory_data.floor_data_map[line_id].flow_constraints[key]
+                    if (line_id == data.defining_line_id or child.outputs[key] == "explicit") and policy ~= "balance" and policy ~= "input" then
+                        subtree.outputs[key] = subtree.outputs[key] or child.outputs[key]
+                    end
+                end
             else
                 local line = factory_data.line_data_map[line_id]
                 if factory_data.adjustable_blocks then line.scope_id = id ~= floor_id and id or nil end
                 table.insert(relevant_line_data, line)
-                for key in pairs(line.products) do subtree.products[key] = true end
+                for key in pairs(line.products) do
+                    subtree.products[key] = true
+                    if line_id == data.defining_line_id then subtree.outputs[key] = true end
+                end
                 for key in pairs(line.ingredients) do subtree.ingredients[key] = true end
                 if baseline and baseline.line_result_map[line_id] then
                     for key in pairs(line.products) do eligible[key] = true end
@@ -164,7 +177,7 @@ local function solve_floor(factory_data, floor_id, baseline)
                 local local_policies = factory_data.floor_data_map[id].flow_constraints
                 for key in pairs(solver.util.set.union(subtree.products, subtree.ingredients)) do
                     local policy = local_policies[key]
-                    if policy == "free" or not policy and subtree.products[key] and subtree.ingredients[key] then
+                    if policy == "free" then
                         tableau:join_item_scope(key, id, subtree.parent_scope)
                     end
                 end
@@ -187,18 +200,29 @@ local function solve_floor(factory_data, floor_id, baseline)
         end
     end
 
+    local function allows_external_surplus(id, key)
+        local policy = factory_data.floor_data_map[id].flow_constraints[key]
+        if policy == "balance" or policy == "input" then return false end
+        local parent = subtrees[id].parent_scope
+        return id == floor_id or allows_external_surplus(parent or floor_id, key)
+    end
+
     if factory_data.adjustable_blocks then
         for id, subtree in pairs(subtrees) do
             if id ~= floor_id then
                 local local_policies = factory_data.floor_data_map[id].flow_constraints
                 for key in pairs(solver.util.set.union(subtree.products, subtree.ingredients)) do
                     local policy = local_policies[key]
-                    local joined = policy == "free" or not policy and subtree.products[key] and subtree.ingredients[key]
-                    if not joined and (policy == "input" or not policy and subtree.ingredients[key]) then
+                    local joined = policy == "free"
+                    if not joined and (policy == "input" or not policy and subtree.ingredients[key] and not subtree.products[key]) then
                         tableau:add_transfer_variable(key, id, subtree.parent_scope, "in")
                     end
-                    if not unconstrained_products[key] and not joined and (policy == "output" or not policy and subtree.products[key]) then
+                    if not unconstrained_products[key] and not joined and (policy == "output" or not policy and subtree.products[key] and (subtree.outputs[key] or not ingredients[key])) then
                         tableau:add_transfer_variable(key, id, subtree.parent_scope, "out")
+                    elseif not policy and subtree.products[key] and not subtree.outputs[key] and ingredients[key]
+                            and allows_external_surplus(id, key) then
+                        -- Keep secondary surplus out of the parent supply without forcing its consumption.
+                        tableau:add_item_variable(key, "export", item_cost(key, "out") * objective_vector.intermediate_out, id)
                     end
                 end
             end
