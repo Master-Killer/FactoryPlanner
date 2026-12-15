@@ -102,7 +102,7 @@ local function add_item_picker(parent_flow, player, selected_group_name)
     local player_table = lib.globals.player_table(player)
     local modal_data = player_table.ui_state.modal_data  ---@as PickerDialogModalData
     local modal_elements = modal_data.modal_elements
-    local translations = player_table.translation_tables
+    local translations = player_table.search_translations
     -- Share prototype queries across items and custom recipes; buttons retain the results for this dialog
     local unlock_cache = {}  ---@type PrototypeUnlockCache
     local force = player.force  ---@as LuaForce
@@ -248,12 +248,10 @@ local function add_item_picker(parent_flow, player, selected_group_name)
             flags={cursor=(item_proto.type ~= "entity"),
                 factoriopedia=(lib.get_factoriopedia_proto(item_proto) ~= nil)}}
         local button_item = table_subgroup.add{type="sprite-button", tags=tags, sprite=item_proto.sprite, quality=item_proto.type == "item" and modal_data.quality_name or nil,
-            style=button_style, elem_tooltip=elem_tooltip, mouse_button_filter={"left"}}
+            style=button_style, elem_tooltip=elem_tooltip, mouse_button_filter={DEVELOPER_MODE and "left-and-right" or "left"}}
         button_item.tooltip = tooltip
 
-        -- Figure out the translated name here so search doesn't have to repeat the work for every character
-        local translated_name = (translations) and translations[item_proto.type][item_name] or nil
-        translated_name = (translated_name) and helpers.multilingual_to_lower(translated_name) or item_name
+        local translated_name = (translations) and translations[item_proto.type][item_name] or item_name
 
         ---@class SubgroupKey
         ---@field name string
@@ -573,7 +571,8 @@ local function add_item_pane(parent_flow, modal_data, item)
 
     local flow_amount = create_flow()
     local item_choice_button = flow_amount.add{type="sprite-button", style="fp_sprite-button_inset",
-        tags={mod="fp", on_gui_click="picker_item_choice"}}
+        tags={mod="fp", on_gui_click="picker_item_choice"},
+        mouse_button_filter={DEVELOPER_MODE and "left-and-right" or "left"}}
     item_choice_button.style.size = 40
     item_choice_button.style.right_margin = 12
     modal_elements["item_choice_button"] = item_choice_button
@@ -932,7 +931,8 @@ listeners.gui = {
             actions_table = {
                 select = {shortcut="left"},
                 pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
-                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia},
+                prototype_explorer = {show=lib.actions.show_prototype_explorer}
             },
             handler = function(player, _, action)
                 local modal_data = lib.globals.modal_data(player)
@@ -941,8 +941,8 @@ listeners.gui = {
                     if not proto then return end
                     if action == "pipette" then
                         lib.cursor.pipette_item(player, proto, prototyper.util.find("qualities", modal_data.quality_name))
-                    elseif action == "factoriopedia" then
-                        player.open_factoriopedia_gui(lib.get_factoriopedia_proto(proto))
+                    elseif action == "factoriopedia" or action == "prototype_explorer" then
+                        lib.open_prototype_gui(player, proto, action)
                     end
                     return
                 end
@@ -979,7 +979,8 @@ listeners.gui = {
             actions_table = {
                 select = {shortcut="left"},
                 pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
-                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia},
+                prototype_explorer = {show=lib.actions.show_prototype_explorer}
             },
             handler = function(player, tags, action)
                 if action == "select" then handle_item_pick(player, tags); return end
@@ -987,8 +988,8 @@ listeners.gui = {
                 local modal_data = lib.globals.modal_data(player)
                 if action == "pipette" then
                     lib.cursor.pipette_item(player, proto, prototyper.util.find("qualities", modal_data.quality_name))
-                elseif action == "factoriopedia" then
-                    player.open_factoriopedia_gui(lib.get_factoriopedia_proto(proto))
+                elseif action == "factoriopedia" or action == "prototype_explorer" then
+                    lib.open_prototype_gui(player, proto, action)
                 end
             end
         }

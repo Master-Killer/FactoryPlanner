@@ -85,12 +85,12 @@ return {check=function(context)
         end
     end
     for _,handler in ipairs{"act_on_compact_ingredient","act_on_compact_item"} do
-        assert(GUI_HANDLERS[handler].shortcuts.left[1]==GUI_HANDLERS[handler].inputs.fp_pipette)
+        assert(GUI_HANDLERS[handler].inputs.fp_pipette.name == "pipette")
         local filter
         for _,action in pairs(GUI_HANDLERS[handler].actions) do
             if action.name=="filter_entity" then filter=action end
         end
-        assert(filter and filter.binding_string==nil,"Entity filters remain accessible from the menu")
+        assert(filter == GUI_HANDLERS[handler].shortcuts.left[1], "Left-click must handle both pipette and blueprint filters")
     end
     player.clear_cursor()
     if options.screenshots and options.filter=="Actions" then

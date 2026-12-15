@@ -1,4 +1,5 @@
 require("prototypes.research_icons")
+require("prototypes.resource_icons")
 
 -- Runtime entity prototypes do not expose the collector's capture radius.
 local collectors = {}

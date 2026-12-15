@@ -344,9 +344,9 @@ local function handle_item_button_click(player, tags, action)
     elseif action == "open_technology" then
         player.open_technology_gui(technology.name(item.proto))
 
-    elseif action == "factoriopedia" then
+    elseif action == "factoriopedia" or action == "prototype_explorer" then
         local proto = item.proto  ---@as FPItemPrototype
-        player.open_factoriopedia_gui(lib.get_factoriopedia_proto(proto))
+        lib.open_prototype_gui(player, proto, action)
     end
 end
 
@@ -355,10 +355,11 @@ end
 ---@param tags {item_category: ItemCategory}
 local function put_items_into_cursor(player, tags, _)
     local preferences = lib.globals.preferences(player)
-    local relevant_floor = lib.context.get(player, "Floor")  ---@as Floor
+    local factory = lib.context.get(player, "Factory")  ---@as Factory
+    local floor = lib.context.get(player, "Floor")  ---@as Floor
 
     local item_filters = {}
-    for _, item in pairs(relevant_floor[tags.item_category .. "s"]) do
+    for _, item in pairs(floor[tags.item_category .. "s"]) do
         local amount = item.amount * (item_views.is_quantity_total(player) and 1 or preferences.timescale)
         if amount > MAGIC_NUMBERS.margin_of_error and item.proto.type ~= "entity" then
             table.insert(item_filters, {
@@ -370,7 +371,11 @@ local function put_items_into_cursor(player, tags, _)
             })
         end
     end
-    lib.cursor.set_item_combinator(player, item_filters)
+    local unit = (preferences.timescale == 1) and "/s" or (preferences.timescale == 3600) and "/h" or "/min"
+    local category = (tags.item_category == "product") and "Products" or "Ingredients"
+    local purpose = item_views.is_quantity_total(player) and category or category .. " (" .. unit .. ")"
+    local description = lib.cursor.describe_factory_combinator(player, factory, purpose)
+    lib.cursor.set_item_combinator(player, item_filters, description)
 
     main_dialog.toggle(player)
 end
@@ -451,6 +456,7 @@ local function refresh_item_boxes(player)
     local height = math.min(rows, MAX_ROWS) * MAGIC_NUMBERS.item_button_size
     render_item_box(player, "product", products, product_columns, height)
     render_item_box(player, "ingredient", ingredients, ingredient_columns, height)
+    if main_elements.title_bar.search_term then item_highlights.apply_search(player, "item_boxes") end
 end
 
 ---@param player LuaPlayer
@@ -551,7 +557,8 @@ listeners.gui = {
                 pipette = {input="pipette", show=lib.actions.can_pipette, enable=lib.actions.can_pipette},
                 put_into_combinator = {input="put_into_combinator", show=lib.actions.can_put_into_combinator, enable=lib.actions.can_put_into_combinator},
                 open_technology = {shortcut="alt-left", show=lib.actions.can_open_technology, enable=lib.actions.can_open_technology},
-                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia}
+                factoriopedia = {shortcut="alt-left", show=lib.actions.can_open_factoriopedia, enable=lib.actions.can_open_factoriopedia},
+                prototype_explorer = {show=lib.actions.show_prototype_explorer}
             },
             handler = handle_item_button_click
         },

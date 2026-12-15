@@ -89,7 +89,7 @@ return {
                 local button=find(player_table.ui_state.main_elements.main_frame,
                     function(tags) return tags.on_gui_click=="act_on_factory" end)
                 assert(button)
-                main_dialog.set_tooltip(player,button)
+                main_dialog.set_tooltip(player,button,button.tags)
                 return button.tooltip
             end
             assert(contains(factory_tooltip(),"edit"))

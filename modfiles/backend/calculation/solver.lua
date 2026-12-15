@@ -982,6 +982,8 @@ local function update_once(player, factory, flush_cache)
         factory.tick_of_solver_update = nil
     end
 
+    factory.search_index = nil
+
     local uses_quality = solver.uses_quality(factory)
     local has_collection = solver.has_collection(factory)
     local floor = lib.context.get(player, "Floor")

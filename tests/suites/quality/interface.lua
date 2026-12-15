@@ -108,10 +108,10 @@ return {check=function(context)
     local qualified_buttons=compact.item_highlights.groups.compact_dialog[qualified_key]
     assert(ordinary_buttons and qualified_buttons,
         "Compact hover groups must distinguish normal and uncommon plates")
-    local hovered=qualified_buttons[1].button
+    local hovered=qualified_buttons.buttons[1].button
     dispatch(player,hovered,defines.events.on_gui_hover)
-    assert(hovered.style.name=="fflib_slot_button_pink")
-    for _,entry in pairs(ordinary_buttons) do
+    assert(hovered.style.name==qualified_buttons.buttons[1].proper_style .. "_outlined")
+    for _,entry in pairs(ordinary_buttons.buttons) do
         assert(entry.button.style.name==entry.proper_style,
             "Hovering an uncommon plate must not highlight a normal plate")
     end

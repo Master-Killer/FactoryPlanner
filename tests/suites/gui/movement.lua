@@ -1,6 +1,7 @@
 ---@diagnostic disable
 
-local gui = require("helpers").gui
+local helpers = require("helpers")
+local gui = helpers.gui
 local fixtures = require("fixtures")
 
 local function pick_up(player, action, key, object)
@@ -14,6 +15,37 @@ local function move(player, direction)
 end
 
 return {
+    testSearchCollapsedFloor = {check=function(context)
+        local player = context.player
+        local factory = fixtures.factory(context, "Search fixture")
+        local top = factory.top_floor
+        local floor = context.classes.Floor.init(2, top.solver)
+        top:insert(floor)
+        local line = fixtures.line(context, floor, "iron-gear-wheel")
+        assert(line:change_machine_to_default(player))
+        fixtures.target(context, factory, "iron-gear-wheel", "product", {type="amount", amount=2})
+        local state = lib.globals.player_table(player)
+        state.preferences.fold_out_subfloors = false
+        state.translation_tables = {recipe={["iron-gear-wheel"]="Roue dentée"}}
+        local term = "roue dentee"
+        state.search_translations = {recipe={["iron-gear-wheel"]=term}}
+        solver.update(player, factory)
+        main_dialog.rebuild(player, true)
+        local elements = state.ui_state.main_elements
+        local field = elements.title_bar.search_textfield
+        field.text = "Roue dentée"
+        gui.dispatch(player, field, defines.events.on_gui_text_changed)
+        local button = gui.require(elements.main_frame, {on_gui_click="act_on_line_recipe", line_id=floor.id})
+        assert(button.style.name:match("_search_match$"), "Expected translated match, got " .. button.style.name
+            .. " for " .. tostring(elements.title_bar.search_term) .. " / " .. term)
+        assert(factory.search_index, "Search must index the factory")
+        top:remove(floor)
+        solver.update(player, factory)
+        assert(not factory.search_index, "Recalculation must invalidate the search index")
+        assert(not factory:visit_searchable(lib.search.matcher(term, state.search_translations)),
+            "Search must forget the removed recipe")
+    end},
+
     testFoldedSubfloorCache = {check=function(context)
         local player = context.player
         local factory = fixtures.factory(context, "Subfloor cache")
@@ -44,6 +76,69 @@ return {
         assert(sibling.solver_result_cache == previous_sibling, "An untouched sibling must retain its cache")
     end},
 
+    testSelectFactoryWithArrows = {check=function(context)
+        local player = context.player
+        local first = fixtures.factory(context, "First")
+        local district = first.parent
+        local function add_factory(name, archived)
+            local factory = context.classes.Factory.init(name, "sequential")
+            factory.archived = archived
+            district:insert(factory)
+            return factory
+        end
+        local archived = add_factory("Archived", true)
+        local middle = add_factory("Middle", false)
+        local last = add_factory("Last", false)
+        local last_archived = add_factory("Last archived", true)
+        main_dialog.rebuild(player, true)
+        local ui = lib.globals.ui_state(player)
+        local function expect_selected(factory)
+            assert(lib.context.get(player, "Factory") == factory, "Unexpected factory selection")
+            assert(gui.require(ui.main_elements.main_frame, {on_gui_click="act_on_factory",
+                factory_id=factory.id}).toggled, "Selected factory row must be highlighted")
+        end
+
+        move(player, "up")
+        expect_selected(first)
+        move(player, "down")
+        expect_selected(middle)
+        move(player, "up")
+        expect_selected(first)
+        assert(first.next == archived and archived.next == middle, "Selection must preserve factory order")
+
+        move(player, "down")
+        expect_selected(middle)
+        move(player, "down")
+        expect_selected(last)
+        move(player, "down")
+        expect_selected(last)
+
+        gui.click(player, gui.require(ui.main_elements.main_frame, {on_gui_click="toggle_districts_view"}))
+        assert(ui.districts_view, "District overview must be open")
+        move(player, "up")
+        expect_selected(middle)
+        move(player, "down")
+        expect_selected(last)
+        assert(ui.districts_view and ui.main_elements.districts_box.main_flow.parent.visible,
+            "Factory navigation must keep the district overview open")
+
+        ui.modal_dialog_type = "factory"
+        move(player, "up")
+        expect_selected(last)
+        ui.modal_dialog_type = nil
+        ui.main_elements.main_frame.visible = false
+        move(player, "up")
+        expect_selected(last)
+        ui.main_elements.main_frame.visible = true
+
+        lib.context.set(player, archived)
+        lib.gui.run_refresh(player, "all")
+        move(player, "down")
+        expect_selected(last_archived)
+        move(player, "up")
+        expect_selected(archived)
+    end},
+
     testMoveFactoryWithArrows = {check=function(context)
         local player, classes = context.player, context.classes
         local selected = fixtures.factory(context, "Selected")
@@ -55,22 +150,19 @@ return {
         district:insert(moving)
         main_dialog.rebuild(player, true)
         local ui = lib.globals.ui_state(player)
-        ui.main_elements.factory_list.search_textfield.text = "Moving"
-        lib.gui.run_refresh(player, "factory_list")
 
-        move(player, "up")
-        assert(district.first == selected, "Arrows without a held object must do nothing")
         pick_up(player, "pick_up_factory", "factory_id", moving)
         move(player, "up")
-        move(player, "down")
-        assert(moving.previous == archived and moving.next == nil, "Searching must disable arrow movement")
-        assert(ui.held_object_id == moving.id, "Searching must preserve move mode")
-        ui.main_elements.factory_list.search_textfield.text = ""
-        lib.gui.run_refresh(player, "factory_list")
-        move(player, "up")
-        assert(district.first == moving and moving.next == selected,
-            "Clearing search must restore movement, skipping archived factories")
+        assert(district.first == moving and moving.next == selected, "Movement must skip archived factories")
         assert(ui.held_object_id == moving.id, "Arrow movement must retain the held object")
+        local search = ui.main_elements.title_bar.search_textfield
+        search.text = "Moving"
+        gui.dispatch(player, search, defines.events.on_gui_text_changed)
+        move(player, "down")
+        assert(district.first == moving and ui.held_object_id == moving.id,
+            "Searching must preserve the order and the held factory")
+        search.text = ""
+        gui.dispatch(player, search, defines.events.on_gui_text_changed)
         assert(lib.context.get(player, "Factory") == selected, "Moving must preserve factory selection")
         move(player, "up")
         assert(district.first == moving and ui.held_object_id == moving.id, "Top boundary must retain move mode")
@@ -115,6 +207,7 @@ return {
     testMoveRecipeAndSubfloorWithArrows = {check=function(context)
         local player = context.player
         local factory = fixtures.factory(context, "Selected")
+        factory.parent:insert(context.classes.Factory.init("Other", "sequential"))
         local top = factory.top_floor
         local first = fixtures.line(context, top, "iron-plate")
         first:change_machine_to_default(player)
@@ -135,6 +228,7 @@ return {
         move(player, "down")
         move(player, "down")
         assert(top.first == first and first.next == subfloor and subfloor.next == nil)
+        assert(lib.context.get(player, "Factory") == factory, "Moving a subfloor must preserve factory selection")
         pick_up(player, "pick_up_line", "line_id", subfloor)
 
         lib.context.set(player, subfloor)

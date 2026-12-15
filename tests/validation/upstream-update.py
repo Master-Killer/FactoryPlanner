@@ -17,9 +17,22 @@ def snapshots(path):
             for line in path.read_text().splitlines() if 'CHAIN_SNAPSHOT ' in line]
 
 
+def compare_snapshots(before, after, key=''):
+    """Compare every field, including target rates, surplus, and per-line machine counts."""
+    if isinstance(before, dict) and isinstance(after, dict):
+        for field in sorted(before.keys() | after.keys()):
+            yield from compare_snapshots(before.get(field), after.get(field), f'{key}/{field}')
+    elif type(before) in (float, int) and type(after) in (float, int):
+        if not math.isclose(before, after, rel_tol=1e-6, abs_tol=1e-8):
+            yield key
+    elif before != after:
+        yield key
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--reference', type=Path, help='Previous output directory from this launcher, on the same Factorio version')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     executable = Path(os.environ['FACTORIO']).resolve(strict=True)
@@ -29,6 +42,7 @@ def main():
         cases.append({'label': label + '-' + adjustment, 'source': CASES / 'exports' / (label + '.txt'),
                       'adjustment': adjustment})
     rows = []
+    differences = []
     for profile in ['all', 'rare']:
         run = args.output / profile
         mods = run / 'mods'
@@ -58,7 +72,13 @@ def main():
         records = snapshots(run / 'native.log')
         assert result.returncode == 0 and len(records) == len(cases) * 3, run / 'native.log'
         assert not any(record.get('error') for record in records), run / 'native.log'
-        baseline = {r['label']: r for r in snapshots(CASES / 'journaux' / f'amont-adapte-{profile}.log')}
+        baseline_path = (args.reference / profile / 'native.log' if args.reference else
+                         CASES / 'journaux' / f'amont-adapte-{profile}.log')
+        reference = snapshots(baseline_path)
+        baseline = {r['label']: r for r in reference}
+        if args.reference:
+            assert len(reference) == len(records), baseline_path
+            assert not any(record.get('error') for record in reference), baseline_path
         for case in cases:
             observed = [record for record in records if record['label'] == case['label']]
             stripped = [{key: value for key, value in record.items() if key != 'repetition'} for record in observed]
@@ -78,18 +98,31 @@ def main():
                             pairs = [(left, right)]
                         if any(not math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-8) for a, b in pairs):
                             changes.append(group + ': ' + identity)
+            if args.reference:
+                comparable = lambda record: {k: v for k, v in record.items()
+                                             if k not in ('variant', 'repetition')}
+                previous = [record for record in reference if record['label'] == case['label']]
+                assert len(previous) == len(observed)
+                changes = sorted({key for left, right in zip(previous, observed)
+                                  for key in compare_snapshots(comparable(left), comparable(right))})
+                differences.extend(changes)
             rows.append(f"| {case['label']} | {profile} | {actual['status']} | {len(changes)} |")
             if changes:
                 print('Écarts à examiner : ' + case['label'] + ': ' + ', '.join(changes))
     report = args.output / 'rapport.md'
+    comparison = ('Comparaison du statut, des objectifs, des entrées, des excédents et des résultats par ligne '
+                  'avec le lancement de référence. ' if args.reference else
+                  'Comparaison des entrées externes et de chaque ligne avec la simulation amont précédente. ')
     report.write_text('# Vérification des chaines après intégration\n\n'
         'Méthode : neuf exports distincts, deux variantes de diagnostic, deux profils de recherche, '
         'trois imports neufs par cas et profil. Les répétitions sont vérifiées identiques et comptées une seule fois '
-        'dans le tableau. Comparaison des entrées externes et de chaque ligne avec la simulation amont précédente, '
-        'tolérances relative 10⁻⁶ et absolue 10⁻⁸. Chaque objectif des plans valides atteint sa quantité demandée. '
+        'dans le tableau. ' + comparison +
+        'Tolérances relative 10⁻⁶ et absolue 10⁻⁸. Chaque objectif des plans valides atteint sa quantité demandée. '
         'Les deux exports déjà invalides restent exclus de la comparaison numérique.\n\n'
-        '| Plan | Profil | Résultat | Écarts entrées/lignes |\n| --- | --- | --- | ---: |\n' + '\n'.join(rows) + '\n')
+        '| Plan | Profil | Résultat | Écarts |\n| --- | --- | --- | ---: |\n' + '\n'.join(rows) + '\n')
     print(f'Rapport : {report}')
+    if differences:
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

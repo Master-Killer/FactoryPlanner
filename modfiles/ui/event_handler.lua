@@ -275,8 +275,10 @@ local function handle_gui_event(event)
     end
 
     if not hover_event then
-        -- Any action drops the object it started out with, unless it picked it up itself
-        drop_held_object(player, previous_held_id)
+        -- Searching can redraw the list while an object is held.
+        if action_name ~= "main_searchfield" and action_name ~= "toggle_main_search" then
+            drop_held_object(player, previous_held_id)
+        end
         if lib.context.record(player) then lib.gui.run_refresh(player, "title_bar") end
     end
 end
@@ -338,7 +340,7 @@ local special_player_handlers = {}
 
 special_player_handlers.on_gui_opened = (function(event)
     -- This should only fire when a UI not associated with FP is opened, so FP's dialogs can close properly
-    return (event.gui_type ~= defines.gui_type.custom or not event.element or event.element.tags.mod ~= "fp")
+    return (event.gui_type ~= defines.gui_type.custom or not event.element or event.element.get_tag("mod") ~= "fp")
 end)
 
 ---@alias PlayerEventHandler fun(player: LuaPlayer, event: PlayerEventData)
@@ -397,7 +399,7 @@ local function handle_player_event(event)
     end
 
     if event.input_name then  -- only for keyboard shortcut events
-        if event_name ~= "fp_move_up" and event_name ~= "fp_move_down" then
+        if event_name ~= "fp_move_up" and event_name ~= "fp_move_down" and event_name ~= "fp_focus_searchfield" then
             drop_held_object(player, lib.globals.ui_state(player).held_object_id)
         end
         if lib.context.record(player) then lib.gui.run_refresh(player, "title_bar") end

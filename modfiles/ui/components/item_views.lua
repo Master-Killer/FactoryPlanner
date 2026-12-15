@@ -506,7 +506,7 @@ function item_views.refresh_interface(player)
         end
         flow.table_views.visible = not quantity_total
         for _, view_button in pairs(flow["table_views"].children) do
-            local name = view_button.tags--[[@as ChangeViewTags]].view_name
+            local name = view_button.get_tag("view_name")  ---@as string
             local preference = find_preference(view_preferences, name)
             view_button.toggled = (view_preferences.selected.primary == name
                 or (lib.globals.preferences(player).simultaneous_item_views and view_preferences.selected.secondary == name))
