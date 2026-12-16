@@ -580,6 +580,7 @@ local function generate_factory_data(player, factory)
         machine_products = machine_products,
         missing_machine_target = missing_machine_target,
         platform_model = factory._platform_solution ~= nil,
+        platform_capacity_limited = factory._platform_solution and not factory._platform_solution.preview,
         platform_preview_fixed = factory._platform_solution and factory._platform_solution.preview and fixed_propulsion,
         products = products,
         ingredients = ingredients,
@@ -1178,6 +1179,35 @@ local function clean_block_flows(player, factory)
     return requires_common
 end
 
+local function reduce_cruise_speed(player, factory, state)
+    local floor = factory.top_floor
+    local imports = {}
+    for _, item in pairs(floor.ingredients) do imports[structures.pack_item(item)] = item.amount end
+
+    local function meets_targets(speed)
+        state.speed = speed
+        update_once(player, factory, true)
+        if floor.solver_error then return false end
+        for _, item in pairs(floor.ingredients) do
+            local initial = imports[structures.pack_item(item)] or 0
+            if item.amount > initial + math.max(1, initial) * 1e-6 then return false end
+        end
+        return true
+    end
+
+    -- Within the cruise regime, look for the lower feasible boundary of this solution.
+    local low, high = space_platform.cruise_threshold, state.speed
+    if meets_targets(low) then return end
+    while high - low > 0.01 do
+        local middle = (low + high) / 2
+        if meets_targets(middle) then high = middle else low = middle end
+    end
+    if state.speed ~= high then
+        state.speed = high
+        update_once(player, factory, true)
+    end
+end
+
 -- Iterate the physical coefficients around the existing linear flow solver.
 -- Preview passes measure full target demand; the final pass enforces one platform's arrivals.
 function solver.update(player, factory, flush_cache)
@@ -1264,6 +1294,10 @@ function solver.update(player, factory, flush_cache)
     end
     state.preview = false
     update_once(player, factory, true)
+    if converged and moving and #sources == 1 and geometry.free_axis == "speed" and not state.fixed_propulsion
+            and state.speed > space_platform.cruise_threshold and not factory.top_floor.solver_error then
+        reduce_cruise_speed(player, factory, state)
+    end
     if not converged then factory.top_floor.solver_error = "platform_no_equilibrium"
     elseif factory.top_floor.solver_error == "spatial_target_unsatisfied"
         and (state.fixed_propulsion or geometry.free_axis == "fixed") then

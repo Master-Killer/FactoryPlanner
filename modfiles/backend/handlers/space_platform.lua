@@ -1,4 +1,5 @@
 local platform = {}
+platform.cruise_threshold = 12
 platform.capacity_item = "custom-platform-capacity"
 platform.characteristics = {"speed", "width", "length"}
 
@@ -30,7 +31,7 @@ function platform.rates(environment, geometry, speed, multiplier)
     local height = geometry.length + offsets.right_bottom.y - offsets.left_top.y
     local span = width + height
     local moving = span + width * speed / 6
-    local main = environment.kind == "orbit" and span or (speed < 12 and span * 0.1 or moving)
+    local main = environment.kind == "orbit" and span or (speed < platform.cruise_threshold and span * 0.1 or moving)
     local endpoint = speed > 0 and moving or span * 0.1
     local result = {}
     for name, probability in pairs(environment.weights) do

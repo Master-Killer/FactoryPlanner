@@ -270,6 +270,8 @@ local function solve_floor(factory_data, floor_id, baseline)
         local item = structures.unpack_item(item_key)
         if (floor_data.level == 1 or products[item_key]) and item.type == "entity" and (item.name:match("^custom%-platform%-") and item.name ~= "custom-platform-capacity"
             or item.name == "custom-thrust" and factory_data.platform_model and not factory_data.platform_preview_fixed and products[item_key]) then import_allowed = false end
+        if floor_data.level == 1 and factory_data.platform_capacity_limited
+                and item.name == "custom-platform-capacity" then import_allowed = false end
         if import_allowed and not internal_consumption[item_key] then
             local objective = item_cost(item_key, "in") * (intermediates[item_key]
                 and objective_vector.intermediate_in or objective_vector.ingredient)
