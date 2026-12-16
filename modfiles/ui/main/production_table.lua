@@ -1,3 +1,5 @@
+local production_order = require("ui.main.production_order")
+
 -- ** LOCAL UTIL **
 ---@class ProductionTableMetadata
 ---@field archive_open boolean
@@ -9,6 +11,7 @@
 ---@field district District
 ---@field held_line LineObject?
 ---@field passed_held boolean
+---@field statuses table<LineObject, LineStatus|FloorStatus|false>
 
 ---@param player LuaPlayer
 ---@param factory Factory
@@ -32,7 +35,8 @@ local function generate_metadata(player, factory)
         tooltips = tooltips.production_table,
         district = factory.parent,
         held_line = held_line,
-        passed_held = false
+        passed_held = false,
+        statuses = {}
     }
     return metadata
 end
@@ -138,8 +142,9 @@ function builders.recipe(line_object, parent_flow, metadata, indent)
         note = {"fp.floor_recipe"}
     end
 
-    local status = line_object:get_status()
-    local status_line = (status ~= nil) and {"fp.line_status", {"fp.line_status_" .. status}} or ""
+    local status = metadata.statuses[line_object]
+    if status == nil then status = line_object:get_status() end
+    local status_line = status and {"fp.line_status", {"fp.line_status_" .. status}} or ""
     if status == "block_suspended" then
         color = "yellow"
     elseif status == "disabled" then
@@ -685,6 +690,16 @@ local function refresh_production_table(player)
     local factory_valid = (factory and factory.valid)
     local any_lines_present = (factory_valid) and (floor:count() > 0) or false
 
+    local metadata = factory_valid and generate_metadata(player, factory)
+    local held_line = metadata and metadata.held_line
+    local sort_by_dependencies = preferences.sort_by_dependencies and not held_line
+    local order_button = main_elements.production_box.order_button
+    order_button.visible = any_lines_present
+    order_button.enabled = not held_line
+    order_button.toggled = sort_by_dependencies == true
+    order_button.caption = {sort_by_dependencies and "fp.production_order_dependencies" or "fp.production_order_manual"}
+    order_button.tooltip = {held_line and "fp.production_order_moving_tt" or "fp.production_order_tt"}
+
     local scroll_pane_production = main_elements.production_box.production_scroll_pane
     scroll_pane_production.visible = (factory_valid and any_lines_present) or false
     if not factory_valid then return end
@@ -706,9 +721,6 @@ local function refresh_production_table(player)
     table_production.style.horizontal_spacing = 12
     table_production.style.padding = {6, 0, 0, 12}
 
-    -- Generates some data that is relevant to several different builders
-    local metadata = generate_metadata(player, factory)
-
     -- Column headers
     for index, column_data in ipairs(production_columns) do
         local caption = (column_data.tooltip) and {"", column_data.caption, "[img=info]"} or column_data.caption
@@ -725,7 +737,7 @@ local function refresh_production_table(player)
     ---@param render_floor Floor
     ---@param indent integer
     local function render_lines(render_floor, indent)
-        for line in render_floor:iterator() do
+        local function render_line(line)
             for _, column_data in ipairs(production_columns) do
                 local flow = table_production.add{type="flow", direction="horizontal"}
                 builders[column_data.name](line, flow, metadata, indent)
@@ -735,6 +747,13 @@ local function refresh_production_table(player)
             if line.class == "Floor" and preferences.fold_out_subfloors then
                 render_lines(line, indent + 1)
             end
+        end
+        if sort_by_dependencies then
+            for _, line in ipairs(production_order.by_dependencies(render_floor, metadata.statuses)) do
+                render_line(line)
+            end
+        else
+            for line in render_floor:iterator() do render_line(line) end
         end
     end
 

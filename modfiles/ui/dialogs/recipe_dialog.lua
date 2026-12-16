@@ -136,10 +136,11 @@ end
 ---@return boolean success
 local function attempt_adding_line(player, recipe_id, modal_data, skip_update)
     local recipe_proto = prototyper.util.find("recipes", recipe_id, nil)  ---@as FPRecipePrototype
+    local relative_object = OBJECT_INDEX[modal_data.add_after_line_id]  ---@as LineObject?
     if recipe_proto.origin_selection then
-        local relative = OBJECT_INDEX[modal_data.add_after_line_id]
-        local floor = relative and relative.parent or lib.context.get(player, "Floor")
-        require("backend.handlers.asteroid_provenance").add(player, floor, recipe_proto, relative)
+        local floor = relative_object and relative_object.parent or lib.context.get(player, "Floor")
+        require("backend.handlers.asteroid_provenance").add(player, floor, recipe_proto, relative_object)
+        if relative_object then lib.globals.preferences(player).sort_by_dependencies = false end
         if not skip_update then solver.update(player); lib.gui.run_refresh(player, "production") end
         return true
     end
@@ -183,9 +184,9 @@ local function attempt_adding_line(player, recipe_id, modal_data, skip_update)
         lib.cursor.create_flying_text(player, {"fp.error_no_compatible_machine", recipe_proto.localised_name})
         return false
     else
-        local relative_object = OBJECT_INDEX[modal_data.add_after_line_id--[[@cast -nil]]]  ---@as LineObject?
         local floor = (relative_object and relative_object.parent or lib.context.get(player, "Floor"))  ---@as Floor
         floor:insert(line, relative_object, "next")  -- if not relative, insert uses last line
+        if relative_object then lib.globals.preferences(player).sort_by_dependencies = false end
 
         local requested_proto = nil
         if modal_data.temperature then  -- fold in selected temperature if this is a base_fluid dialog

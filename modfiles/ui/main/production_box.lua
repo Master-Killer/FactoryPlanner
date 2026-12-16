@@ -241,6 +241,12 @@ local function build_production_box(player)
     button_highlight_items.style.top_margin = 2
     main_elements.production_box["highlight_items_button"] = button_highlight_items
 
+    local order_button = flow_production.add{type="button", caption={"fp.production_order_manual"},
+        tags={mod="fp", on_gui_click="toggle_production_order"}, style="fp_button_push",
+        mouse_button_filter={"left"}}
+    order_button.style.margin = {2, 0, 0, 6}
+    main_elements.production_box.order_button = order_button
+
     local button_convert_subfloor = flow_production.add{type="sprite-button", sprite="utility/export_slot",
         tooltip={"fp.convert_subfloor_tt"}, tags={mod="fp", on_gui_click="convert_subfloor"},
         style="fp_sprite-button_rounded_icon", mouse_button_filter={"left"}}
@@ -337,6 +343,14 @@ listeners.gui = {
         {
             name = "toggle_fold_out_subfloors",
             handler = toggle_fold_out_subfloors
+        },
+        {
+            name = "toggle_production_order",
+            handler = function(player, _, _)
+                local preferences = lib.globals.preferences(player)
+                preferences.sort_by_dependencies = not preferences.sort_by_dependencies
+                lib.gui.run_refresh(player, "production_table")
+            end
         },
         {
             name = "toggle_highlight_items",

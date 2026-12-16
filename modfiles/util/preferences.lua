@@ -21,6 +21,7 @@ end
 ---@field show_unresearched_items boolean
 ---@field compact_ingredients boolean
 ---@field fold_out_subfloors boolean
+---@field sort_by_dependencies boolean
 ---@field highlight_items boolean
 ---@field main_width_percentage integer
 ---@field main_height_percentage integer
@@ -77,6 +78,7 @@ function _preferences.reload(player_table)
     reload("show_unresearched_items", true)
     reload("compact_ingredients", false)
     reload("fold_out_subfloors", false)
+    reload("sort_by_dependencies", false)
     reload("highlight_items", false)
 
     reload("main_width_percentage", 80)

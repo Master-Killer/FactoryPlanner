@@ -6,6 +6,12 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.47
+Date: 16. 12. 2026
+  Features:
+    - Add an optional dependency order to the production table while preserving the plan's manual order and calculations.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.46
 Date: 15. 12. 2026
   Changes:
