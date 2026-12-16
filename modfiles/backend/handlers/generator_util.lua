@@ -503,7 +503,7 @@ function _util.recipe_tooltip(recipe)
 
     if recipe.propulsion_fill then
         current_table, next_index = lib.format.build_localised_string(
-            {"fp.propulsion_model", recipe.propulsion_fill}, current_table, next_index)
+            {"fp.propulsion_model"}, current_table, next_index)
     end
     if recipe.asteroid_collection then
         current_table, next_index = lib.format.build_localised_string(
@@ -535,7 +535,7 @@ function _util.recipe_tooltip(recipe)
                     and {"fp.asteroid_composition", proto.sprite, lib.format.decimal(item.amount * 100, 2), proto.localised_name}
                     or recipe.shared_collection and {"fp.asteroid_shared_item", proto.sprite, proto.localised_name}
                     or {"fp.recipe_item", proto.sprite,
-                        recipe.origin_selection and lib.format.decimal(item.amount, 3) or item.amount, proto.localised_name}
+                        (recipe.origin_selection or recipe.propulsion_fill) and lib.format.decimal(item.amount, 3) or item.amount, proto.localised_name}
                 current_table, next_index = lib.format.build_localised_string(item_line, current_table, next_index)
             end
         end
