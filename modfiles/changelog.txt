@@ -6,6 +6,13 @@ Date: 00. 00. 0000
   Bugfixes:
 
 ---------------------------------------------------------------------------------------------------
+Version: 2.2.49
+Date: 16. 12. 2026
+  Bugfixes:
+    - Size orbital collection from internally supplied asteroid chunk consumption targets.
+    - Translate asteroid origin and platform tooltips and round the displayed origin proportions.
+
+---------------------------------------------------------------------------------------------------
 Version: 2.2.48
 Date: 16. 12. 2026
   Bugfixes:

@@ -215,6 +215,20 @@ function SimplexTableau:add_item_constraint(item, flow, type, limit, objective)
     self:_add_constraint(pack_item_variable(item, flow), type, limit, objective)
 end
 
+-- Measure the net draw of consuming recipes, independently of the external balance.
+function SimplexTableau:add_consumption_target(item, lines, limit, objective)
+    local key = "consumption;" .. item
+    local column = self:_add_column(key, objective)
+    local row = self:_add_row(key)
+    self.matrix[column][row] = 1
+    for _, line in ipairs(lines) do
+        local amount = line.ingredients[item]
+        local line_column = self.cols[pack_line_variable(line.id)]
+        if amount and line_column then self.matrix[line_column][row] = -amount end
+    end
+    self:_add_constraint(key, "<=", limit)
+end
+
 --- Adds an additional constraint to a given line (machine limit)
 ---@param line_id ObjectID
 ---@param type InequalityType
@@ -592,6 +606,9 @@ function SimplexTableau:solve(floor_id, preserve_small_values)
                 delta[swap.base] = (delta[swap.base] or 0) - amount * swap.equivalent
                 delta[swap.item] = (delta[swap.item] or 0) + amount
                 research_deltas[swap.id] = delta
+            elseif var_unpacked[1] == "consumption" then
+                result.consumption_targets = result.consumption_targets or {}
+                result.consumption_targets[var_unpacked[2]] = amount
             elseif var_unpacked[1] == "item" then
                 local item_key = var_unpacked[2]  ---@as SolverItemKey
 

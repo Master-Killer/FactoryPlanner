@@ -54,4 +54,25 @@ return {check=function(context)
     lib.gui.open_dialog(p,{dialog='machine',modal_data={machine_id=physics.model(restored).machine.id}})
     assert(lib.globals.modal_elements(p).platform_axis.selected_index==2)
     lib.gui.close_dialog(p,'cancel')
+
+    -- The ice crusher draws 50 chunks/min from collection with no external chunk supply.
+    local orbit=c.Factory.init('Orbital consumption target','simplex')
+    d:insert(orbit);lib.context.set(p,orbit)
+    local draw=c.FactoryItem.init(t.proto,'ingredient')
+    draw.definition.amount=50/60;orbit:insert(draw)
+    local recovery=add(c,p,orbit,'impostor-collect-asteroids')
+    add(c,p,orbit,'oxide-asteroid-crushing')
+    provenance.add(p,orbit.top_floor,assert(prototyper.util.find('recipes','impostor-space-orbit-nauvis-chunks')))
+    physics.model(orbit).machine.platform_width=1200
+    local previous_rate=game.map_settings.asteroids.spawning_rate
+    game.map_settings.asteroids.spawning_rate=1
+    solver.update(p,orbit)
+    game.map_settings.asteroids.spawning_rate=previous_rate
+    assert(not orbit.top_floor.solver_error,tostring(orbit.top_floor.solver_error))
+    assert(h.approx(draw.amount,50/60),'Internal consumption '..draw.amount)
+    assert(orbit._platform_solution.length==1998,'Orbital length '..orbit._platform_solution.length)
+    assert(recovery.machine.amount>0)
+    for _, item in pairs(orbit.top_floor.ingredients) do
+        assert(item.proto.name~='oxide-asteroid-chunk','The target must be supplied by collection')
+    end
 end}

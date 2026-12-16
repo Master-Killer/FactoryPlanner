@@ -395,6 +395,7 @@ end
 ---@field products SolverMap
 ---@field ingredients SolverMap
 ---@field line_result_map LineResultMap
+---@field consumption_targets SolverMap?
 ---@field gaussian_free_items FPItemPrototype[]?  -- gaussian
 ---@field linear_dependence_data LinearDependanceData?  -- gaussian
 
@@ -858,7 +859,9 @@ local function update_factory(factory_data, result_map, use_cache)
     for category, result in pairs{product=product_result, ingredient=ingredient_result} do
         local requested_items = {}  ---@type SolverMap
         for item in factory:iterator({category=category}) do
-            item.amount = result[structures.pack_item(item)] or 0
+            local key = structures.pack_item(item)
+            local measured = category == "ingredient" and item.active and top_floor_result and top_floor_result.consumption_targets
+            item.amount = measured and measured[key] or result[key] or 0
             if item.active then
                 -- Machine targets use the calculated net production or consumption
                 structures.map.add(requested_items, item, item:get_defined_amount() or item.amount)

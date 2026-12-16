@@ -238,6 +238,17 @@ local function solve_floor(factory_data, floor_id, baseline)
         end
     end
 
+    local internal_consumption = {}
+    if floor_data.level == 1 and factory_data.platform_model then
+        for _, item in ipairs(factory_data.ingredients) do
+            local key = structures.pack_item(item)
+            if item.type == "item" and prototypes.asteroid_chunk[item.name] and products[key] and ingredients[key]
+                    and (not policies[key] or policies[key] == "balance") then
+                internal_consumption[key] = true
+            end
+        end
+    end
+
     -- Explicit policies govern the plan's external balance, including qualified intermediates.
     local all_items = solver.util.set.union(products, ingredients)
     for item_key in pairs(all_items) do
@@ -259,7 +270,7 @@ local function solve_floor(factory_data, floor_id, baseline)
         local item = structures.unpack_item(item_key)
         if (floor_data.level == 1 or products[item_key]) and item.type == "entity" and (item.name:match("^custom%-platform%-") and item.name ~= "custom-platform-capacity"
             or item.name == "custom-thrust" and factory_data.platform_model and not factory_data.platform_preview_fixed and products[item_key]) then import_allowed = false end
-        if import_allowed then
+        if import_allowed and not internal_consumption[item_key] then
             local objective = item_cost(item_key, "in") * (intermediates[item_key]
                 and objective_vector.intermediate_in or objective_vector.ingredient)
             tableau:add_item_variable(item_key, "import", objective)
@@ -288,7 +299,9 @@ local function solve_floor(factory_data, floor_id, baseline)
         for _, item in pairs(factory_data.ingredients) do  ---@cast item SolverItem
             local item_key = structures.pack_item(item)
             local policy = policies[item_key]
-            if ingredients[item_key] and policy ~= "balance" and policy ~= "output" then
+            if internal_consumption[item_key] then
+                tableau:add_consumption_target(item_key, relevant_line_data, item.amount, objective_vector.limited_ingredient)
+            elseif ingredients[item_key] and policy ~= "balance" and policy ~= "output" then
                 local optional = (factory_data.optional_research_inputs or {})[item_key]
                 local objective = optional and 0 or item_cost(item_key, "in") * objective_vector.limited_ingredient
                 tableau:add_item_variable(item_key, "input", objective)
@@ -428,6 +441,7 @@ function simplex_engine.solve_plan(factory_data, root_id)
         end
     end
     results[root_id].products, results[root_id].ingredients = solved.products, solved.ingredients
+    results[root_id].consumption_targets = solved.consumption_targets
     return results
 end
 
