@@ -1,3 +1,4 @@
+local asteroid_provenance = require("backend.handlers.asteroid_provenance")
 local Line = require("backend.data.Line")
 
 local RECIPES_PER_ROW = 6
@@ -139,7 +140,7 @@ local function attempt_adding_line(player, recipe_id, modal_data, skip_update)
     local relative_object = OBJECT_INDEX[modal_data.add_after_line_id]  ---@as LineObject?
     if recipe_proto.origin_selection then
         local floor = relative_object and relative_object.parent or lib.context.get(player, "Floor")
-        require("backend.handlers.asteroid_provenance").add(player, floor, recipe_proto, relative_object)
+        asteroid_provenance.add(player, floor, recipe_proto, relative_object)
         if relative_object then lib.globals.preferences(player).sort_by_dependencies = false end
         if not skip_update then solver.update(player); lib.gui.run_refresh(player, "production") end
         return true

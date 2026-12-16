@@ -69,22 +69,31 @@ return {check=function(context)
         lib.gui.open_dialog(player,{dialog='recipe',modal_data={production_type='produce',product_id=item.id,
             category_id=item.category_id,quality_name='normal'}})
     end
-    open_picker(floating)
-    local origin,destruction=false,false
-    for _,entry in ipairs(lib.globals.modal_data(player).relevant_recipes) do
-        origin=origin or entry.proto.name=='impostor-space-orbit-nauvis-chunks'
-        destruction=destruction or entry.proto.asteroid_target=='small-oxide-asteroid'
+    local function select_origin(kind, name)
+        open_picker(floating)
+        local choice = assert(prototyper.util.find('recipes', 'impostor-space-' .. kind .. '-' .. name .. '-chunks'))
+        local button = helpers.gui.require(lib.globals.modal_elements(player).content_frame,
+            {on_gui_click='pick_recipe', recipe_proto_id=choice.id})
+        helpers.gui.click(player, button)
+        assert(not button.valid, 'The recipe picker should close after selection')
+        for line in factory.top_floor:iterator() do
+            local selected = line.recipe.proto.space_origin
+            if selected and selected.kind == kind and selected.name == name then return line end
+        end
+        error('The selected provenance was not added')
     end
-    assert(origin and destruction);lib.gui.close_dialog(player,'cancel')
-    -- Exact reported trigger: original rare chain, Nauvis-Fulgora and small oxide destruction.
-    factory.top_floor:remove(source,true)
-    local small=add(c,player,factory,'impostor-destroy-small-oxide-asteroid-gun-turret-firearm-magazine')
-    add(c,player,factory,'impostor-destroy-small-metallic-asteroid-gun-turret-firearm-magazine')
-    add(c,player,factory,'impostor-destroy-small-carbonic-asteroid-gun-turret-firearm-magazine')
-    for _,name in ipairs{'oxide','metallic','carbonic'} do
-        add(c,player,factory,'impostor-destroy-medium-'..name..'-asteroid-gun-turret-firearm-magazine')
+    main_dialog.rebuild(player, false)
+    factory.top_floor:remove(source, true)
+    source = select_origin('orbit', 'nauvis')
+    assert(not factory.top_floor.solver_error, tostring(factory.top_floor.solver_error))
+    assert(helpers.approx(factory.first.amount, 100)); fragment_inputs(factory)
+    factory.top_floor:remove(source, true)
+    select_origin('route', 'nauvis-fulgora')
+    local small
+    for line in factory.top_floor:iterator() do
+        if line.recipe.proto.asteroid_target == 'small-oxide-asteroid' then small = line end
     end
-    source=add(c,player,factory,'impostor-space-route-nauvis-fulgora-medium')
+    assert(small, 'Selecting a route should add the asteroid destruction recipe')
     for line in factory.top_floor:iterator() do if line.recipe.proto.platform_model then line.machine.platform_free_axis='speed' end end
     solver.update(player,factory)
     assert(not factory.top_floor.solver_error,'USER REPRO: '..tostring(factory.top_floor.solver_error))
