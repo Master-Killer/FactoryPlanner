@@ -23,6 +23,15 @@ function platform.parameters(factory)
         free_axis=machine.platform_free_axis or "speed"}
 end
 
+function platform.measured_collection(factory)
+    local model = platform.model(factory)
+    local state = factory._platform_solution
+    if not model or not state or model.machine.platform_free_axis ~= "fixed" then return nil end
+    local configured_speed = model.machine.platform_speed or 100
+    if math.abs(state.speed - configured_speed) > 1e-6 then return nil end
+    return model.machine.platform_collection
+end
+
 -- Native spawning formula published by Rseding91; speed is supplied in km/s.
 -- https://gist.github.com/Rseding91/aecc426adc32039844f6d43bf3f3c63f
 function platform.rates(environment, geometry, speed, multiplier)

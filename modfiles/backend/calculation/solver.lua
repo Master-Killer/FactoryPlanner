@@ -161,8 +161,10 @@ local function generate_line_data(player, factory, line, requirement, quality_en
         line.recipe:build_items()
     end
 
+    local measured_collection_limit
     if recipe_proto.asteroid_stage then
-        local resolved_products, resolved_ingredients, resolved_energy = asteroid_chain.resolve(line, factory, force)
+        local resolved_products, resolved_ingredients, resolved_energy, limit = asteroid_chain.resolve(line, factory, force)
+        measured_collection_limit = limit
         line.recipe:build_items(resolved_products, resolved_ingredients)
         recipe_energy = resolved_energy
     end
@@ -381,6 +383,7 @@ local function generate_line_data(player, factory, line, requirement, quality_en
         fuel_item = fuel_item,
         priority_item = priority_item,
         machine_requirement = requirement,
+        measured_collection_limit = measured_collection_limit,
         research_alternatives = research_alternatives,
     }  ---@type LineData
 end
@@ -521,6 +524,7 @@ end
 ---@field floor_data_map FloorDataMap
 ---@field line_data_map LineDataMap
 ---@field optional_research_inputs SolverSet
+---@field platform_measured_collection boolean?
 
 --- Returns a table containing all the data needed to run the calculations for the given factory
 ---@param player LuaPlayer
@@ -574,6 +578,7 @@ local function generate_factory_data(player, factory)
     end
 
     local factory_data = {
+        platform_measured_collection = space_platform.measured_collection(factory) ~= nil,
         player_index = player.index,
         factory_id = factory.id,
         adjustable_blocks = factory.adjustable_blocks == true,

@@ -249,6 +249,30 @@ local function solve_floor(factory_data, floor_id, baseline)
         end
     end
 
+    -- Require the measured supply chain to feed its own downstream recipes.
+    local onboard = {}
+    if floor_data.level == 1 and factory_data.platform_measured_collection then
+        for key in pairs(ingredients) do
+            local item = structures.unpack_item(key)
+            if item.type == "item" and (prototypes.asteroid_chunk[item.name]
+                    or item.name == "firearm-magazine" and products[key]) then onboard[key] = true end
+        end
+        local changed = true
+        while changed do
+            changed = false
+            for _, line in ipairs(relevant_line_data) do
+                for key in pairs(line.ingredients) do
+                    if onboard[key] then
+                        for product in pairs(line.products) do
+                            if not onboard[product] then onboard[product], changed = true, true end
+                        end
+                        break
+                    end
+                end
+            end
+        end
+    end
+
     -- Explicit policies govern the plan's external balance, including qualified intermediates.
     local all_items = solver.util.set.union(products, ingredients)
     for item_key in pairs(all_items) do
@@ -270,6 +294,7 @@ local function solve_floor(factory_data, floor_id, baseline)
         local item = structures.unpack_item(item_key)
         if (floor_data.level == 1 or products[item_key]) and item.type == "entity" and (item.name:match("^custom%-platform%-") and item.name ~= "custom-platform-capacity"
             or item.name == "custom-thrust" and factory_data.platform_model and not factory_data.platform_preview_fixed and products[item_key]) then import_allowed = false end
+        if onboard[item_key] and not policy then import_allowed = false end
         if floor_data.level == 1 and factory_data.platform_capacity_limited
                 and item.name == "custom-platform-capacity" then import_allowed = false end
         if import_allowed and not internal_consumption[item_key] then
@@ -313,6 +338,9 @@ local function solve_floor(factory_data, floor_id, baseline)
 
         -- Add aditional constraint for machine requirements
         for _, line_data in pairs(relevant_line_data) do
+            if line_data.measured_collection_limit then
+                tableau:add_line_constraint(line_data.id, "<=", line_data.measured_collection_limit, nil, nil, "collection")
+            end
             if line_data.machine_requirement then
                 local limit = line_data.machine_requirement.count
                 tableau:add_line_constraint(line_data.id, "==", limit, objective_vector.machine_limit, line_data.collection_capacity)

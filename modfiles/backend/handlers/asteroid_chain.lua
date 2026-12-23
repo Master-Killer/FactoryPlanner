@@ -230,18 +230,31 @@ function chain.collection_profile(factory)
             incident = math.max(incident, (origin.kind == "orbit" or speed < 12) and 2*(width+length) or width)
         end
     end
-    for _, rate in pairs(inputs) do total_rate = total_rate + rate end
-    if total_rate <= 0 then return nil end
-    local products, ingredients = {}, {}
-    for name, rate in pairs(inputs) do
-        ingredients[#ingredients+1] = {type="entity", name=chain.name("chunk", name), amount=rate/total_rate}
-        for _, product in pairs(prototypes.asteroid_chunk[name].mineable_properties.products or {}) do
-            local formatted = generator_util.format_product(product)
-            products[#products+1] = {type=product.type, name=product.name, amount=formatted.amount*rate/total_rate,
-                affected_by_quality=false, quality_min="normal", quality_max="normal"}
+    local measured = platform.measured_collection(factory)
+    if measured then
+        for name, rate in pairs(inputs) do
+            local material = name:match("^(.*)%-asteroid%-chunk$")
+            local cap = measured[material]
+            if cap then inputs[name] = math.min(rate, cap) end
         end
     end
-    return products, ingredients, total_rate, incident
+    for _, rate in pairs(inputs) do total_rate = total_rate + rate end
+    if total_rate <= 0 then
+        if measured then return {}, {}, 0, incident, 0 end
+        return nil
+    end
+    local products, ingredients = {}, {}
+    for name, rate in pairs(inputs) do
+        if rate > 0 then
+            ingredients[#ingredients+1] = {type="entity", name=chain.name("chunk", name), amount=rate/total_rate}
+            for _, product in pairs(prototypes.asteroid_chunk[name].mineable_properties.products or {}) do
+                local formatted = generator_util.format_product(product)
+                products[#products+1] = {type=product.type, name=product.name, amount=formatted.amount*rate/total_rate,
+                    affected_by_quality=false, quality_min="normal", quality_max="normal"}
+            end
+        end
+    end
+    return products, ingredients, total_rate, incident, measured and total_rate
 end
 
 -- Resolve native arrival rates and the physical characteristics required by each source.
@@ -251,10 +264,14 @@ function chain.resolve(line, factory, force)
         local geometry, state = platform.parameters(factory), factory._platform_solution or {}
         local speed, width, length = state.speed or 0, state.width or geometry.width, state.length or geometry.length
         geometry.width, geometry.length = width, length
+        local ingredients = {{type="entity", name="custom-thrust", amount=platform.thrust(speed, geometry) or 0}}
+        local measured = platform.measured_collection(factory)
+        local ammo = measured and measured["firearm-magazine"]
+        if ammo and ammo > 0 then ingredients[#ingredients+1] = {type="item", name="firearm-magazine", amount=ammo} end
         return {{type="entity", name="custom-platform-speed", amount=speed},
             {type="entity", name="custom-platform-width", amount=width},
             {type="entity", name="custom-platform-length", amount=length}},
-            {{type="entity", name="custom-thrust", amount=platform.thrust(speed, geometry) or 0}}, 1
+            ingredients, 1
     elseif recipe.asteroid_stage == "source" then
         local geometry, state = platform.parameters(factory), factory._platform_solution or {}
         geometry.width, geometry.length = state.width or geometry.width, state.length or geometry.length
@@ -280,18 +297,22 @@ function chain.resolve(line, factory, force)
         local ingredients = {{type="entity", name=chain.name("asteroid", recipe.asteroid_target), amount=1},
             {type="item", name=recipe.asteroid_weapon.ammo, quality=line.machine.ammo_quality or "normal",
                 amount=shots * recipe.asteroid_weapon.consumption / recipe.asteroid_weapon.magazine_size}}
+        local measured = platform.measured_collection(factory)
+        if measured and measured["firearm-magazine"] and recipe.asteroid_weapon.ammo == "firearm-magazine"
+                and (line.machine.ammo_quality or "normal") == "normal" then table.remove(ingredients) end
         return recipe.products, ingredients, shots * recipe.asteroid_weapon.cooldown / 60 / speed_bonus
     elseif recipe.asteroid_stage == "collection" then
         local proto = prototypes.entity[line.machine.proto.name]
         local cycle = chain.collector_cycle(proto, prototypes.quality[line.machine.quality_proto.name])
         if recipe.shared_collection then
-            local products, ingredients, arrival_rate, incident = chain.collection_profile(factory)
+            local products, ingredients, arrival_rate, incident, measured_limit = chain.collection_profile(factory)
+            if measured_limit == 0 then return products, ingredients, cycle, 0 end
             if products then
                 local radius = prototypes.mod_data["fp-collector-geometry"].get(proto.name).radius
                     + prototypes.quality[line.machine.quality_proto.name].asteroid_collector_collection_radius_bonus
                 local arrival_capacity = arrival_rate * math.min(1, 2*radius/incident)
                 cycle = math.max(cycle, 1/arrival_capacity)
-                return products, ingredients, cycle
+                return products, ingredients, cycle, measured_limit and measured_limit * cycle / line.machine:get_speed()
             end
         end
         return recipe.products, recipe.ingredients, cycle

@@ -24,6 +24,19 @@ return {check=function(context)
     assert(not f.top_floor.solver_error,tostring(f.top_floor.solver_error))
     assert(h.approx(t.amount,1));assert(f._platform_solution.speed>0 and thruster.machine.amount>0)
     local required_speed=f._platform_solution.speed
+    local measured_model=physics.model(f)
+    measured_model.machine.platform_free_axis='fixed'
+    measured_model.machine.platform_speed=required_speed
+    measured_model.machine.platform_collection={oxide=0.25}
+    solver.update(p,f)
+    assert(h.approx(t.amount,0.25), 'Measured collection ceiling '..t.amount)
+    assert(f.top_floor.solver_error=='platform_capacity')
+    for _, item in pairs(f.top_floor.ingredients) do
+        assert(item.proto.name~='oxide-asteroid-chunk','Measured collection must not be completed by imports')
+    end
+    measured_model.machine.platform_collection=nil
+    measured_model.machine.platform_free_axis='speed'
+    solver.update(p,f)
     local thrust=c.FactoryItem.init(prototyper.util.find('items','custom-thrust','entity'))
     thrust.definition={type='machines',machine_count=3};f:insert(thrust)
     solver.update(p,f)

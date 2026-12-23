@@ -235,10 +235,11 @@ end
 ---@param limit number must be non-negative (`>=0`)
 ---@param objective number?
 ---@param capacity_parts LineData[]?
-function SimplexTableau:add_line_constraint(line_id, type, limit, objective, capacity_parts)
-    self:_add_constraint(pack_line_variable(line_id), type, limit, objective)
+---@param suffix string?
+function SimplexTableau:add_line_constraint(line_id, type, limit, objective, capacity_parts, suffix)
+    self:_add_constraint(pack_line_variable(line_id), type, limit, objective, suffix)
     if capacity_parts then
-        local row = self.rows[pack_generic_constraint(pack_line_variable(line_id))]
+        local row = self.rows[pack_generic_constraint(pack_line_variable(line_id) .. (suffix or ""))]
         if row then
             for _, part in ipairs(capacity_parts) do
                 local column = self.cols[pack_line_variable(part.id)]
@@ -252,14 +253,15 @@ end
 ---@param type InequalityType
 ---@param limit number must be non-negative (`>=0`)
 ---@param objective number?
-function SimplexTableau:_add_constraint(key, type, limit, objective)
+---@param suffix string?
+function SimplexTableau:_add_constraint(key, type, limit, objective, suffix)
     -- Check that the variable is present in the tableau
     local var_col_index = self.cols[key]
     if not var_col_index then return end
     if limit < 0 then return end
 
     -- Add a new row for the constaint
-    local row_index = self:_add_row(pack_generic_constraint(key))
+    local row_index = self:_add_row(pack_generic_constraint(key .. (suffix or "")))
 
     -- Fill the row values
     ---@diagnostic disable: need-check-nil

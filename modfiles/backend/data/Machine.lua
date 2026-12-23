@@ -347,6 +347,7 @@ function Machine:paste(object, player)
         self.platform_width, self.platform_length = object.platform_width, object.platform_length
         self.platform_mass, self.platform_speed = object.platform_mass, object.platform_speed
         self.platform_free_axis = object.platform_free_axis
+        self.platform_collection = object.platform_collection
 
         if object.fuel then
             self.fuel = object.fuel
@@ -394,6 +395,7 @@ function Machine:pack(full)
         platform_mass = self.platform_mass,
         platform_speed = self.platform_speed,
         platform_free_axis = self.platform_free_axis,
+        platform_collection = self.platform_collection,
 
         amount = (full) and self.amount or nil
     }
@@ -417,6 +419,14 @@ local function unpack(packed_self, parent)
     end
     local axis = packed_self.platform_free_axis
     if axis == "speed" or axis == "width" or axis == "length" or axis == "fixed" then unpacked_self.platform_free_axis = axis end
+    if type(packed_self.platform_collection) == "table" then
+        local collection = {}
+        for _, name in ipairs{"metallic", "carbonic", "oxide", "firearm-magazine"} do
+            local rate = packed_self.platform_collection[name]
+            if type(rate) == "number" and rate >= 0 and rate < math.huge then collection[name] = rate end
+        end
+        unpacked_self.platform_collection = next(collection) and collection or nil
+    end
     local rate = packed_self.collector_rate
     unpacked_self.collector_rate = type(rate) == "number" and rate > 0 and rate < math.huge and rate or nil
 

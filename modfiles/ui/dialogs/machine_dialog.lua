@@ -299,6 +299,20 @@ local function open_machine_dialog(player, modal_data)
             field.style.width = 110
             modal_data.modal_elements["platform_" .. name] = field
         end
+        local measurement = modal_data.object.platform_collection or {}
+        for _, name in ipairs{"metallic", "carbonic", "oxide", "firearm-magazine"} do
+            local ammo = name == "firearm-magazine"
+            local item = prototypes.item[ammo and name or name .. "-asteroid-chunk"]
+            if item then
+                table.add{type="label", caption={ammo and "fp.platform_measured_ammo" or "fp.platform_measured_rate", item.localised_name},
+                    tooltip={ammo and "fp.platform_measured_ammo_tt" or "fp.platform_measured_rate_tt"}}
+                local field = table.add{type="textfield", text=measurement[name] and tostring(measurement[name]) or ""}
+                field.enabled = axis == "fixed"
+                lib.gui.setup_numeric_textfield(field, true, false)
+                field.style.width = 110
+                modal_data.modal_elements["platform_collection_" .. name] = field
+            end
+        end
     elseif modal_data.object.proto.asteroid_collector then
         local description = content_frame.add{type="label", caption={"fp.collector_automatic"}}
         description.style.single_line = false
@@ -335,6 +349,13 @@ local function close_machine_dialog(player, action)
                 local value = tonumber(modal_data.modal_elements["platform_" .. name].text)
                 if value and value > 0 then machine["platform_" .. name] = value end
             end
+            local collection = {}
+            for _, name in ipairs{"metallic", "carbonic", "oxide", "firearm-magazine"} do
+                local field = modal_data.modal_elements["platform_collection_" .. name]
+                local rate = field and tonumber(field.text)
+                if rate and rate >= 0 and rate < math.huge then collection[name] = rate end
+            end
+            machine.platform_collection = next(collection) and collection or nil
         end
         local ammo_selector = modal_data.modal_elements.ammo_quality
         if ammo_selector then machine.ammo_quality = ammo_selector.elem_value or "normal" end
@@ -375,6 +396,10 @@ listeners.gui = {
         local modal_data = lib.globals.modal_data(player)
         for _, name in ipairs{"width", "length", "mass", "speed"} do
             elements["platform_"..name].enabled = name ~= axis and not (name == "speed" and modal_data.platform_fixed_propulsion)
+        end
+        for _, name in ipairs{"metallic", "carbonic", "oxide", "firearm-magazine"} do
+            local field = elements["platform_collection_" .. name]
+            if field then field.enabled = axis == "fixed" end
         end
     end}},
     on_gui_elem_changed = {
